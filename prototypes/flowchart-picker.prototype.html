@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<!--
+  PROTOTYPE, throwaway. Answers "Flowchart and picker prototype" (AdrielAu/TFT_Playbook#6):
+  how should the flowchart and the starting-condition picker look and behave so the branches stay readable?
+  Three variants on one page, switched with the bottom bar or the left and right arrow keys:
+    #columns   A  Full map: every link drawn; the starting-condition column is the picker
+    #on-demand B  Lines on demand: picker in a sidebar; links drawn only for the focused node
+    #routes    C  Routes: no lines; comps listed S to C, each showing the routes that reach it
+  A hash is used instead of ?variant= so the page also works as a claude.ai artifact.
+  All game data below is made-up sample data, not checked against Set 19.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flowchart and picker prototype</title>
+<meta name="claude:search" content="A throwaway prototype of a Teamfight Tactics playbook flowchart, with three switchable layouts. Pick starting conditions such as items, emblems and augments, or units, to light up the openers, transitions and late-game comps they lead to. Open a comp to see its units, items, traits and a hex positioning board.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f6f4,#121316);--panel:light-dark(#fff,#1c1e23);--ink:light-dark(#16171a,#ececee);--mute:light-dark(#6b6e76,#9a9da6);--line:light-dark(#d9d9dd,#30333a);--acc:light-dark(#d4145a,#ff4f8b);--acc-soft:light-dark(#fde3ec,#4a1a2c);
+--c1:#8a8f98;--c2:#1fa34a;--c3:#2f7ff0;--c4:#a24ee0;--c5:#e7a917;--tS:#e8455a;--tA:#f08a24;--tB:#d6b511;--tC:#5aa469}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;padding-bottom:80px}
+button{font:inherit;color:inherit;cursor:pointer}
+h1{font-size:20px;margin:0}h2{font-size:15px;margin:0}
+.proto-note{font-size:13px;color:var(--mute)}
+.mute{color:var(--mute)}
+/* shared bits */
+.u{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:6px;border:2px solid var(--c1);background:var(--panel);font-size:10px;font-weight:700;flex:none;line-height:1}
+.u.c2{border-color:var(--c2)}.u.c3{border-color:var(--c3)}.u.c4{border-color:var(--c4)}.u.c5{border-color:var(--c5)}
+.u.picked{box-shadow:0 0 0 2px var(--acc);background:var(--acc-soft)}
+.units{display:flex;flex-wrap:wrap;gap:3px}
+.it{display:inline-grid;place-items:center;min-width:24px;height:22px;padding:0 4px;border-radius:4px;border:1px solid var(--line);background:light-dark(#f0eff3,#2a2d34);font-size:10px;font-weight:700}
+.it:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.tier{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:5px;font-weight:800;font-size:12px;color:#fff;flex:none}
+.tier.S{background:var(--tS)}.tier.A{background:var(--tA)}.tier.B{background:var(--tB)}.tier.C{background:var(--tC)}
+.match{font-size:11px;font-weight:700;padding:1px 6px;border-radius:99px;background:var(--acc);color:#fff;white-space:nowrap}
+.kind{font-size:11px;color:var(--mute)}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:99px;border:1px solid var(--line);background:var(--panel);font-size:13px;min-height:32px}
+.chip.on{border-color:var(--acc);background:var(--acc-soft)}
+.dim{opacity:.32}
+/* lit strength: 1 of n .. n of n */
+.lit{outline:2px solid color-mix(in srgb,var(--acc) calc(var(--s,1)*100%),transparent);outline-offset:-1px;background:color-mix(in srgb,var(--acc-soft) calc(var(--s,1)*100%),var(--panel))}
+#tip{position:fixed;z-index:60;max-width:260px;padding:8px 10px;border-radius:8px;background:var(--ink);color:var(--bg);font-size:13px;pointer-events:none;display:none}
+#tip b{display:block}
+/* detail panel (shared contents) */
+.detail h2{font-size:18px;display:flex;gap:8px;align-items:center}
+.detail section{margin-top:14px}
+.detail h3{font-size:12px;color:var(--mute);margin:0 0 6px;font-weight:600}
+.urow{display:flex;align-items:center;gap:8px;padding:3px 0;font-size:14px}
+.traits{display:flex;flex-wrap:wrap;gap:4px}
+.trait{font-size:12px;padding:2px 8px;border-radius:99px;border:1px solid var(--line)}
+.board{display:grid;gap:3px;width:max-content}
+.hrow{display:flex;gap:3px}.hrow.odd{margin-left:19px}
+.hex{width:36px;height:40px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:var(--line);display:grid;place-items:center;font-size:10px;font-weight:700}
+.hex.c1{background:var(--c1)}.hex.c2{background:var(--c2)}.hex.c3{background:var(--c3)}.hex.c4{background:var(--c4)}.hex.c5{background:var(--c5)}.hex.full{color:#fff}
+.links li{margin:2px 0;font-size:14px}
+.sheet{position:fixed;z-index:40;background:var(--panel);border-left:1px solid var(--line);top:0;right:0;bottom:0;width:min(420px,100%);padding:16px 16px 90px;overflow:auto;box-shadow:-8px 0 30px #0003;transform:translateX(105%);transition:transform .22s cubic-bezier(.2,.8,.2,1)}
+.sheet.open{transform:none}
+.sheet .close{float:right;min-width:44px;min-height:44px;border:0;background:none;font-size:22px}
+@media(max-width:700px){.sheet{top:auto;left:0;width:100%;max-height:85vh;border-radius:14px 14px 0 0;border-left:0;transform:translateY(105%)}}
+@media(prefers-reduced-motion:reduce){.sheet{transition:none}}
+/* switcher (not part of the design) */
+#sw{position:fixed;z-index:70;bottom:14px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:4px;padding:4px;border-radius:99px;background:#111;color:#fff;box-shadow:0 6px 24px #0006;font-size:13px;white-space:nowrap}
+#sw button{background:none;border:0;color:#fff;min-width:40px;min-height:40px;border-radius:99px}
+#sw button:hover{background:#333}
+#sw .lbl{padding:0 6px}
+#sw .demo{border:1px solid #555!important;padding:0 12px}
+/* ---------- A: full map ---------- */
+.vA header{padding:14px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;border-bottom:1px solid var(--line);background:var(--panel)}
+.vA .unitbar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:10px 16px;border-bottom:1px solid var(--line)}
+.vA .unitbar input{font-size:16px;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);width:180px}
+.vA .unitbar .u{width:32px;height:32px;cursor:pointer}
+.vA .scroller{overflow-x:auto;padding:16px}
+.vA .chart{position:relative;display:grid;grid-template-columns:repeat(4,minmax(230px,1fr));gap:56px;min-width:1100px}
+.vA svg.links{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.vA svg.notes{z-index:2}
+.vA .col{display:flex;flex-direction:column;gap:8px;position:relative;z-index:1}
+.vA .col>h2{font-size:13px;color:var(--mute);font-weight:600}
+.vA .node{display:block;text-align:left;width:100%;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.vA .node .top{display:flex;align-items:center;gap:6px;margin-bottom:4px}
+.vA .node .nm{font-weight:600;flex:1}
+.vA .node.picked{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
+.vA path{fill:none;stroke:var(--mute);stroke-width:1.2;opacity:.35}
+.vA path.on{stroke:var(--acc);stroke-width:2.2;opacity:.95}
+.vA path.off{opacity:.08}
+.vA path.hl{stroke:var(--ink);stroke-width:2.4;opacity:1}
+.vA .note{font-size:11px;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.vA circle.nd{fill:var(--mute)}
+/* ---------- B: lines on demand ---------- */
+.vB{display:grid;grid-template-columns:280px minmax(0,1fr);min-height:100vh}
+.vB aside{border-right:1px solid var(--line);background:var(--panel);padding:14px;position:sticky;top:0;height:100vh;overflow:auto}
+.vB aside input[type=search]{width:100%;font-size:16px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);margin:8px 0}
+.vB aside h3{font-size:12px;color:var(--mute);margin:12px 0 4px;font-weight:600}
+.vB .pk{display:flex;align-items:center;gap:8px;padding:4px 6px;border-radius:6px;min-height:36px;font-size:14px}
+.vB .pk:hover{background:var(--bg)}
+.vB .pk input{width:18px;height:18px;accent-color:var(--acc)}
+.vB .pk .reach{margin-left:auto;font-size:11px;color:var(--mute)}
+.vB main{padding:14px 18px;position:relative}
+.vB .chart{position:relative;display:grid;grid-template-columns:1fr 1fr 1fr 1.4fr;gap:44px}
+.vB svg.links{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:2}
+.vB .col h2{font-size:13px;color:var(--mute);font-weight:600;margin-bottom:6px}
+.vB .row{display:flex;align-items:center;gap:6px;width:100%;text-align:left;padding:5px 6px;border-radius:7px;border:1px solid transparent;background:none;min-height:36px}
+.vB .row:hover,.vB .row.focus{border-color:var(--ink)}
+.vB .row .nm{flex:1;font-size:13.5px;font-weight:600}
+.vB .row .deg{font-size:11px;color:var(--mute)}
+.vB .row .u{width:20px;height:20px;font-size:8px;border-width:1.5px}
+.vB .row.picked{background:var(--acc-soft);border-color:var(--acc)}
+.vB .fade{opacity:.15}
+.vB path{fill:none;stroke:var(--acc);stroke-width:2}
+.vB .note{font-size:11px;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.vB .inline{border:1px solid var(--line);border-radius:10px;padding:10px;margin:4px 0 10px;background:var(--panel)}
+.vB .conn{display:none}
+.vB .picksbtn{display:none}
+@media(max-width:760px){
+ .vB{grid-template-columns:1fr}
+ .vB aside{position:fixed;inset:auto 0 0 0;height:75vh;z-index:45;border-radius:14px 14px 0 0;border-top:1px solid var(--line);transform:translateY(105%);transition:transform .22s}
+ .vB aside.open{transform:none}
+ .vB .picksbtn{display:inline-flex}
+ .vB .chart{grid-template-columns:1fr;gap:18px}
+ .vB svg.links{display:none}
+ .vB .conn{display:block;font-size:13px;margin:2px 0 8px 10px;padding-left:10px;border-left:2px solid var(--acc)}
+}
+/* ---------- C: routes ---------- */
+.vC{max-width:980px;margin:0 auto;padding:16px}
+.vC .finder{position:relative;margin:10px 0}
+.vC .finder input{width:100%;font-size:17px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+.vC .sugg{position:absolute;left:0;right:0;top:100%;z-index:20;background:var(--panel);border:1px solid var(--line);border-radius:10px;margin-top:4px;max-height:320px;overflow:auto;box-shadow:0 10px 30px #0003}
+.vC .sugg button{display:flex;gap:8px;align-items:center;width:100%;text-align:left;border:0;background:none;padding:8px 12px;min-height:44px}
+.vC .sugg button:hover,.vC .sugg button[aria-selected=true]{background:var(--acc-soft)}
+.vC .quick{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+.vC .quick .chip{flex:none}
+.vC .tierhead{font-size:13px;color:var(--mute);margin:16px 0 6px;font-weight:600}
+.vC .comp{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.vC .comp .top{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.vC .comp .nm{font-weight:700;font-size:16px}
+.vC .comp .acts{margin-left:auto;display:flex;gap:6px}
+.vC .comp .acts button{min-height:36px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);font-size:13px}
+.vC .routes{margin-top:8px;display:grid;gap:6px}
+.vC .route{display:flex;flex-wrap:wrap;align-items:center;gap:4px;font-size:13px;padding:6px 8px;border-radius:8px;background:var(--bg)}
+.vC .route.on{background:var(--acc-soft)}
+.vC .route .step{border:1px solid var(--line);border-radius:6px;padding:2px 8px;background:var(--panel)}
+.vC .route .step.picked{border-color:var(--acc);font-weight:700}
+.vC .route .arr{color:var(--mute)}
+.vC .route .rn{font-style:italic;color:var(--mute)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="tip" role="tooltip"></div>
+<aside class="sheet" id="sheet" aria-label="Details"></aside>
+<nav id="sw" aria-label="Prototype variant switcher">
+  <button id="swPrev" aria-label="Previous variant">&#8592;</button>
+  <span class="lbl" id="swLbl"></span>
+  <button id="swNext" aria-label="Next variant">&#8594;</button>
+  <button class="demo" id="swDemo">3 sample picks</button>
+</nav>
+<script>
+{
+// ---------- sample data (made up, not Set 19) ----------
+const COMPONENTS={bf:"B.F. Sword",bow:"Recurve Bow",rod:"Needlessly Large Rod",tear:"Tear of the Goddess",vest:"Chain Vest",cloak:"Negatron Cloak",belt:"Giant's Belt",gloves:"Sparring Gloves",spat:"Spatula"};
+const ITEMS={rageblade:["Guinsoo's Rageblade","GR","bow","rod"],ie:["Infinity Edge","IE","bf","gloves"],lw:["Last Whisper","LW","bow","gloves"],gs:["Giant Slayer","GS","bf","bow"],jg:["Jeweled Gauntlet","JG","rod","gloves"],aa:["Archangel's Staff","AA","rod","tear"],bb:["Blue Buff","BB","tear","tear"],shojin:["Spear of Shojin","SS","bf","tear"],gunblade:["Hextech Gunblade","HG","bf","rod"],dcap:["Rabadon's Deathcap","RD","rod","rod"],bt:["Bloodthirster","BT","bf","cloak"],titans:["Titan's Resolve","TR","vest","bow"],warmog:["Warmog's Armor","WA","belt","belt"],stoneplate:["Gargoyle Stoneplate","GP","vest","cloak"],claw:["Dragon's Claw","DC","cloak","cloak"],bramble:["Bramble Vest","BV","vest","vest"],sunfire:["Sunfire Cape","SC","vest","belt"],redemption:["Redemption","RE","tear","belt"],hoj:["Hand of Justice","HJ","tear","gloves"],kraken:["Kraken's Fury","KF","bow","bow"],crownguard:["Crownguard","CG","rod","vest"],edge:["Edge of Night","EN","bf","vest"],pentaE:["Pentakill Emblem","PE","spat","belt"],jazzE:["Jazz Emblem","JE","spat","tear"],kdaE:["K/DA Emblem","KE","spat","rod"]};
+const U={olaf:["Olaf",1,["Pentakill","Bruiser"]],kennen:["Kennen",1,["True Damage","Guardian"]],taric:["Taric",1,["Disco","Guardian"]],corki:["Corki",1,["8-bit","Big Shot"]],evelynn:["Evelynn",1,["K/DA","Crowd Diver"]],jinx:["Jinx",1,["Punk","Rapidfire"]],nami:["Nami",1,["Disco","Dazzler"]],ksante:["K'Sante",1,["Heartsteel","Sentinel"]],
+kayle:["Kayle",2,["Jazz","Edgelord"]],vayne:["Vayne",2,["Trickshot","Rapidfire"]],gnar:["Gnar",2,["Pentakill","Breakout"]],garen:["Garen",2,["8-bit","Sentinel"]],seraphine:["Seraphine",2,["K/DA","Spellweaver"]],yasuo:["Yasuo",2,["True Damage","Edgelord"]],bard:["Bard",2,["Jazz","Dazzler"]],pantheon:["Pantheon",2,["Punk","Guardian"]],aphelios:["Aphelios",2,["Heartsteel","Rapidfire"]],
+mordekaiser:["Mordekaiser",3,["Pentakill","Sentinel"]],missfortune:["Miss Fortune",3,["Jazz","Big Shot"]],neeko:["Neeko",3,["K/DA","Guardian"]],ekko:["Ekko",3,["True Damage","Spellweaver"]],sett:["Sett",3,["Heartsteel","Bruiser"]],riven:["Riven",3,["8-bit","Edgelord"]],lux:["Lux",3,["Disco","Dazzler"]],amumu:["Amumu",3,["Emo","Guardian"]],
+karthus:["Karthus",4,["Pentakill","Executioner"]],ahri:["Ahri",4,["K/DA","Spellweaver"]],caitlyn:["Caitlyn",4,["8-bit","Rapidfire"]],ezreal:["Ezreal",4,["Heartsteel","Big Shot"]],akali:["Akali",4,["True Damage","Executioner"]],viego:["Viego",4,["Pentakill","Edgelord"]],blitz:["Blitzcrank",4,["Disco","Sentinel"]],thresh:["Thresh",4,["Jazz","Guardian"]],
+yorick:["Yorick",5,["Pentakill","Guardian"]],sona:["Sona",5,["Jazz","Spellweaver"]],lucian:["Lucian",5,["Jazz","Rapidfire"]],qiyana:["Qiyana",5,["True Damage","Crowd Diver"]]};
+const FRONT=new Set(["Bruiser","Guardian","Sentinel"]);
+// stage: cond | opener | trans | comp
+const N=[];
+const cond=(id,kind,name,item)=>N.push({id,stage:"cond",kind,name,item});
+cond("c-rageblade","Item","Guinsoo's Rageblade","rageblade");cond("c-blue","Item","Blue Buff","bb");cond("c-bramble","Item","Bramble Vest","bramble");cond("c-shojin","Item","Spear of Shojin","shojin");cond("c-ie","Item","Infinity Edge","ie");
+cond("c-penta","Emblem","Pentakill Emblem","pentaE");cond("c-jazz","Emblem","Jazz Emblem","jazzE");cond("c-kda","Emblem","K/DA Emblem","kdaE");
+cond("c-pentaheart","Augment","Pentakill Heart");cond("c-jazzcrown","Augment","Jazz Crown");cond("c-united","Augment","Stand United");
+cond("c-vayne","Hero augment","Vayne: Silver Bolts");cond("c-deathfire","Artifact","Deathfire Grasp");cond("c-lich","Artifact","Lich Bane");
+const board=(stage,id,name,tier,units,carry,citems,tank,titems,notes)=>N.push({id,stage,name,tier,units,carry,citems,tank,titems:titems||[],notes});
+board("opener","o-jazz","Jazz Kayle","S",["kayle","bard","missfortune","taric","amumu"],"kayle",["rageblade","gs"],"amumu",["bramble"]);
+board("opener","o-penta","Pentakill Olaf","A",["olaf","gnar","mordekaiser","kennen","taric"],"olaf",["rageblade","titans"],"mordekaiser",["warmog"]);
+board("opener","o-vayne","Trickshot Vayne","A",["vayne","jinx","corki","pantheon","garen"],"vayne",["ie","lw"],"garen",["sunfire"]);
+board("opener","o-hs","Heartsteel Aphelios","A",["aphelios","ksante","sett","corki","garen"],"aphelios",["gs","kraken"],"sett",["warmog"]);
+board("opener","o-kda","K/DA Seraphine","B",["seraphine","evelynn","neeko","ksante","nami"],"seraphine",["bb","aa"],"neeko",["redemption"]);
+board("opener","o-td","True Damage Yasuo","B",["yasuo","kennen","ekko","taric","olaf"],"yasuo",["bt","edge"],"kennen",["bramble"]);
+board("opener","o-punk","Punk Jinx","B",["jinx","pantheon","vayne","amumu","corki"],"jinx",["rageblade","kraken"],"pantheon",["titans"]);
+board("opener","o-8bit","8-bit Corki","C",["corki","garen","riven","jinx","pantheon"],"corki",["shojin"],"garen",[]);
+board("opener","o-disco","Disco Nami","C",["nami","taric","lux","amumu","bard"],"nami",["bb"],"taric",[]);
+board("opener","o-guard","Guardian frontline","C",["kennen","taric","pantheon","neeko","amumu"],"neeko",["crownguard"],"amumu",["bramble"]);
+board("trans","t-penta","Pentakill with Mordekaiser",null,["olaf","gnar","mordekaiser","karthus","viego","kennen","taric"],"karthus",["jg"],"mordekaiser",["warmog"]);
+board("trans","t-jazz","Jazz Miss Fortune",null,["kayle","bard","missfortune","thresh","amumu","taric","ekko"],"missfortune",["shojin"],"thresh",["bramble"]);
+board("trans","t-rapid","Rapidfire core",null,["vayne","jinx","aphelios","caitlyn","garen","pantheon"],"vayne",["rageblade","ie"],"garen",["sunfire"]);
+board("trans","t-kda","4 K/DA",null,["seraphine","evelynn","neeko","ahri","ksante","nami"],"ahri",["bb"],"neeko",["redemption"]);
+board("trans","t-hs","4 Heartsteel",null,["aphelios","ksante","sett","ezreal","garen","corki"],"ezreal",["ie"],"sett",["warmog"]);
+board("trans","t-td","True Damage Ekko",null,["yasuo","kennen","ekko","akali","taric","olaf"],"akali",["bt"],"kennen",["bramble"]);
+board("comp","k-penta","Pentakill","S",["olaf","gnar","mordekaiser","karthus","viego","yorick","kennen","taric"],"karthus",["jg","gunblade","dcap"],"mordekaiser",["warmog","stoneplate","claw"],"Level to 8 at 4-2 and roll for Yorick. Viego can hold the second set of items.");
+board("comp","k-jazzkayle","Jazz Kayle reroll","S",["kayle","bard","missfortune","thresh","sona","lucian","amumu","taric"],"kayle",["rageblade","gs","lw"],"thresh",["bramble","claw","warmog"],"Slow roll at level 6 above 50 gold until Kayle is 3 stars.");
+board("comp","k-vayne","Trickshot Vayne reroll","A",["vayne","jinx","aphelios","caitlyn","garen","pantheon","blitz","lucian"],"vayne",["rageblade","ie","lw"],"garen",["sunfire","bramble","claw"],"Roll at level 7 for Vayne 3. Blitzcrank pulls the enemy carry into Vayne's range.");
+board("comp","k-ahri","K/DA Ahri","A",["ahri","seraphine","evelynn","neeko","akali","ksante","sona","blitz"],"ahri",["bb","jg","shojin"],"neeko",["redemption","warmog","claw"]);
+board("comp","k-ezreal","Heartsteel Ezreal","A",["ezreal","sett","aphelios","ksante","garen","corki","blitz","thresh"],"ezreal",["ie","gs","shojin"],"sett",["warmog","titans","stoneplate"]);
+board("comp","k-sona","Jazz Sona","A",["sona","missfortune","bard","thresh","kayle","lucian","ahri","amumu"],"sona",["bb","aa","jg"],"thresh",["warmog","bramble","claw"]);
+board("comp","k-akali","True Damage Akali","B",["akali","ekko","yasuo","kennen","qiyana","taric","neeko","sett"],"akali",["bt","hoj","ie"],"kennen",["bramble","claw","warmog"]);
+board("comp","k-mf","Big Shot Miss Fortune","B",["missfortune","ezreal","corki","thresh","amumu","bard","mordekaiser","sona"],"missfortune",["ie","shojin","gs"],"thresh",["warmog","bramble","claw"]);
+board("comp","k-cait","8-bit Caitlyn","B",["caitlyn","corki","riven","garen","blitz","ezreal","pantheon","jinx"],"caitlyn",["ie","lw","gs"],"garen",["sunfire","bramble","claw"]);
+board("comp","k-viego","Pentakill Viego","B",["viego","mordekaiser","karthus","olaf","gnar","yorick","yasuo","riven"],"viego",["bt","ie","hoj"],"mordekaiser",["warmog","stoneplate","claw"]);
+board("comp","k-guard","Guardians Yorick","C",["yorick","thresh","amumu","neeko","kennen","taric","pantheon","blitz"],"neeko",["jg","aa","crownguard"],"yorick",["titans","stoneplate","bramble"]);
+board("comp","k-disco","Disco Lux","C",["nami","taric","blitz","lux","sona","amumu","ahri","bard"],"lux",["bb","jg","aa"],"blitz",["warmog","claw","bramble"]);
+board("comp","k-lucian","Rapidfire Lucian","C",["lucian","jinx","vayne","aphelios","caitlyn","pantheon","thresh","garen"],"lucian",["rageblade","ie","lw"],"pantheon",["titans","bramble","claw"]);
+board("comp","k-kdaakali","K/DA Akali","C",["akali","evelynn","seraphine","ahri","neeko","ksante","sett","qiyana"],"akali",["bt","ie","hoj"],"ksante",["warmog","claw","bramble"]);
+// links: [from, to, note]
+const L=[["c-rageblade","o-jazz","Kayle holds it from stage 2"],["c-rageblade","o-punk"],["c-rageblade","o-penta"],["c-rageblade","k-vayne","Vayne's best item"],
+["c-blue","o-kda"],["c-blue","k-sona"],["c-blue","k-disco"],["c-bramble","o-guard"],["c-bramble","k-guard"],["c-shojin","o-8bit"],["c-shojin","k-mf"],["c-shojin","k-ezreal"],
+["c-ie","o-vayne"],["c-ie","k-akali"],["c-ie","k-viego"],["c-penta","o-penta","Emblem on Viego or Yasuo"],["c-penta","k-penta"],["c-penta","k-viego"],["c-jazz","o-jazz"],["c-jazz","t-jazz"],
+["c-kda","o-kda"],["c-kda","k-ahri"],["c-pentaheart","t-penta"],["c-pentaheart","k-penta"],["c-jazzcrown","t-jazz","Skip the opener if offered at 2-1"],["c-jazzcrown","k-jazzkayle"],
+["c-united","o-guard"],["c-united","k-guard"],["c-vayne","k-vayne","Goes straight to the comp"],["c-deathfire","k-ahri"],["c-deathfire","k-disco"],["c-lich","k-sona"],
+["o-penta","t-penta"],["o-penta","k-viego","If you hit Viego early"],["o-jazz","t-jazz"],["o-jazz","k-jazzkayle","Roll at level 6 for Kayle 3"],["o-vayne","t-rapid"],["o-vayne","k-vayne"],
+["o-kda","t-kda"],["o-td","t-td"],["o-td","k-viego","Yasuo's items move to Viego"],["o-hs","t-hs"],["o-hs","t-rapid"],["o-8bit","k-cait"],["o-8bit","k-mf"],["o-disco","k-disco"],["o-disco","t-kda"],
+["o-punk","t-rapid"],["o-guard","k-guard"],["o-guard","t-jazz"],
+["t-penta","k-penta"],["t-penta","k-viego"],["t-jazz","k-jazzkayle"],["t-jazz","k-sona"],["t-jazz","k-mf","With Shojin on Miss Fortune"],["t-rapid","k-vayne"],["t-rapid","k-lucian"],["t-rapid","k-cait"],
+["t-kda","k-ahri"],["t-kda","k-kdaakali"],["t-hs","k-ezreal"],["t-hs","k-mf"],["t-td","k-akali"],["t-td","k-kdaakali","Keep Akali, swap the True Damage units"]].map(([from,to,note],i)=>({i,from,to,note}));
+
+const byId=Object.fromEntries(N.map(n=>[n.id,n]));
+const TIERS=["S","A","B","C"];
+const STAGES=[["cond","Starting conditions"],["opener","Openers"],["trans","Transitions"],["comp","Late-game comps"]];
+const ofStage=s=>N.filter(n=>n.stage===s).sort((a,b)=>(TIERS.indexOf(a.tier)-TIERS.indexOf(b.tier)));// stable: S,A,B,C, never by match
+const out=id=>L.filter(l=>l.from===id), inn=id=>L.filter(l=>l.to===id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+// ---------- picks and highlighting (shared by all variants) ----------
+// A pick is a starting-condition id or "u:<unit>". It lights itself, every board it appears in, and everything downstream.
+let picks=[];
+function reach(pick){
+  const start=pick.startsWith("u:")?N.filter(n=>n.units?.includes(pick.slice(2))).map(n=>n.id):[pick];
+  const nodes=new Set(start),edges=new Set(),q=[...start];
+  while(q.length){const id=q.shift();for(const l of out(id)){edges.add(l.i);if(!nodes.has(l.to)){nodes.add(l.to);q.push(l.to)}}}
+  return {nodes,edges};
+}
+function state(){
+  const sets=picks.map(reach),count={},edges=new Set();
+  for(const s of sets){s.nodes.forEach(id=>count[id]=(count[id]||0)+1);s.edges.forEach(e=>edges.add(e))}
+  return {n:picks.length,count,edges,on:id=>!picks.length||!!count[id],k:id=>count[id]||0};
+}
+const togglePick=p=>{picks=picks.includes(p)?picks.filter(x=>x!==p):[...picks,p];render()};
+const pickLabel=p=>p.startsWith("u:")?U[p.slice(2)][0]:byId[p].name;
+// strength styles: dim when unmatched, outline strength = share of picks matched
+function litAttrs(st,id){if(!st.n)return {cls:"",style:""};const k=st.k(id);return k?{cls:"lit",style:`--s:${(0.35+0.65*k/st.n).toFixed(2)}`}:{cls:"dim",style:""}}
+const matchBadge=(st,id)=>st.n&&st.k(id)?`<span class="match">${st.k(id)} of ${st.n}</span>`:"";
+
+const unit=uid=>{const [nm,c]=U[uid];return `<span class="u c${c}${picks.includes("u:"+uid)?" picked":""}" title="${esc(nm)}">${esc(nm.replace(/[^A-Za-z]/g,"").slice(0,3))}</span>`};
+// a span, not a button: items sit inside clickable nodes and chips
+const item=iid=>`<span class="it" tabindex="0" role="button" data-item="${iid}" aria-label="${esc(ITEMS[iid][0])}">${ITEMS[iid][1]}</span>`;
+function traitsOf(units){const c={};units.forEach(u=>U[u][2].forEach(t=>c[t]=(c[t]||0)+1));return Object.entries(c).sort((a,b)=>b[1]-a[1])}
+// shortcut: positions are auto-placed from class (front-liners top row). Revisit when the editor stores real boards.
+function hexBoard(n){
+  const g=Array.from({length:4},()=>Array(7).fill(null));
+  const front=n.units.filter(u=>U[u][2].some(t=>FRONT.has(t))),back=n.units.filter(u=>!front.includes(u));
+  const fo=[3,2,4,1,5,0,6],bo=[0,6,1,5,2,4,3];
+  front.forEach((u,i)=>{const r=i<7?0:1;g[r][fo[i%7]]=u});
+  back.sort((a,b)=>(b===n.carry)-(a===n.carry)).forEach((u,i)=>{g[3][bo[i]]=u});// carry takes the corner
+  return `<div class="board" aria-label="Positioning board">${g.map((r,ri)=>`<div class="hrow${ri%2?" odd":""}">${r.map(u=>u?`<div class="hex full c${U[u][1]}" title="${esc(U[u][0])}">${esc(U[u][0].slice(0,3))}</div>`:`<div class="hex"></div>`).join("")}</div>`).join("")}</div>`;
+}
+function detail(n){
+  const st=state();
+  const lk=(l,dir)=>{const o=byId[dir==="in"?l.from:l.to];return `<li>${dir==="in"?"From":"To"} <b>${esc(o.name)}</b>${l.note?` <span class="mute">: ${esc(l.note)}</span>`:""}</li>`};
+  if(n.stage==="cond")return `<div class="detail"><h2>${esc(n.name)}</h2><div class="kind">${n.kind}</div>${n.item?`<section><h3>Item</h3>${item(n.item)} ${esc(ITEMS[n.item][0])}</section>`:""}<section><h3>Points to</h3><ul class="links">${out(n.id).map(l=>lk(l,"out")).join("")}</ul></section></div>`;
+  return `<div class="detail">
+  <h2>${n.tier?`<span class="tier ${n.tier}">${n.tier}</span>`:""}${esc(n.name)} ${matchBadge(st,n.id)}</h2>
+  <div class="kind">${STAGES.find(s=>s[0]===n.stage)[1].replace(/s$/,"")}</div>
+  <section><h3>Units</h3>${n.units.map(u=>`<div class="urow">${unit(u)} <span>${esc(U[u][0])}</span><span class="mute" style="font-size:12px">${U[u][2].join(", ")}</span>${u===n.carry?`<span style="margin-left:auto">${n.citems.map(item).join(" ")}</span> <b style="font-size:11px">Carry</b>`:u===n.tank?`<span style="margin-left:auto">${n.titems.map(item).join(" ")}</span> <b style="font-size:11px">Tank</b>`:""}</div>`).join("")}</section>
+  <section><h3>Traits</h3><div class="traits">${traitsOf(n.units).map(([t,c])=>`<span class="trait">${esc(t)} ${c}</span>`).join("")}</div></section>
+  ${n.stage==="comp"?`<section><h3>Positioning</h3>${hexBoard(n)}</section>`:""}
+  ${n.notes?`<section><h3>Notes</h3><p style="margin:0">${esc(n.notes)}</p></section>`:""}
+  <section><h3>Comes from</h3><ul class="links">${inn(n.id).map(l=>lk(l,"in")).join("")||"<li class=mute>Nothing</li>"}</ul></section>
+  ${out(n.id).length?`<section><h3>Leads to</h3><ul class="links">${out(n.id).map(l=>lk(l,"out")).join("")}</ul></section>`:""}
+  </div>`;
+}
+const sheet=document.getElementById("sheet");
+let sheetFor=null;
+function openSheet(id,focus=true){sheetFor=id;sheet.innerHTML=`<button class="close" aria-label="Close">&times;</button>`+detail(byId[id]);sheet.classList.add("open");if(focus)sheet.querySelector(".close").focus()}
+function closeSheet(){sheetFor=null;sheet.classList.remove("open")}
+sheet.addEventListener("click",e=>{if(e.target.closest(".close"))closeSheet()});
+addEventListener("keydown",e=>{if(e.key==="Escape")closeSheet()});
+
+// ---------- item recipe tip: hover on mouse, tap or focus on touch and keyboard ----------
+const tip=document.getElementById("tip");let tipPinned=null;
+function showTip(el){const [nm,,a,b]=ITEMS[el.dataset.item];tip.innerHTML=`<b>${esc(nm)}</b>${esc(COMPONENTS[a])} + ${esc(COMPONENTS[b])}`;tip.style.display="block";const r=el.getBoundingClientRect(),w=tip.offsetWidth;tip.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+"px";tip.style.top=(r.top>70?r.top-tip.offsetHeight-6:r.bottom+6)+"px"}
+const hideTip=()=>{tip.style.display="none";tipPinned=null};
+document.addEventListener("pointerover",e=>{const el=e.target.closest("[data-item]");if(el&&e.pointerType==="mouse")showTip(el)});
+document.addEventListener("pointerout",e=>{if(e.target.closest("[data-item]")&&e.pointerType==="mouse"&&!tipPinned)hideTip()});
+document.addEventListener("focusin",e=>{const el=e.target.closest("[data-item]");if(el)showTip(el)});
+document.addEventListener("focusout",e=>{if(e.target.closest("[data-item]"))hideTip()});
+document.addEventListener("click",e=>{const el=e.target.closest("[data-item]");if(el){e.stopPropagation();if(tipPinned===el)hideTip();else{showTip(el);tipPinned=el}}else if(tipPinned)hideTip()},true);
+addEventListener("scroll",()=>{if(tip.style.display==="block")hideTip()},true);
+
+// ---------- SVG link drawing (A and B) ----------
+function curve(svg,a,b){const s=svg.getBoundingClientRect(),r1=a.getBoundingClientRect(),r2=b.getBoundingClientRect();
+  const x1=r1.right-s.left,y1=r1.top+r1.height/2-s.top,x2=r2.left-s.left,y2=r2.top+r2.height/2-s.top,dx=(x2-x1)/2;
+  return {d:`M${x1},${y1} C${x1+dx},${y1} ${x2-dx},${y2} ${x2},${y2}`,mx:(x1+x2)/2,my:(y1+y2)/2}}
+
+// =================== Variant A: full map ===================
+let aHover=null;
+function renderA(root){
+  const st=state();
+  const unitIds=Object.keys(U);
+  root.className="vA";
+  root.innerHTML=`<header><h1>TFT playbook</h1><span class="proto-note">Sample data. Tap a starting condition or a unit to pick it.</span>
+   <span style="display:flex;gap:6px;flex-wrap:wrap;margin-left:auto">${picks.map(p=>`<button class="chip on" data-unpick="${esc(p)}">${esc(pickLabel(p))} &times;</button>`).join("")}${picks.length?`<button class="chip" data-clear>Clear</button>`:""}</span></header>
+   <div class="unitbar"><span class="kind">Units</span><input type="search" id="aFind" placeholder="Filter units" aria-label="Filter units">${unitIds.map(u=>`<span role="button" tabindex="0" data-pick="u:${u}">${unit(u)}</span>`).join("")}</div>
+   <div class="scroller"><div class="chart"><svg class="links" aria-hidden="true"></svg><svg class="links notes" aria-hidden="true"></svg>${STAGES.map(([s,label])=>`<div class="col"><h2>${label} (${ofStage(s).length})</h2>${ofStage(s).map(n=>{const la=litAttrs(st,n.id);const picked=picks.includes(n.id);
+    return `<button class="node ${picked?"picked":n.stage==="cond"?(st.n&&!picked?"dim":""):la.cls}" style="${n.stage==="cond"?"":la.style}" data-node="${n.id}">
+     <div class="top">${n.tier?`<span class="tier ${n.tier}">${n.tier}</span>`:""}<span class="nm">${esc(n.name)}</span>${n.stage==="comp"?matchBadge(st,n.id):""}</div>
+     ${n.stage==="cond"?`<span class="kind">${n.kind}</span> ${n.item?item(n.item):""}`:`<div class="units">${n.units.map(unit).join("")}</div><div style="margin-top:4px;display:flex;gap:3px">${n.citems.map(item).join("")}</div>`}
+    </button>`}).join("")}</div>`).join("")}</div></div>`;
+  const [svg,notes]=root.querySelectorAll("svg");
+  const draw=()=>{let labels="";const near=aHover?new Set(L.filter(l=>l.from===aHover||l.to===aHover).map(l=>l.i)):null;
+    svg.innerHTML=L.map(l=>{const a=root.querySelector(`[data-node="${l.from}"]`),b=root.querySelector(`[data-node="${l.to}"]`);const c=curve(svg,a,b);
+      const cls=near?.has(l.i)?"hl":st.n?(st.edges.has(l.i)?"on":"off"):"";
+      const showNote=l.note&&(near?.has(l.i)||(st.n&&st.edges.has(l.i)));
+      if(showNote)labels+=`<text class="note" x="${c.mx}" y="${c.my-4}" text-anchor="middle">${esc(l.note)}</text>`;
+      return `<path class="${cls}" d="${c.d}"/>${l.note&&!showNote?`<circle class="nd" cx="${c.mx}" cy="${c.my}" r="3"/>`:""}`}).join("");notes.innerHTML=labels};
+  draw();aRO?.disconnect();aRO=new ResizeObserver(draw);aRO.observe(root.querySelector(".chart"));
+  root.querySelectorAll("[data-node]").forEach(el=>{el.addEventListener("pointerenter",()=>{aHover=el.dataset.node;draw()});el.addEventListener("pointerleave",()=>{aHover=null;draw()});el.addEventListener("focus",()=>{aHover=el.dataset.node;draw()})});
+  root.addEventListener("click",e=>{const t=e.target;
+    if(t.closest("[data-clear]")){picks=[];render();return}
+    const up=t.closest("[data-unpick]");if(up){togglePick(up.dataset.unpick);return}
+    const pk=t.closest("[data-pick]");if(pk){togglePick(pk.dataset.pick);return}
+    const nd=t.closest("[data-node]");if(nd){const n=byId[nd.dataset.node];n.stage==="cond"?togglePick(n.id):openSheet(n.id)}});
+  root.addEventListener("keydown",e=>{const pk=e.target.closest("[data-pick]");if(pk&&(e.key==="Enter"||e.key===" ")){e.preventDefault();togglePick(pk.dataset.pick)}});
+  root.querySelector("#aFind").addEventListener("input",e=>{const q=e.target.value.toLowerCase();root.querySelectorAll(".unitbar [data-pick]").forEach(el=>el.hidden=!!q&&!U[el.dataset.pick.slice(2)][0].toLowerCase().includes(q))});
+}
+let aRO=null;
+
+// =================== Variant B: lines on demand ===================
+let bFocus=null,bQuery="",bSheet=false;
+function renderB(root){
+  const st=state();
+  root.className="vB";
+  const kinds=["Item","Emblem","Augment","Hero augment","Artifact"];
+  const compsReached=p=>[...reach(p).nodes].filter(id=>byId[id].stage==="comp").length;
+  const q=bQuery.toLowerCase(),match=s=>!q||s.toLowerCase().includes(q);
+  const pk=(p,label,extra)=>match(label)?`<label class="pk"><input type="checkbox" data-pick="${esc(p)}" ${picks.includes(p)?"checked":""}>${extra||""}<span>${esc(label)}</span><span class="reach">${compsReached(p)} comps</span></label>`:"";
+  // focus path: everything upstream and downstream of the focused node
+  let path=null;
+  if(bFocus){path={nodes:new Set([bFocus]),edges:new Set()};
+    const walk=(id,dir)=>{for(const l of dir==="out"?out(id):inn(id)){path.edges.add(l.i);const nx=dir==="out"?l.to:l.from;if(!path.nodes.has(nx)){path.nodes.add(nx);walk(nx,dir)}}};
+    walk(bFocus,"out");walk(bFocus,"in")}
+  const conn=id=>{if(id!==bFocus)return"";const li=(l,d)=>`<div>${d==="in"?"&larr;":"&rarr;"} ${esc(byId[d==="in"?l.from:l.to].name)}${l.note?` <span class="mute">: ${esc(l.note)}</span>`:""}</div>`;return `<div class="conn">${inn(id).map(l=>li(l,"in")).join("")}${out(id).map(l=>li(l,"out")).join("")}</div>`};
+  root.innerHTML=`<aside class="${bSheet?"open":""}" aria-label="Picker"><h1 style="font-size:17px">What do you have?</h1><input type="search" id="bFind" placeholder="Search items, augments, units" value="${esc(bQuery)}" aria-label="Search picks">
+    ${picks.length?`<button class="chip" data-clear>Clear ${picks.length} picks</button>`:""}
+    ${kinds.map(k=>{const rows=ofStage("cond").filter(n=>n.kind===k).map(n=>pk(n.id,n.name,n.item?item(n.item):"")).join("");return rows?`<h3>${k}s</h3>${rows}`:""}).join("")}
+    ${(()=>{const rows=Object.keys(U).sort((a,b)=>U[a][1]-U[b][1]).map(u=>pk("u:"+u,U[u][0],unit(u))).join("");return rows?`<h3>Units</h3>${rows}`:""})()}
+    <button class="chip picksbtn" data-closesheet style="margin-top:12px">Done</button></aside>
+   <main><div style="display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap"><h1>TFT playbook</h1><span class="proto-note">Sample data. Tap a row to draw its paths.</span><button class="chip picksbtn" data-opensheet>Picks${picks.length?` (${picks.length})`:""}</button></div>
+   <div class="chart"><svg class="links" aria-hidden="true"></svg>${STAGES.map(([s,label])=>`<div class="col"><h2>${label}</h2>${ofStage(s).map(n=>{const la=litAttrs(st,n.id);const picked=picks.includes(n.id);const fade=path&&!path.nodes.has(n.id);
+     const out_=out(n.id).length,in_=inn(n.id).length;
+     return `<button class="row ${picked?"picked":n.stage==="cond"?(st.n&&!picked?"dim":""):la.cls} ${fade?"fade":""} ${bFocus===n.id?"focus":""}" style="${n.stage==="cond"?"":la.style}" data-node="${n.id}" aria-expanded="${bFocus===n.id}">
+      ${n.tier?`<span class="tier ${n.tier}">${n.tier}</span>`:""}<span class="nm">${esc(n.name)}</span>${n.stage==="comp"?`<span class="units">${n.units.slice(0,4).map(unit).join("")}</span>`:""}${n.stage==="comp"?matchBadge(st,n.id):`<span class="deg">${in_?in_+"&larr; ":""}&rarr;${out_}</span>`}</button>
+      ${conn(n.id)}${bFocus===n.id&&n.stage==="comp"?`<div class="inline">${detail(n)}</div>`:""}`}).join("")}</div>`).join("")}</div></main>`;
+  const svg=root.querySelector("svg");
+  const draw=()=>{if(!path){svg.innerHTML="";return}
+    svg.innerHTML=L.filter(l=>path.edges.has(l.i)).map(l=>{const c=curve(svg,root.querySelector(`[data-node="${l.from}"]`),root.querySelector(`[data-node="${l.to}"]`));return `<path d="${c.d}"/>${l.note?`<text class="note" x="${c.mx}" y="${c.my-4}" text-anchor="middle">${esc(l.note)}</text>`:""}`}).join("")};
+  draw();bRO?.disconnect();bRO=new ResizeObserver(draw);bRO.observe(root.querySelector(".chart"));
+  root.addEventListener("change",e=>{const p=e.target.dataset.pick;if(p)togglePick(p)});
+  root.querySelector("#bFind").addEventListener("input",e=>{bQuery=e.target.value;const pos=e.target.selectionStart;render();const f=document.getElementById("bFind");f.focus();f.setSelectionRange(pos,pos)});
+  root.addEventListener("click",e=>{const t=e.target;
+    if(t.closest("[data-clear]")){picks=[];render();return}
+    if(t.closest("[data-opensheet]")){bSheet=true;render();return}
+    if(t.closest("[data-closesheet]")){bSheet=false;render();return}
+    const nd=t.closest("[data-node]");if(nd){bFocus=bFocus===nd.dataset.node?null:nd.dataset.node;render()}});
+}
+let bRO=null;
+
+// =================== Variant C: routes ===================
+let cQuery="",cOpen=new Set(),cAll=new Set(),cSel=0;
+function routesTo(id){// every chain from a node with no inbound link to this comp
+  const res=[];const walk=(nid,tail)=>{const ins=inn(nid);if(!ins.length){res.push(tail);return}for(const l of ins)walk(l.from,[{id:l.from,note:l.note},...tail])};
+  walk(id,[{id}]);return res}
+function renderC(root){
+  const st=state();
+  root.className="vC";
+  const pool=[...ofStage("cond").map(n=>({p:n.id,label:n.name,kind:n.kind,ic:n.item?item(n.item):""})),...Object.keys(U).map(u=>({p:"u:"+u,label:U[u][0],kind:"Unit",ic:unit(u)}))];
+  const q=cQuery.trim().toLowerCase();
+  const sugg=q?pool.filter(o=>o.label.toLowerCase().includes(q)||o.kind.toLowerCase().includes(q)).slice(0,8):[];
+  cSel=Math.min(cSel,Math.max(0,sugg.length-1));
+  // a route is lit when one of its steps is a picked condition or holds a picked unit
+  const lit=r=>r.some(s=>picks.includes(s.id)||picks.some(p=>p.startsWith("u:")&&byId[s.id].units?.includes(p.slice(2))));
+  root.innerHTML=`<h1>TFT playbook</h1><div class="proto-note">Sample data. Type what you have: an item, emblem, augment, artifact or unit.</div>
+   <div class="finder"><input id="cFind" type="search" autocomplete="off" placeholder="I have…" value="${esc(cQuery)}" aria-label="Add a pick" role="combobox" aria-expanded="${!!sugg.length}" aria-controls="cSugg">
+   ${sugg.length?`<div class="sugg" id="cSugg" role="listbox">${sugg.map((o,i)=>`<button role="option" aria-selected="${i===cSel}" data-add="${esc(o.p)}">${o.ic}<span>${esc(o.label)}</span><span class="kind" style="margin-left:auto">${o.kind}${picks.includes(o.p)?" (picked)":""}</span></button>`).join("")}</div>`:""}</div>
+   <div class="quick">${picks.map(p=>`<button class="chip on" data-unpick="${esc(p)}">${esc(pickLabel(p))} &times;</button>`).join("")}${picks.length?`<button class="chip" data-clear>Clear</button>`:ofStage("cond").slice(0,8).map(n=>`<button class="chip" data-add="${n.id}">${n.item?item(n.item):""}${esc(n.name)}</button>`).join("")}</div>
+   ${TIERS.map(t=>{const comps=ofStage("comp").filter(c=>c.tier===t);return `<div class="tierhead">Tier ${t}</div>${comps.map(c=>{const la=litAttrs(st,c.id);const rs=routesTo(c.id);const litR=rs.filter(lit);
+     const open=cOpen.has(c.id)||(st.n&&litR.length&&!cOpen.has("x"+c.id));const shown=cAll.has(c.id)?rs:(st.n&&litR.length?litR:rs);
+     return `<div class="comp ${la.cls}" style="${la.style}"><div class="top"><span class="tier ${t}">${t}</span><span class="nm">${esc(c.name)}</span>${matchBadge(st,c.id)}<span class="units">${c.units.map(unit).join("")}</span>
+      <span class="acts"><button data-routes="${c.id}" aria-expanded="${!!open}">${rs.length} routes</button><button data-open="${c.id}">Board</button></span></div>
+      <div style="margin-top:6px;display:flex;gap:4px;align-items:center"><span class="kind">${esc(U[c.carry][0])}:</span>${c.citems.map(item).join("")}<span class="kind" style="margin-left:8px">${esc(U[c.tank][0])}:</span>${c.titems.map(item).join("")}</div>
+      ${open?`<div class="routes">${shown.map(r=>`<div class="route ${lit(r)?"on":""}">${r.map((s,i)=>{const n=byId[s.id];const step=n.stage==="comp"?`<b>${esc(n.name)}</b>`:`<button class="step ${picks.includes(n.id)?"picked":""}" data-open="${n.id}">${n.tier?n.tier+" ":""}${esc(n.name)}</button>`;
+        return step+(i<r.length-1?` <span class="arr">&rarr;</span>${s.note?` <span class="rn">${esc(s.note)}</span> <span class="arr">&rarr;</span>`:""} `:"")}).join("")}</div>`).join("")}
+        ${shown.length<rs.length?`<button class="chip" data-all="${c.id}">Show all ${rs.length} routes</button>`:""}</div>`:""}</div>`}).join("")}`}).join("")}`;
+  const f=root.querySelector("#cFind");
+  f.addEventListener("input",e=>{cQuery=e.target.value;cSel=0;const pos=e.target.selectionStart;render();const g=document.getElementById("cFind");g.focus();g.setSelectionRange(pos,pos)});
+  f.addEventListener("keydown",e=>{if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();cSel+=e.key==="ArrowDown"?1:-1;cSel=Math.max(0,cSel);const v=cQuery;render();const g=document.getElementById("cFind");g.focus();g.setSelectionRange(v.length,v.length)}
+    if(e.key==="Enter"&&sugg[cSel]){cQuery="";togglePick(sugg[cSel].p);document.getElementById("cFind").focus()}});
+  root.addEventListener("click",e=>{const t=e.target;
+    if(t.closest("[data-clear]")){picks=[];render();return}
+    const a=t.closest("[data-add]");if(a){cQuery="";togglePick(a.dataset.add);return}
+    const up=t.closest("[data-unpick]");if(up){togglePick(up.dataset.unpick);return}
+    const r=t.closest("[data-routes]");if(r){const id=r.dataset.routes;if(r.getAttribute("aria-expanded")==="true"){cOpen.delete(id);cOpen.add("x"+id)}else{cOpen.add(id);cOpen.delete("x"+id)}render();return}
+    const al=t.closest("[data-all]");if(al){cAll.add(al.dataset.all);render();return}
+    const o=t.closest("[data-open]");if(o)openSheet(o.dataset.open)});
+}
+
+// ---------- switcher and render loop ----------
+const V=[["columns","A","Full map",renderA],["on-demand","B","Lines on demand",renderB],["routes","C","Routes",renderC]];
+let vi=Math.max(0,V.findIndex(v=>v[0]===location.hash.slice(1)));
+function render(){
+  const old=document.getElementById("app"),root=old.cloneNode(false);old.replaceWith(root);// drops old listeners
+  aRO?.disconnect();bRO?.disconnect();aRO=bRO=null;
+  V[vi][3](root);
+  document.getElementById("swLbl").textContent=`${V[vi][1]} (${V[vi][2]})`;
+  document.getElementById("swDemo").textContent=picks.length?"Clear picks":"3 sample picks";
+  if(sheetFor)openSheet(sheetFor,false);
+}
+const go=d=>{vi=(vi+d+V.length)%V.length;history.replaceState(null,"","#"+V[vi][0]);closeSheet();render()};
+document.getElementById("swPrev").onclick=()=>go(-1);
+document.getElementById("swNext").onclick=()=>go(1);
+document.getElementById("swDemo").onclick=()=>{picks=picks.length?[]:["c-rageblade","c-jazz","u:missfortune"];render()};
+addEventListener("keydown",e=>{if(e.target.closest("input,textarea,[contenteditable]"))return;if(e.key==="ArrowLeft")go(-1);if(e.key==="ArrowRight")go(1)});
+addEventListener("hashchange",()=>{const i=V.findIndex(v=>v[0]===location.hash.slice(1));if(i>=0&&i!==vi){vi=i;render()}});
+render();
+}
+</script>
+</body>
+</html>
