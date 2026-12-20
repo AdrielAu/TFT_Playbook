@@ -5,7 +5,9 @@
   Three switchable variants (?variant=A|B|C, or the arrows in the bottom bar):
     A  Form      a list of everything on the left, a form on the right; links are typed in by name
     B  Canvas    the flowchart itself is the editor; drag from a card's dot to another card to draw a link
-    C  Keyboard  a command bar and step-by-step entry; type a few letters and press Enter at every step
+    C  Keyboard  a command bar and step-by-step entry; type a few letters and press Enter at every step.
+              Round 2 (the maintainer picked C): its home is the flowchart with every link drawn, boards take
+              several carries and tanks, Cancel and Esc undo everything, and Back (button or browser) steps back.
   The bottom bar times each "add" and "link" so the one-minute target can be checked.
   Nothing is saved: reload to start again. Names, costs and icons: Data Dragon 16.24.1 (copied from the
   flowchart prototype). Traits, tiers, boards and links: sample data, not real.
@@ -122,9 +124,9 @@ section{margin-top:18px}
 .vB .bmain{display:flex;flex-direction:column;min-height:0}
 .vB .bbar{display:flex;gap:12px;align-items:baseline;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
 .vB .scroller{overflow:auto;padding:16px 16px 90px;flex:1}
-.vB .chart{position:relative;display:grid;grid-template-columns:240px repeat(3,300px);gap:70px;width:max-content}
-.vB .col{display:flex;flex-direction:column;gap:8px;position:relative;z-index:1}
-.vB .col>h2{font-size:13px;color:var(--mute);font-weight:600}
+.chart{position:relative;display:grid;grid-template-columns:240px repeat(3,300px);gap:70px;width:max-content}
+.chart .col{display:flex;flex-direction:column;gap:8px;position:relative;z-index:1}
+.chart .col>h2{font-size:13px;color:var(--mute);font-weight:600}
 .vB .bside{border-left:1px solid var(--line);background:var(--panel);overflow:auto;padding:16px 16px 100px}
 .vB .bside .lrow input{width:40%}
 .addcard{border:1px dashed var(--line);background:none;border-radius:10px;padding:8px;color:var(--mute);font-size:13px}
@@ -157,7 +159,11 @@ circle.nd{fill:var(--acc)}
 #pop{position:fixed;z-index:80;display:none;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 30px #0005;padding:8px;gap:6px;align-items:center;width:340px}
 #pop input{flex:1}
 /* C: keyboard */
-.vC{max-width:1060px;margin:0 auto;padding:18px 20px 110px}
+.vC{padding:18px 20px 110px}
+.vC .cbar,.vC .wiz{max-width:1060px;margin-left:auto;margin-right:auto}
+.vC .scroller{overflow:auto;padding:4px 4px 20px}
+.node .role img{box-shadow:0 0 0 2px var(--bg),0 0 0 3px var(--ink)}
+.cbar input:disabled,.keys button:disabled{opacity:.45}
 .cbar{position:sticky;top:0;z-index:5;background:var(--bg);padding-bottom:10px}
 .cbar input{width:100%;font-size:18px;padding:10px 14px}
 .keys{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
@@ -280,6 +286,9 @@ const cap=s=>s[0].toUpperCase()+s.slice(1);
 const fmt=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,"0")}`;
 
 // The playbook starts from the flowchart prototype's sample, minus four starting conditions left for you to add.
+// Several carries and tanks per board, each with its own items.
+N.forEach(n=>{if(n.stage==="cond")return;n.carries=n.carry?[n.carry]:[];n.tanks=n.tank?[n.tank]:[];n.items={};if(n.carry)n.items[n.carry]=[...n.citems];if(n.tank)n.items[n.tank]=[...(n.items[n.tank]||[]),...n.titems];["carry","tank","citems","titems"].forEach(k=>delete n[k])});
+{const k=N.find(n=>n.id==="k-jinx");k.carries=["jinx","zeri"];k.tanks=["leona","ksante"];k.items={jinx:["rageblade","ie","lw"],zeri:["gs"],leona:["titans","bramble","claw"],ksante:["stoneplate"]}}// sample with two of each
 const CAT=N.filter(n=>n.stage==="cond").map(n=>({...n}));
 const HIDE=new Set(["c-kdaCrown","c-lich","c-shiv","c-hsE"]);
 let nodes=N.filter(n=>!HIDE.has(n.id));
@@ -303,10 +312,10 @@ function condTrait(c){
   if(c.kind==="Emblem"){const id=c.dd.replace(/_Emblem$/,"");return Object.keys(TRAIT_ID).find(t=>TRAIT_ID[t]===id)}
   if(c.kind==="Augment")return Object.keys(TRAIT_ID).find(t=>c.name.toLowerCase().includes(t.toLowerCase()))}
 function autoName(n){
-  if(n.stage==="cond"||!n.carry)return"";
+  const carry=n.carries?.[0];if(n.stage==="cond"||!carry)return"";
   const c={};n.units.forEach(u=>U[u].traits.forEach(t=>c[t]=(c[t]||0)+1));
-  const ct=U[n.carry].traits.filter(t=>c[t]>=2).sort((a,b)=>c[b]-c[a])[0];
-  return ct?`${ct} ${U[n.carry].name}`:U[n.carry].name}
+  const ct=U[carry].traits.filter(t=>c[t]>=2).sort((a,b)=>c[b]-c[a])[0];
+  return ct?`${ct} ${U[carry].name}`:U[carry].name}
 const nodeName=n=>n.name||autoName(n)||`New ${STAGE_NAME[n.stage]}`;
 
 // Suggested links from a starting condition. Assumed rules (issue 8 names only the first):
@@ -315,7 +324,7 @@ const nodeName=n=>n.name||autoName(n)||`New ${STAGE_NAME[n.stage]}`;
 function suggest(c){const res=[];if(!c||c.stage!=="cond")return res;
   const k=itemKey(c.dd),t=condTrait(c);
   for(const b of nodes){if(b.stage==="cond"||linked(c.id,b.id)||skipped.has(c.id+">"+b.id))continue;let why=null;
-    if(c.kind==="Item"&&k){if(b.citems.includes(k))why=`${b.carry?U[b.carry].name:"Carry"} takes ${c.name}`;else if(b.titems.includes(k))why=`${b.tank?U[b.tank].name:"Tank"} takes ${c.name}`}
+    if(c.kind==="Item"&&k){const u=[...b.carries,...b.tanks].find(u=>(b.items[u]||[]).includes(k));if(u)why=`${U[u].name} takes ${c.name}`}
     else if(c.kind==="Hero augment"){if(b.units.includes(c.hero))why=`Has ${U[c.hero].name}`}
     else if(t){const m=b.units.filter(u=>U[u].traits.includes(t)).length;if(m>=3)why=`${m} ${t} units`}
     if(why)res.push({b,why})}
@@ -328,7 +337,7 @@ function shared(n,dir){if(n.stage==="cond")return[];
 // ---------- ui state, timer, change log ----------
 const VARIANTS=[["A","Form"],["B","Canvas"],["C","Keyboard"]];
 let variant=new URLSearchParams(location.search).get("variant");if(!VARIANTS.some(v=>v[0]===variant))variant="A";
-let ui={sel:null,unitQ:"",itemQ:"",slot:"c",tray:null,ctab:"Item",cq:"",lqin:"",lqout:"",cmdq:"",wiz:null,focusNext:null,showState:false};
+let ui={sel:null,unitQ:"",itemQ:"",slot:null,tray:null,ctab:"Item",cq:"",lqin:"",lqout:"",cmdq:"",wiz:null,focusNext:null,showState:false};
 const T={};let lastTime="",lastChange="";// two clocks: "add" (a board or condition) and "link"
 const kindOf=label=>label==="Link"?"link":"add";
 function tStart(label){const k=kindOf(label);if(!T[k])T[k]={label,t0:performance.now()}}
@@ -341,26 +350,28 @@ setInterval(()=>{if(running().length)renderSw()},500);
 const unitHtml=(k,cls="")=>{const u=U[k];return `<span class="u c${u.cost} ${cls}" title="${esc(u.name)}, ${u.cost} cost · ${esc(u.traits.join(", "))}"><img src="${ICON.unit(u.id)}" alt=""><span>${esc(u.name)}</span></span>`};
 const itemTitle=k=>`${DD.items[I[k][0]]}: ${DD.items[C[I[k][1]]]} + ${DD.items[C[I[k][2]]]}`;
 const itemImg=(k,cls="ic")=>`<img class="${cls}" src="${ICON.item(I[k][0])}" alt="${esc(DD.items[I[k][0]])}" title="${esc(itemTitle(k))}">`;
-const nodeIcon=(n,cls="av")=>n.stage==="cond"?`<img class="${cls}" src="${n.aug?ICON.aug(n.dd):ICON.item(n.dd)}" alt="">`:n.carry?`<img class="${cls} cost c${U[n.carry].cost}" src="${ICON.unit(U[n.carry].id)}" alt="">`:`<span class="${cls} blank"></span>`;
+const nodeIcon=(n,cls="av")=>n.stage==="cond"?`<img class="${cls}" src="${n.aug?ICON.aug(n.dd):ICON.item(n.dd)}" alt="">`:n.carries[0]?`<img class="${cls} cost c${U[n.carries[0]].cost}" src="${ICON.unit(U[n.carries[0]].id)}" alt="">`:`<span class="${cls} blank"></span>`;
 const tierB=t=>t?`<span class="tier ${t}">${t}</span>`:"";
 const cur=()=>variant==="C"?ui.wiz?.node:byId(ui.sel);
-const unitList=q=>{q=q.toLowerCase();return Object.keys(U).sort((a,b)=>U[a].cost-U[b].cost||U[a].name.localeCompare(U[b].name)).filter(k=>!q||U[k].name.toLowerCase().includes(q)||U[k].traits.some(t=>t.toLowerCase().startsWith(q)))};
-const itemList=q=>{q=q.toLowerCase();return Object.keys(I).filter(k=>!q||DD.items[I[k][0]].toLowerCase().includes(q)||k.startsWith(q))};
-const nodeMatch=(o,q)=>{q=q.toLowerCase();return nodeName(o).toLowerCase().includes(q)||(o.units||[]).some(u=>U[u].name.toLowerCase().startsWith(q))};
+// search ignores case and punctuation: "ksante" finds K'Sante, "kda" finds K/DA
+const norm=s=>s.toLowerCase().replace(/[^a-z0-9]/g,"");
+const unitList=q=>{q=norm(q);return Object.keys(U).sort((a,b)=>U[a].cost-U[b].cost||U[a].name.localeCompare(U[b].name)).filter(k=>!q||norm(U[k].name).includes(q)||U[k].traits.some(t=>norm(t).startsWith(q)))};
+const itemList=q=>{q=norm(q);return Object.keys(I).filter(k=>!q||norm(DD.items[I[k][0]]).includes(q)||k.startsWith(q))};
+const nodeMatch=(o,q)=>{q=norm(q);return norm(nodeName(o)).includes(q)||(o.units||[]).some(u=>norm(U[u].name).startsWith(q))};
 const linkCands=(n,dir,q)=>nodes.filter(o=>(dir==="in"?canLink(o.id,n.id):canLink(n.id,o.id))&&nodeMatch(o,q)).sort((a,b)=>ORDER[a.stage]-ORDER[b.stage]);
 
 function tierPicker(n){return `<div class="tiers" role="radiogroup" aria-label="Tier">${TIERS.map(t=>`<button class="${t} ${n.tier===t?"on":""}" data-act="tier" data-t="${t}" role="radio" aria-checked="${n.tier===t}">${t}</button>`).join("")}</div>`}
 function nameRow(n){return `<div class="frow"><input id="f-name" class="big" data-bind="name" data-enter="nameEnter" value="${esc(n.name)}" placeholder="${esc(autoName(n)||"Name")}" autocomplete="off">${n.stage==="trans"?`<span class="mute small">Transitions have no tier</span>`:tierPicker(n)}</div>`}
-function chosenUnits(n,roles=true){return `<div class="chosen">${n.units.map(k=>`<div class="cu">${unitHtml(k)}${roles?`<div class="roles"><button data-act="role" data-r="carry" data-u="${k}" class="${n.carry===k?"on":""}">Carry</button><button data-act="role" data-r="tank" data-u="${k}" class="${n.tank===k?"on":""}">Tank</button></div>`:""}<button class="x" data-act="unit" data-u="${k}" aria-label="Remove ${esc(U[k].name)}">×</button></div>`).join("")||`<span class="empty">No units yet: pick them below</span>`}</div>`}
+function chosenUnits(n,roles=true){return `<div class="chosen">${n.units.map(k=>`<div class="cu">${unitHtml(k)}${roles?`<div class="roles"><button data-act="role" data-r="carry" data-u="${k}" class="${n.carries.includes(k)?"on":""}">Carry</button><button data-act="role" data-r="tank" data-u="${k}" class="${n.tanks.includes(k)?"on":""}">Tank</button></div>`:""}<button class="x" data-act="unit" data-u="${k}" aria-label="Remove ${esc(U[k].name)}">×</button></div>`).join("")||`<span class="empty">No units yet: pick them below</span>`}</div>`}
 function unitPalette(n){const list=unitList(ui.unitQ),first=ui.unitQ&&list.find(k=>!n.units.includes(k));
   return `<div class="palette"><input id="f-unitq" data-filter="unitQ" data-enter="unitFirst" value="${esc(ui.unitQ)}" placeholder="Filter units or traits (Enter adds the outlined one)" autocomplete="off">
   <div class="pgrid">${list.map(k=>`<button class="${n.units.includes(k)?"in":""} ${k===first?"first":""}" data-act="unit" data-u="${k}" aria-pressed="${n.units.includes(k)}">${unitHtml(k)}</button>`).join("")}</div></div>`}
-function slotRow(n,s){const who=s==="c"?n.carry:n.tank,arr=s==="c"?n.citems:n.titems;
-  return `<div class="slot ${ui.slot===s?"active":""}" data-act="slot" data-s="${s}"><b>${s==="c"?"Carry":"Tank"}</b>${who?unitHtml(who,"xs"):`<span class="av blank"></span>`}
-  ${arr.map((k,i)=>`<button class="it" data-act="rmitem" data-s="${s}" data-i="${i}" aria-label="Remove">${itemImg(k)}</button>`).join("")}${Array(Math.max(0,3-arr.length)).fill(`<span class="sl"></span>`).join("")}
-  <span class="mute small">${who?"":`set a ${s==="c"?"carry":"main tank"} above`}</span></div>`}
+const roleUnits=n=>[...n.carries,...n.tanks];
+const activeSlot=n=>roleUnits(n).includes(ui.slot)?ui.slot:roleUnits(n)[0];
+function itemRows(n){const rs=roleUnits(n),act=activeSlot(n);if(!rs.length)return `<p class="empty">Mark one or more units as Carry or Tank above to give them items.</p>`;
+  return rs.map(u=>{const arr=n.items[u]||[];return `<div class="slot ${u===act?"active":""}" data-act="slot" data-u="${u}"><b>${n.carries.includes(u)?"Carry":"Tank"}</b>${unitHtml(u,"xs")}${arr.map((k,i)=>`<button class="it" data-act="rmitem" data-u="${u}" data-i="${i}" aria-label="Remove">${itemImg(k)}</button>`).join("")}${Array(Math.max(0,3-arr.length)).fill(`<span class="sl"></span>`).join("")}<span class="mute small">${esc(U[u].name)}</span></div>`}).join("")}
 function itemPalette(){const list=itemList(ui.itemQ),first=ui.itemQ&&list[0];
-  return `<div class="palette"><input id="f-itemq" data-filter="itemQ" data-enter="itemFirst" value="${esc(ui.itemQ)}" placeholder="Filter items (Enter adds the outlined one to the ${ui.slot==="c"?"carry":"tank"})" autocomplete="off">
+  return `<div class="palette"><input id="f-itemq" data-filter="itemQ" data-enter="itemFirst" value="${esc(ui.itemQ)}" placeholder="Filter items (Enter adds the outlined one ${(()=>{const n=cur(),u=n&&activeSlot(n);return u?"to "+esc(U[u].name):"once a carry or tank is marked"})()})" autocomplete="off">
   <div class="pgrid">${list.map(k=>`<button class="${k===first?"first":""}" data-act="item" data-k="${k}">${itemImg(k)}</button>`).join("")}</div></div>`}
 function posEditor(n){if(n.stage!=="comp")return"";n.pos=n.pos||{};const placed=new Set(Object.values(n.pos)),tray=n.units.filter(u=>!placed.has(u));
   return `<section><h3>Positioning <span class="hint">optional · click or drag a unit, then a hex · click a placed unit to pick it up</span></h3>
@@ -368,8 +379,8 @@ function posEditor(n){if(n.stage!=="comp")return"";n.pos=n.pos||{};const placed=
   <span class="sp"></span><button class="mini" data-act="autopos">Auto-place</button><button class="mini" data-act="clearpos">Clear</button></div>
   <div class="board">${Array.from({length:4},(_,r)=>`<div class="hrow ${r%2?"odd":""}">${Array.from({length:7},(_,c)=>{const u=n.pos[`${r},${c}`];return `<button class="hex" data-act="hex" data-p="${r},${c}" data-drop="${r},${c}" ${u?`draggable="true" data-drag="${u}"`:""} aria-label="Hex ${r+1}, ${c+1}${u?": "+esc(U[u].name):""}">${u?`<img src="${ICON.unit(U[u].id)}" alt="">`:""}</button>`}).join("")}</div>`).join("")}</div></section>`}
 function boardForm(n,o={}){return `${o.noName?"":nameRow(n)}
-  <section><h3>Units <span class="mute">${n.units.length}</span><span class="hint">mark the carry and the main tank</span></h3>${chosenUnits(n)}${unitPalette(n)}</section>
-  <section><h3>Items <span class="hint">click a row, then items</span></h3>${slotRow(n,"c")}${slotRow(n,"t")}${itemPalette()}</section>
+  <section><h3>Units <span class="mute">${n.units.length}</span><span class="hint">mark one or more carries and tanks</span></h3>${chosenUnits(n)}${unitPalette(n)}</section>
+  <section><h3>Items <span class="hint">click a row, then items</span></h3>${itemRows(n)}${itemPalette()}</section>
   ${posEditor(n)}
   <section><h3>Notes</h3><textarea id="f-notes" data-bind="notes" rows="3" style="width:100%" placeholder="Economy, levelling, when to pivot…">${esc(n.notes||"")}</textarea></section>`}
 function linkSection(n,dir){
@@ -382,7 +393,7 @@ function linkSection(n,dir){
 function suggestPanel(c){const s=suggest(c);
   return `<section class="sugg"><h3>Suggested links <span class="mute">${s.length}</span><span class="sp"></span>${s.length>1?`<button class="mini ok" data-act="acceptAll" data-c="${c.id}">Link all</button>`:""}</h3>
   ${s.length?s.map(({b,why})=>`<div class="lrow">${nodeIcon(b,"av sm")}${tierB(b.tier)}<span class="nm">${esc(nodeName(b))}<span class="why">${esc(why)}</span></span><button class="mini ok" data-act="accept" data-c="${c.id}" data-b="${b.id}">Link</button><button class="mini" data-act="skip" data-c="${c.id}" data-b="${b.id}">Skip</button></div>`).join(""):`<p class="mute small" style="margin:0">${c.kind==="Artifact"?"No suggestions: artifacts aren't listed on boards. Add links below.":"Nothing left to suggest."}</p>`}</section>`}
-function catList(){const q=ui.cq.toLowerCase();return CAT.filter(c=>(q?c.name.toLowerCase().includes(q):c.kind===ui.ctab))}
+function catList(){const q=norm(ui.cq);return CAT.filter(c=>(q?norm(c.name).includes(q):c.kind===ui.ctab))}
 function catalogue(){const list=catList(),first=list.find(c=>!byId(c.id));
   return `<div class="ctabs">${KINDS.map(k=>`<button class="${!ui.cq&&ui.ctab===k?"on":""}" data-act="ctab" data-k="${k}">${k}s</button>`).join("")}</div>
   <input id="cq" data-filter="cq" data-enter="condFirst" value="${esc(ui.cq)}" placeholder="Search every kind (Enter adds the outlined one)" style="width:100%" autocomplete="off">
@@ -400,15 +411,17 @@ function renderA(){const n=byId(ui.sel);
   else ed=head(n)+`<div class="cols2"><div>${boardForm(n)}</div><div>${linkSection(n,"in")}${linkSection(n,"out")}</div></div>`;
   return `<div class="vA"><aside class="list">${list}</aside><main class="ed">${ed}</main></div>`}
 
-// ---------- variant B: canvas ----------
+// ---------- variant B: canvas (its chart is also C's home) ----------
+function cardHtml(o,n,sg,near,act){const w=sg.get(o.id);return `<div class="node ${o.id===ui.sel?"focus":""} ${near.has(o.id)?"near":""} ${w?"sg":""}" data-node="${o.id}" data-act="${act}" data-id="${o.id}">
+    <div class="top">${o.stage==="cond"?nodeIcon(o,"ic"):""}${tierB(o.tier)}<span class="nm">${esc(nodeName(o))}</span></div>
+    ${o.stage==="cond"?`<div class="kind">${o.kind}</div>`:`<div class="units">${o.units.map(k=>`<span class="${roleUnits(o).includes(k)?"role":""}">${unitHtml(k,"xs")}</span>`).join("")||`<span class="mute small">No units yet</span>`}</div>`}
+    ${w?`<div class="sbar"><span>${esc(w)}</span><button class="mini ok" data-act="accept" data-c="${n.id}" data-b="${o.id}">Link</button><button class="mini" data-act="skip" data-c="${n.id}" data-b="${o.id}">Skip</button></div>`:""}
+    ${act==="csel"&&o.id===ui.sel?`<div class="sbar"><span>${inn(o.id).length} in · ${out(o.id).length} out · <kbd>Enter</kbd> or double-click to edit</span><button class="mini ok" data-act="cedit" data-id="${o.id}">Edit</button></div>`:""}
+    ${act==="sel"&&o.stage!=="comp"?`<span class="handle" data-handle="${o.id}" title="Drag onto a card to the right to draw a link"></span>`:""}</div>`}
 let drag=null,lastDragEnd=0;
 function renderB(){const n=byId(ui.sel),open=!!ui.sel;const sg=n?.stage==="cond"?new Map(suggest(n).map(s=>[s.b.id,s.why])):new Map();
   const near=new Set(n?[...out(n.id).map(l=>l.to),...inn(n.id).map(l=>l.from)]:[]);
-  const card=o=>{const w=sg.get(o.id);return `<div class="node ${o.id===ui.sel?"focus":""} ${near.has(o.id)?"near":""} ${w?"sg":""}" data-node="${o.id}" data-act="sel" data-id="${o.id}">
-    <div class="top">${o.stage==="cond"?nodeIcon(o,"ic"):""}${tierB(o.tier)}<span class="nm">${esc(nodeName(o))}</span></div>
-    ${o.stage==="cond"?`<div class="kind">${o.kind}</div>`:`<div class="units">${o.units.map(k=>unitHtml(k,"xs")).join("")||`<span class="mute small">No units yet</span>`}</div>`}
-    ${w?`<div class="sbar"><span>${esc(w)}</span><button class="mini ok" data-act="accept" data-c="${n.id}" data-b="${o.id}">Link</button><button class="mini" data-act="skip" data-c="${n.id}" data-b="${o.id}">Skip</button></div>`:""}
-    ${o.stage!=="comp"?`<span class="handle" data-handle="${o.id}" title="Drag onto a card to the right to draw a link"></span>`:""}</div>`};
+  const card=o=>cardHtml(o,n,sg,near,"sel");
   let side="";
   if(ui.sel==="pick-cond")side=`<div class="edhead"><h2>Add a starting condition</h2><span class="sp"></span><button class="x" data-act="close" aria-label="Close">×</button></div>${catalogue()}`;
   else if(n)side=n.stage==="cond"?head(n)+suggestPanel(n)+linkSection(n,"out"):head(n)+boardForm(n)+linkSection(n,"in")+linkSection(n,"out");
@@ -440,31 +453,46 @@ function closePop(save){if(!pop)return;if(save){pop.note=$("#popnote").value.tri
 // ---------- variant C: keyboard ----------
 const W={board:n=>["Units","Carry and items","Name and tier",...(n.stage==="comp"?["Positioning"]:[]),"Links"],cond:()=>["Pick","Links"],link:()=>["From","To","Note"],inbox:()=>["Suggestions"]};
 const wSteps=w=>W[w.kind](w.node||{});
-// guess: the first non-tank unit typed is the carry, the costliest tank is the main tank
-function guessRoles(n){if(!n.carry)n.carry=n.units.find(u=>!isFront(u))||null;if(!n.tank)n.tank=[...n.units].filter(isFront).sort((a,b)=>U[b].cost-U[a].cost)[0]||null;ui.slot="c"}
-function wGo(step){const w=ui.wiz,name=wSteps(w)[step];w.step=step;ui.unitQ=ui.itemQ=ui.cq=ui.lqin=ui.lqout="";
+// guess one of each: the first non-tank unit typed is the carry, the costliest tank is the tank
+function guessRoles(n){if(!n.carries.length){const c=n.units.find(u=>!isFront(u));if(c)n.carries.push(c)}if(!n.tanks.length){const t=n.units.filter(u=>isFront(u)&&!n.carries.includes(u)).sort((a,b)=>U[b].cost-U[a].cost)[0];if(t)n.tanks.push(t)}roleUnits(n).forEach(u=>n.items[u]=n.items[u]||[]);ui.slot=roleUnits(n)[0]||null}
+let wizSeq=0;
+const clone=x=>JSON.parse(JSON.stringify(x));
+const snap=()=>({nodes:clone(nodes),links:clone(links),skipped:[...skipped]});
+function restore(s){nodes=clone(s.nodes);links=clone(s.links);skipped.clear();s.skipped.forEach(x=>skipped.add(x))}
+function stepFocus(){const w=ui.wiz,name=wSteps(w)[w.step];return {"Units":"f-unitq","Carry and items":"f-itemq","Name and tier":"f-name","Pick":"cq","From":"lf","To":"lt","Note":"lnote","Links":w.kind==="board"?(w.node.stage==="opener"?"la-out":"la-in"):"wfocus"}[name]||"wfocus"}
+const firstStep=w=>w.kind==="cond"&&w.editing?1:0;
+// Cancel puts the playbook back exactly as it was when the wizard opened.
+function cancelWiz(){const w=ui.wiz;if(!w)return;if(w.snap)restore(w.snap);delete T.add;delete T.link;ui.wiz=null;ui.focusNext=null;lastTime=w.kind==="inbox"?lastTime:"Cancelled: nothing was changed";logChange("cancelled")}
+function stepBack(){const w=ui.wiz;if(!w)return;if(w.step<=firstStep(w)){cancelWiz();return}
+  if(w.kind==="cond"&&w.step===1){restore(w.snap);w.node=null}
+  if(w.kind==="link"&&w.step===2){links=links.filter(l=>l.i!==w.link);w.link=null;w.q=""}
+  wGo(w.step-1,true)}
+function wGo(step,noPush){const w=ui.wiz,name=wSteps(w)[step];if(!w.id)w.id=++wizSeq;if(!noPush)history.pushState({wiz:step,id:w.id},"");scrollTo(0,0);w.step=step;ui.unitQ=ui.itemQ=ui.cq=ui.lqin=ui.lqout="";
   if(name==="Carry and items")guessRoles(w.node);
-  if(name==="Name and tier"&&!w.node.name)w.node.name=autoName(w.node);
+  if(name==="Name and tier"&&(!w.node.name||w.node.name===w.node._auto))w.node.name=w.node._auto=autoName(w.node);
   if(name==="Positioning"&&!Object.keys(w.node.pos||{}).length)w.node.pos=autoPos(w.node);
-  ui.focusNext={"Units":"f-unitq","Carry and items":"f-itemq","Name and tier":"f-name","Pick":"cq","From":"lf","To":"lt","Note":"lnote","Links":w.kind==="board"?(w.node.stage==="opener"?"la-out":"la-in"):null}[name]||"wfocus"}
-function startWiz(kind,stage){
+  ui.focusNext=stepFocus()}
+function startWiz(kind,stage){const before=kind==="inbox"?null:snap();// taken before anything is created
   if(kind==="board"){const n=newBoard(stage);ui.wiz={kind,node:n,step:0};tStart(`Add ${STAGE_NAME[stage]}`)}
   else if(kind==="cond"){ui.wiz={kind,node:null,step:0};tStart("Add starting condition")}
   else if(kind==="link"){ui.wiz={kind,from:null,to:null,step:0,q:""};tStart("Link")}
   else ui.wiz={kind,step:0};
-  wGo(0);render()}
+  ui.wiz.snap=before;wGo(0);render()}
 function renderC(){const w=ui.wiz,ib=allSugg().length;
   const keys=[["o","Opener"],["t","Transition"],["c","Comp"],["s","Starting condition"],["l","Link"],["i",`Suggestion inbox (${ib})`]];
-  return `<div class="vC"><div class="cbar"><input id="cmd" data-filter="cmdq" data-enter="cmd" value="${esc(ui.cmdq)}" placeholder="Add what? Type opener, transition, comp, condition, link or inbox and press Enter" autocomplete="off">
-  <div class="keys">${keys.map(([k,t])=>`<button data-act="key" data-k="${k}"><kbd>${k.toUpperCase()}</kbd> ${t}</button>`).join("")}<span class="sp"></span><span class="mute small" style="align-self:center">Keys work when no box is focused · Esc closes</span></div></div>
+  return `<div class="vC"><div class="cbar"><input id="cmd" data-filter="cmdq" data-enter="cmd" value="${esc(ui.cmdq)}" ${w?"disabled":""} placeholder="Add what? Type opener, transition, comp, condition, link or inbox and press Enter" autocomplete="off">
+  <div class="keys">${keys.map(([k,t])=>`<button data-act="key" data-k="${k}" ${w?"disabled":""}><kbd>${k.toUpperCase()}</kbd> ${t}</button>`).join("")}<span class="sp"></span><span class="mute small" style="align-self:center">Keys work when no box is focused</span></div></div>
   ${w?wizard(w):homeC()}</div>`}
-function homeC(){return `<div class="home">${STAGES.map(([s,t])=>`<div><h3>${t}</h3>${ofStage(s).map(o=>`<button class="row" data-act="cedit" data-id="${o.id}">${nodeIcon(o,"")}${tierB(o.tier)}<span class="nm">${esc(nodeName(o))}</span></button>`).join("")}</div>`).join("")}</div>`}
+function homeC(){const n=byId(ui.sel);const sg=n?.stage==="cond"?new Map(suggest(n).map(s=>[s.b.id,s.why])):new Map();
+  const near=new Set(n?[...out(n.id).map(l=>l.to),...inn(n.id).map(l=>l.from)]:[]);
+  return `<p class="mute small" style="margin:4px 0 8px">Click a card to light up its links and notes. Click a line to edit its note. Press <kbd>Enter</kbd>, double-click or Edit to change the card.</p>
+  <div class="scroller"><div class="chart" id="chart"><svg class="links" id="lsvg"></svg>${STAGES.map(([s,t])=>`<div class="col"><h2>${t}</h2>${ofStage(s).map(o=>cardHtml(o,n,sg,near,"csel")).join("")}</div>`).join("")}</div></div>`}
 function wizard(w){const steps=wSteps(w),name=steps[w.step],last=w.step===steps.length-1,n=w.node;
-  const title=w.kind==="board"?`New ${STAGE_NAME[n.stage]}: ${esc(nodeName(n))}`:w.kind==="cond"?"New starting condition":w.kind==="link"?"New link":"Suggestion inbox";
+  const title=w.kind==="board"?`${w.editing?"Edit":"New"} ${STAGE_NAME[n.stage]}: ${esc(nodeName(n))}`:w.kind==="cond"?(w.editing?`Edit ${esc(n.name)}`:"New starting condition"):w.kind==="link"?"New link":"Suggestion inbox";
   let body="";
   if(w.kind==="board"){
     if(name==="Units")body=`<h3>Type a few letters, Enter to add. Enter on an empty box moves on.</h3>${chosenUnits(n,false)}${unitPalette(n)}`;
-    if(name==="Carry and items")body=`<h3>Carry and tank are guessed; click to change. Type an item, Enter. A full carry row moves to the tank.</h3>${chosenUnits(n)}<div style="margin-top:12px">${slotRow(n,"c")}${slotRow(n,"t")}</div>${itemPalette()}`;
+    if(name==="Carry and items")body=`<h3>One carry and one tank are guessed. Click Carry or Tank on any unit to add or remove one. Type an item and press Enter; a full row moves on to the next.</h3>${chosenUnits(n)}<div style="margin-top:12px">${itemRows(n)}</div>${itemPalette()}`;
     if(name==="Name and tier")body=`<h3>The name is filled in from the carry and its trait. Tab to the tier, then press S, A, B or C.</h3>${nameRow(n)}<section><h3>Notes</h3><textarea id="f-notes" data-bind="notes" rows="2" style="width:100%">${esc(n.notes||"")}</textarea></section>`;
     if(name==="Positioning")body=`<h3>Placed automatically: tanks in front, the rest behind. Adjust or press Enter.</h3>${posEditor(n)}`;
     if(name==="Links"){const sh=d=>shared(n,d).map(({o,k})=>`<button class="row" data-act="link" data-from="${d==="in"?o.id:n.id}" data-to="${d==="in"?n.id:o.id}">${nodeIcon(o,"av sm")}${tierB(o.tier)}<span class="nm">+ ${esc(nodeName(o))}</span><span class="lc">${k} shared units</span></button>`).join("");
@@ -477,9 +505,9 @@ function wizard(w){const steps=wSteps(w),name=steps[w.step],last=w.step===steps.
     if(name==="From"){const list=nodes.filter(o=>o.stage!=="comp"&&nodeMatch(o,q)).slice(0,8);body=`<h3>Link from</h3><input id="lf" data-wq="1" data-enter="lfirst" value="${esc(q)}" placeholder="Type a name or a unit, Enter" style="width:100%" autocomplete="off"><div class="cands">${list.map((o,i)=>`<button class="row ${i?"":"first"}" data-act="lpick" data-id="${o.id}">${nodeIcon(o,"av sm")}${tierB(o.tier)}<span class="nm">${esc(nodeName(o))}</span><span class="lc">${STAGE_NAME[o.stage]}</span></button>`).join("")}</div>`}
     if(name==="To"){const f=byId(w.from),list=linkCands(f,"out",q).slice(0,8);body=`<h3>From <b>${esc(nodeName(f))}</b> to</h3><input id="lt" data-wq="1" data-enter="lfirst" value="${esc(q)}" placeholder="Type a name or a unit, Enter" style="width:100%" autocomplete="off"><div class="cands">${list.map((o,i)=>`<button class="row ${i?"":"first"}" data-act="lpick" data-id="${o.id}">${nodeIcon(o,"av sm")}${tierB(o.tier)}<span class="nm">${esc(nodeName(o))}</span><span class="lc">${STAGE_NAME[o.stage]}</span></button>`).join("")}</div>`}
     if(name==="Note"){const l=links.find(x=>x.i===w.link);body=`<h3>Linked <b>${esc(nodeName(byId(l.from)))}</b> → <b>${esc(nodeName(byId(l.to)))}</b>. Add a note, or press Enter to finish.</h3><input id="lnote" data-note="${l.i}" data-enter="wnext" value="${esc(l.note)}" placeholder="Note (optional)" style="width:100%" autocomplete="off"><p class="mute small">Press Enter, then <kbd>L</kbd> for another link.</p>`}}
-  return `<div class="wiz"><ol class="rail">${steps.map((s,i)=>`<li class="${i===w.step?"on":i<w.step?"done":""}"><button data-act="wjump" data-i="${i}" ${w.kind==="board"||i<=w.step?"":"disabled"}>${i+1}. ${s}</button></li>`).join("")}</ol>
+  return `<div class="wiz"><ol class="rail">${steps.map((s,i)=>`<li class="${i===w.step?"on":i<w.step?"done":""}"><button data-act="wjump" data-i="${i}" ${(w.kind==="board"||i<=w.step)&&i>=firstStep(w)?"":"disabled"}>${i+1}. ${s}</button></li>`).join("")}</ol>
   <div><div class="wpanel" id="wfocus" tabindex="-1"><h2 style="margin-bottom:12px">${title}</h2>${body}</div>
-  <div class="wfoot"><button class="ghost" data-act="wback" ${w.step?"":"disabled"}>Back</button><span class="sp"></span>${w.kind==="board"?`<button class="ghost" data-act="del">Delete</button>`:""}<span class="mute small"><kbd>Enter</kbd> on an empty box: next · <kbd>Esc</kbd>: close</span><button class="primary" data-act="wnext">${last?"Finish":"Next"}</button></div></div></div>`}
+  <div class="wfoot"><button class="ghost" data-act="wback" ${w.step>firstStep(w)?"":"disabled"}>Back</button><button class="ghost" data-act="wcancel">Cancel</button><span class="sp"></span>${w.kind==="board"&&w.editing?`<button class="ghost" data-act="del">Delete</button>`:""}<span class="mute small"><kbd>Enter</kbd> on an empty box: next · <kbd>Esc</kbd>: cancel</span><button class="primary" data-act="wnext">${last?"Finish":"Next"}</button></div></div></div>`}
 function queue(list){const q=list[0];if(!q)return `<p class="mute">No suggestions waiting.</p>`;
   return `<div class="queue"><div style="text-align:center">${nodeIcon(q.c,"ic lg")}<div class="small">${esc(q.c.name)}</div></div><span class="arrow">→</span>
   <div><div class="kind">${cap(STAGE_NAME[q.b.stage])} · ${esc(q.why)}</div><div style="display:flex;align-items:center;gap:6px">${tierB(q.b.tier)}<b>${esc(nodeName(q.b))}</b></div><div class="units" style="display:flex;gap:2px;margin-top:4px">${q.b.units.map(k=>unitHtml(k,"xs")).join("")}</div>
@@ -487,7 +515,7 @@ function queue(list){const q=list[0];if(!q)return `<p class="mute">No suggestion
   <p class="mute small">${list.length} waiting. Press <kbd>Y</kbd> or <kbd>N</kbd>, or type a note and press Enter to link with it.</p>`}
 
 // ---------- actions ----------
-function newBoard(stage){const n={id:`n${seq++}`,stage,name:"",tier:stage==="trans"?null:"B",units:[],carry:null,citems:[],tank:null,titems:[],notes:"",pos:stage==="comp"?{}:undefined};nodes.push(n);logChange(`new ${STAGE_NAME[stage]}`);return n}
+function newBoard(stage){const n={id:`n${seq++}`,stage,name:"",tier:stage==="trans"?null:"B",units:[],carries:[],tanks:[],items:{},notes:"",pos:stage==="comp"?{}:undefined};nodes.push(n);logChange(`new ${STAGE_NAME[stage]}`);return n}
 function finish(){const n=cur();if(n&&!n.name&&n.stage!=="cond")n.name=autoName(n);tStop(null,"add");delete T.link}
 const ACT={
   new:d=>{finish();ui.unitQ=ui.itemQ=ui.lqin=ui.lqout=ui.cq="";if(d.s==="cond"){ui.sel="pick-cond";tStart("Add starting condition");ui.focusNext="cq"}else{const n=newBoard(d.s);ui.sel=n.id;tStart(`Add ${STAGE_NAME[d.s]}`);ui.focusNext=variant==="B"?"f-unitq":"f-name"}},
@@ -496,13 +524,13 @@ const ACT={
   done:()=>{if(variant==="C"){ACT.wnext({},true);return}finish();if(variant==="B")ui.sel=null},
   del:()=>{const n=cur();if(!n)return;nodes=nodes.filter(x=>x!==n);links=links.filter(l=>l.from!==n.id&&l.to!==n.id);delete T.add;ui.sel=null;ui.wiz=null;logChange(`deleted ${nodeName(n)}`)},
   tier:d=>{cur().tier=d.t},
-  unit:d=>{const n=cur(),k=d.u;if(n.units.includes(k)){n.units=n.units.filter(u=>u!==k);if(n.carry===k)n.carry=null;if(n.tank===k)n.tank=null;if(n.pos)for(const p in n.pos)if(n.pos[p]===k)delete n.pos[p]}else n.units.push(k)},
+  unit:d=>{const n=cur(),k=d.u;if(n.units.includes(k)){n.units=n.units.filter(u=>u!==k);n.carries=n.carries.filter(u=>u!==k);n.tanks=n.tanks.filter(u=>u!==k);delete n.items[k];if(n.pos)for(const p in n.pos)if(n.pos[p]===k)delete n.pos[p]}else n.units.push(k)},
   unitFirst:()=>{const n=cur();if(!ui.unitQ){if(variant==="C")ACT.wnext();return}const k=unitList(ui.unitQ).find(k=>!n.units.includes(k));if(k)n.units.push(k);ui.unitQ=""},
-  role:d=>{const n=cur(),o=d.r==="carry"?"tank":"carry";n[d.r]=n[d.r]===d.u?null:d.u;if(n[o]===d.u)n[o]=null;ui.slot=d.r==="carry"?"c":"t"},
-  slot:d=>{ui.slot=d.s;ui.focusNext="f-itemq"},
-  item:d=>{const n=cur(),a=ui.slot==="c"?n.citems:n.titems;if(a.length<3)a.push(d.k);if(a.length>=3&&ui.slot==="c"&&n.titems.length<3)ui.slot="t"},
+  role:d=>{const n=cur(),mine=d.r==="carry"?"carries":"tanks",other=d.r==="carry"?"tanks":"carries";if(n[mine].includes(d.u)){n[mine]=n[mine].filter(u=>u!==d.u);delete n.items[d.u]}else{n[mine].push(d.u);n[other]=n[other].filter(u=>u!==d.u);n.items[d.u]=n.items[d.u]||[]}},
+  slot:d=>{ui.slot=d.u;ui.focusNext="f-itemq"},
+  item:d=>{const n=cur(),u=activeSlot(n);if(!u)return;const a=n.items[u]=n.items[u]||[];if(a.length<3)a.push(d.k);if(a.length>=3){const nx=roleUnits(n).find(x=>(n.items[x]||[]).length<3);if(nx)ui.slot=nx}},
   itemFirst:()=>{if(!ui.itemQ){if(variant==="C")ACT.wnext();return}const k=itemList(ui.itemQ)[0];if(k)ACT.item({k});ui.itemQ=""},
-  rmitem:(d,e)=>{e.stopPropagation();const n=cur();(d.s==="c"?n.citems:n.titems).splice(+d.i,1);ui.slot=d.s},
+  rmitem:(d,e)=>{const n=cur();n.items[d.u].splice(+d.i,1);ui.slot=d.u},
   tray:d=>{ui.tray=ui.tray===d.u?null:d.u},
   hex:d=>{const n=cur(),u=n.pos[d.p];if(ui.tray){for(const p in n.pos)if(n.pos[p]===ui.tray)delete n.pos[p];if(u&&u!==ui.tray){}n.pos[d.p]=ui.tray;ui.tray=u&&u!==ui.tray?u:null}else if(u){delete n.pos[d.p];ui.tray=u}},
   autopos:()=>{const n=cur();n.pos=autoPos(n);ui.tray=null},
@@ -516,14 +544,16 @@ const ACT={
   ctab:d=>{ui.ctab=d.k;ui.cq=""},
   pickcond:d=>{const c={...CAT.find(x=>x.id===d.id)};nodes.push(c);logChange(`added ${c.name}`);ui.cq="";if(variant==="C"){ui.wiz.node=c;wGo(1)}else ui.sel=c.id},
   condFirst:()=>{const c=catList().find(c=>!byId(c.id));if(c)ACT.pickcond({id:c.id})},
-  blur:(d,e)=>e.target.blur(),
+  blur:(d,e)=>{if(variant==="C"&&ui.wiz)ui.focusNext=stepFocus();else e.target.blur()},
   nameEnter:(d,e)=>{if(variant==="C")ACT.wnext();else e.target.blur()},
   // C
   key:d=>{finish();({o:()=>startWiz("board","opener"),t:()=>startWiz("board","trans"),c:()=>startWiz("board","comp"),s:()=>startWiz("cond"),l:()=>startWiz("link"),i:()=>startWiz("inbox")})[d.k]()},
   cmd:()=>{const q=ui.cmdq.trim().toLowerCase();ui.cmdq="";const k=q.startsWith("op")?"o":q.startsWith("tr")?"t":q.startsWith("co")&&!q.startsWith("cond")?"c":q.startsWith("cond")||q.startsWith("st")?"s":q.startsWith("li")?"l":q.startsWith("in")?"i":null;if(k)ACT.key({k})},
-  cedit:d=>{finish();const n=byId(d.id);ui.wiz=n.stage==="cond"?{kind:"cond",node:n,step:1}:{kind:"board",node:n,step:0};wGo(ui.wiz.step)},
-  wjump:d=>wGo(+d.i),
-  wback:()=>wGo(Math.max(0,ui.wiz.step-1)),
+  cedit:d=>{const n=byId(d.id);if(!n)return;ui.wiz=n.stage==="cond"?{kind:"cond",node:n,step:1,editing:true}:{kind:"board",node:n,step:0,editing:true};ui.wiz.snap=snap();wGo(ui.wiz.step)},
+  csel:d=>{ui.sel=ui.sel===d.id?null:d.id},
+  wcancel:()=>cancelWiz(),
+  wjump:d=>{const w=ui.wiz,i=+d.i;if(i<w.step){history.go(i-w.step);return false}wGo(i)},
+  wback:()=>{history.back();return false},
   wnext:()=>{const w=ui.wiz;if(!w)return;const steps=wSteps(w);
     if(w.kind==="cond"&&w.step===0&&!w.node)return;if(w.kind==="link"&&w.step<2)return;
     if(w.step<steps.length-1)wGo(w.step+1);else{if(w.node&&!w.node.name&&w.node.stage!=="cond")w.node.name=autoName(w.node);if(w.kind!=="link"&&w.kind!=="inbox")tStop(null,"add");ui.wiz=null;ui.focusNext=null}},
@@ -540,8 +570,8 @@ function render(){const a=document.activeElement,id=a&&a!==document.body?a.id:nu
   app.innerHTML=variant==="A"?renderA():variant==="B"?renderB():renderC();
   [...document.querySelectorAll(".pgrid,.list,.ed,.scroller,.bside")].forEach((e,i)=>{if(scroll[i]){const [t,l]=scroll[i].split(",");e.scrollTop=+t;e.scrollLeft=+l}});
   const f=ui.focusNext||id;ui.focusNext=null;const el=f&&document.getElementById(f);
-  if(el){el.focus({preventScroll:f===id});if(f===id&&ss!=null)try{el.setSelectionRange(ss,se)}catch{}}
-  if(variant==="B")requestAnimationFrame(drawB);
+  if(el){el.focus({preventScroll:true});if(f===id&&ss!=null&&el.setSelectionRange)try{el.setSelectionRange(ss,se)}catch{}}
+  if(variant==="B"||variant==="C"&&!ui.wiz)requestAnimationFrame(drawB);
   renderSw()}
 function renderSw(){const v=VARIANTS.find(x=>x[0]===variant);$("#swLbl").textContent=`${v[0]} (${v[1]})`;
   $("#swT").innerHTML=running().length?running().map(t=>`⏱ <b>${esc(t.label)}</b> ${fmt((performance.now()-t.t0)/1000)}`).join(" · ")+(lastTime?` · last: ${lastTime}`:""):lastTime||"⏱ Timer starts when you add or link";
@@ -553,7 +583,12 @@ $("#swState").onclick=()=>{ui.showState=!ui.showState;$("#state").style.display=
 
 app.addEventListener("click",e=>{const el=e.target.closest("[data-act]");if(!el||el.disabled)return;
   if(variant==="B"&&e.target.closest("[data-handle]"))return;
-  const r=ACT[el.dataset.act]?.(el.dataset,e);if(r!==false)render()});
+  const r=ACT[el.dataset.act]?.(el.dataset,e);
+  if(variant==="C"&&ui.wiz&&!ui.focusNext&&!el.matches("input,textarea"))ui.focusNext=stepFocus();// keep typing working after a click
+  if(r!==false)render()});
+// browser Back walks the wizard back one step at a time; leaving its first step cancels it
+addEventListener("popstate",e=>{if(variant!=="C"||!ui.wiz)return;const t=e.state?.id===ui.wiz.id?e.state.wiz:-1;let g=12;while(ui.wiz&&ui.wiz.step>t&&g--)stepBack();render()});
+app.addEventListener("dblclick",e=>{const c=e.target.closest("[data-node]");if(variant==="C"&&c&&!ui.wiz){ACT.cedit({id:c.dataset.node});render()}});
 app.addEventListener("input",e=>{const t=e.target,n=cur();
   if(t.dataset.bind&&n){n[t.dataset.bind]=t.value;if(t.dataset.bind==="name")$(".edhead h2")&&($(".edhead h2").textContent=nodeName(n))}
   else if(t.dataset.note){const l=links.find(x=>x.i===+t.dataset.note);if(l)l.note=t.value}
@@ -566,20 +601,21 @@ app.addEventListener("keydown",e=>{const t=e.target;
   if(e.key==="Enter"&&t.dataset.enter&&!e.isComposing){e.preventDefault();ACT[t.dataset.enter](t.dataset,e);render()}
   if(t.closest(".tiers")&&/^[sabc]$/i.test(e.key)){e.preventDefault();cur().tier=e.key.toUpperCase();ui.focusNext=null;render();document.querySelector(`.tiers .${e.key.toUpperCase()}`)?.focus()}});
 document.addEventListener("keydown",e=>{const typing=e.target.closest("input,textarea,[contenteditable]");
-  if(e.key==="Escape"){if(pop){closePop(true);return}if(typing&&e.target.value){e.target.value="";e.target.dispatchEvent(new Event("input",{bubbles:true}));return}finish();ui.sel=null;ui.wiz=null;ui.tray=null;render();return}
+  if(e.key==="Escape"){if(pop){closePop(true);return}if(typing&&e.target.value){e.target.value="";e.target.dispatchEvent(new Event("input",{bubbles:true}));return}if(variant==="C"&&ui.wiz){cancelWiz();render();return}finish();ui.sel=null;ui.tray=null;render();return}
   if(typing||e.ctrlKey||e.metaKey||e.altKey)return;
   if(e.key==="ArrowLeft"||e.key==="ArrowRight"){if(!e.target.closest(".tiers"))step(e.key==="ArrowLeft"?-1:1);return}
   if(variant==="C"){const k=e.key.toLowerCase();
     if(ui.wiz&&(ui.wiz.kind==="inbox"||ui.wiz.kind==="cond"&&ui.wiz.step===1)&&(k==="y"||k==="n")){e.preventDefault();ACT[k==="y"?"qyes":"qno"]();render();return}
     if(e.key==="Enter"&&ui.wiz&&!e.target.closest("button")){e.preventDefault();ACT.wnext();render();return}
-    if("otcsli".includes(k)&&k.length===1&&!e.target.closest(".tiers")){e.preventDefault();ACT.key({k});return}}});
+    if(!ui.wiz&&e.key==="Enter"&&byId(ui.sel)){e.preventDefault();ACT.cedit({id:ui.sel});render();return}
+    if(!ui.wiz&&"otcsli".includes(k)&&k.length===1){e.preventDefault();ACT.key({k});return}}});
 // B: drag a link from a handle; or click the handle, then a card
 app.addEventListener("pointerdown",e=>{const h=e.target.closest("[data-handle]");if(!h||variant!=="B")return;e.preventDefault();startDrag(h.dataset.handle,e)});
 document.addEventListener("pointermove",e=>{if(drag)moveDrag(e)});
 document.addEventListener("pointerup",e=>{if(!drag)return;const t=document.elementFromPoint(e.clientX,e.clientY),h=t?.closest("[data-handle]");
   if(h&&h.dataset.handle===drag.from&&!drag.moved){drag.moved=true;drag.click=true;return}// click-click mode: wait for the next click on a card
   endDrag(e,t?.closest("[data-node]")?.dataset.node)},true);
-app.addEventListener("click",e=>{const p=e.target.closest("path.hit");if(p&&variant==="B"){const l=links.find(x=>x.i===+p.dataset.link);if(l)openPop(l,e.clientX,e.clientY)}});
+app.addEventListener("click",e=>{const p=e.target.closest("path.hit");if(p&&variant!=="A"){const l=links.find(x=>x.i===+p.dataset.link);if(l)openPop(l,e.clientX,e.clientY)}});
 $("#pop").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();closePop(true)}});
 $("#pop").addEventListener("click",e=>{if(e.target.dataset.pop==="del"){links=links.filter(l=>l!==pop);pop=null;$("#pop").style.display="none";render()}});
 document.addEventListener("pointerdown",e=>{if(pop&&!e.target.closest("#pop"))closePop(true)});
@@ -588,8 +624,8 @@ app.addEventListener("dragstart",e=>{const d=e.target.closest("[data-drag]");if(
 app.addEventListener("dragover",e=>{if(e.target.closest("[data-drop]"))e.preventDefault()});
 app.addEventListener("drop",e=>{const h=e.target.closest("[data-drop]");if(!h)return;e.preventDefault();const u=e.dataTransfer.getData("text/plain"),n=cur();if(!u||!n)return;
   const prev=Object.keys(n.pos).find(p=>n.pos[p]===u),there=n.pos[h.dataset.drop];if(prev)delete n.pos[prev];if(there&&prev)n.pos[prev]=there;n.pos[h.dataset.drop]=u;render()});
-new ResizeObserver(()=>{if(variant==="B")drawB()}).observe(app);
-app.addEventListener("load",()=>{if(variant==="B"){clearTimeout(window.__d);window.__d=setTimeout(drawB,50)}},true);
+new ResizeObserver(()=>{if(variant!=="A")drawB()}).observe(app);
+app.addEventListener("load",()=>{if(variant!=="A"){clearTimeout(window.__d);window.__d=setTimeout(drawB,50)}},true);
 render();
 }
 </script>
