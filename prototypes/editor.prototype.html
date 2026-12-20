@@ -8,6 +8,8 @@
     C  Keyboard  a command bar and step-by-step entry; type a few letters and press Enter at every step.
               Round 2 (the maintainer picked C): its home is the flowchart with every link drawn, boards take
               several carries and tanks, Cancel and Esc undo everything, and Back (button or browser) steps back.
+              Round 3: C wears the website prototype's look (header, cards, path tracing, item tooltips), and
+              editing happens in a side sheet so the chart stays in view; clicking a card there links or picks it.
   The bottom bar times each "add" and "link" so the one-minute target can be checked.
   Nothing is saved: reload to start again. Names, costs and icons: Data Dragon 16.24.1 (copied from the
   flowchart prototype). Traits, tiers, boards and links: sample data, not real.
@@ -33,13 +35,13 @@ h3{font-size:12px;color:var(--mute);margin:0 0 6px;font-weight:600;display:flex;
 .mute{color:var(--mute)}.small{font-size:12px}.hint{font-weight:400;color:var(--mute)}
 img{display:block}
 kbd{font:600 11px ui-monospace,monospace;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px;background:var(--bg)}
-.u{display:inline-flex;flex-direction:column;align-items:center;width:62px;flex:none;vertical-align:top}
-.u img{width:48px;height:48px;border-radius:8px;border:2px solid var(--c1);object-fit:cover;background:var(--line)}
-.u span{font-size:11px;line-height:1.2;max-width:62px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px}
+.u{display:inline-flex;flex-direction:column;align-items:center;width:70px;flex:none;vertical-align:top}
+.u img{width:60px;height:60px;border-radius:9px;border:2px solid var(--c1);object-fit:cover;background:var(--line)}
+.u span{font-size:12px;line-height:1.2;max-width:70px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px}
 .u.c2 img,.cost.c2{border-color:var(--c2)}.u.c3 img,.cost.c3{border-color:var(--c3)}.u.c4 img,.cost.c4{border-color:var(--c4)}.u.c5 img,.cost.c5{border-color:var(--c5)}.u.c7 img,.cost.c7{border-color:var(--c7)}
 .u.xs{width:auto}.u.xs img{width:36px;height:36px;border-radius:6px}.u.xs span{display:none}
 .ic{width:40px;height:40px;border-radius:6px;flex:none;object-fit:cover}
-.ic.lg{width:52px;height:52px;border-radius:8px}
+.ic.lg{width:60px;height:60px;border-radius:8px}
 .av{width:34px;height:34px;border-radius:7px;flex:none;object-fit:cover;border:2px solid transparent}
 .av.lg{width:56px;height:56px;border-radius:10px}
 .av.sm{width:28px;height:28px;border-radius:6px}
@@ -72,7 +74,7 @@ section{margin-top:18px}
 .roles button.on{background:var(--acc);border-color:var(--acc);color:#fff}
 .palette{display:flex;flex-direction:column;gap:6px;margin-top:10px;border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--panel)}
 .palette input{width:100%}
-.pgrid{display:flex;flex-wrap:wrap;gap:2px;max-height:228px;overflow:auto}
+.pgrid{display:flex;flex-wrap:wrap;gap:2px;max-height:300px;overflow:auto}
 .pgrid button{border:2px solid transparent;background:none;padding:2px;border-radius:8px}
 .pgrid button:hover{background:var(--bg)}
 .pgrid button.in{border-color:var(--acc);background:var(--acc-soft)}
@@ -83,8 +85,8 @@ section{margin-top:18px}
 .slot .sl{width:40px;height:40px;border-radius:6px;border:1px dashed var(--line);flex:none}
 .slot .it{border:0;background:none;padding:0;border-radius:6px}
 .board{display:grid;gap:3px;width:max-content}
-.hrow{display:flex;gap:3px}.hrow.odd{margin-left:27px}
-.hex{width:52px;height:60px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:var(--line);display:grid;place-items:center;overflow:hidden;border:0;padding:0}
+.hrow{display:flex;gap:3px}.hrow.odd{margin-left:33px}
+.hex{width:64px;height:74px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:var(--line);display:grid;place-items:center;overflow:hidden;border:0;padding:0}
 .hex:hover{background:color-mix(in srgb,var(--acc) 30%,var(--line))}
 .hex img{width:100%;height:100%;object-fit:cover}
 .tray{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px;min-height:44px}
@@ -105,7 +107,7 @@ section{margin-top:18px}
 .sugg{border:1px solid var(--acc);border-radius:10px;padding:10px;background:color-mix(in srgb,var(--acc-soft) 50%,var(--panel))}
 .sugg .lrow:last-child{border-bottom:0}
 .ctabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px}
-.ctabs button{border:1px solid var(--line);background:var(--bg);border-radius:99px;padding:5px 12px;font-size:13px}
+.ctabs button{border:1px solid var(--line);background:var(--bg);border-radius:99px;padding:6px 12px;min-height:36px;white-space:nowrap;font-size:13px}
 .ctabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:6px;margin-top:8px}
 .tile{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;border-radius:8px;border:1px solid var(--line);background:var(--panel);font-size:12px;line-height:1.2;text-align:center}
@@ -182,6 +184,48 @@ circle.nd{fill:var(--acc)}
 .home h3{margin-top:0}
 .home .row{font-size:13px;padding:3px 4px}
 .home .row img{width:24px;height:24px;border-radius:5px}
+/* C: the website prototype's look (flowchart-picker, issue 6) */
+header{padding:12px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;border-bottom:1px solid var(--line);background:var(--panel)}
+h1{font-size:20px;margin:0}
+.picks{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line)}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 12px;border-radius:99px;border:1px solid var(--line);background:var(--panel);font-size:13px;min-height:34px}
+.chip:disabled{opacity:.45;cursor:default}
+.vC{display:grid;grid-template-columns:minmax(0,1fr);height:100vh;padding:0}
+.vC.open{grid-template-columns:minmax(0,1fr) 640px}
+.cmain{display:flex;flex-direction:column;min-height:0}
+.vC .scroller{overflow:auto;flex:1;padding:16px 16px 90px}
+.vC .chart{grid-template-columns:minmax(270px,.8fr) repeat(3,minmax(380px,1fr));gap:52px;min-width:1560px;width:auto}
+.vC.open .chart{grid-template-columns:270px repeat(3,380px);min-width:0;width:max-content}
+.vC .chart .col>h2{display:flex;align-items:center;gap:8px}
+.vC .node{padding:8px 10px;transition:opacity .15s}
+.vC .node .top{margin-bottom:6px}
+.vC .node .nm{font-size:15px}
+.vC .node .units{gap:2px 1px;margin-top:0}
+.vC .node .items{display:flex;flex-wrap:wrap;gap:3px;margin-top:6px;align-items:center}
+.vC .node .items .kind{margin-left:4px}.vC .node .items .kind:first-child{margin-left:0}
+.vC .node.focus{border-color:var(--ink);box-shadow:0 0 0 2px var(--ink)}
+.vC .node.onpath{border-color:var(--ink)}
+.vC .node.cand:hover{box-shadow:0 0 0 2px var(--acc)}
+.fade{opacity:.13}
+.det{border:1px solid var(--line);background:var(--bg);border-radius:6px;font-size:12px;padding:2px 8px;min-height:28px}
+.cnode{display:flex;align-items:center;gap:8px}
+.vC path{stroke-width:1.2;opacity:.35}.vC path.hl{stroke:var(--ink);stroke-width:2.6;opacity:1}.vC path.off{opacity:.07}.vC circle.nd{fill:var(--mute)}
+.vC path.hit{opacity:1}
+.csheet{border-left:1px solid var(--line);background:var(--panel);overflow:auto;padding:0 18px 100px;box-shadow:-8px 0 30px #0002}
+.whead{position:sticky;top:0;z-index:3;background:var(--panel);padding:16px 0 10px;border-bottom:1px solid var(--line);margin-bottom:12px}
+.whead h2{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.tabs{display:flex;gap:4px;overflow-x:auto;margin-bottom:10px}
+.tabs button{border:1px solid var(--line);background:var(--bg);border-radius:99px;padding:6px 12px;min-height:36px;white-space:nowrap;font-size:13px}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tabs button:disabled{opacity:.45;cursor:default}
+.wbtns{display:flex;gap:8px;align-items:center}
+.csheet .wpanel{background:none;border:0;padding:0;border-radius:0}
+.csheet .wpanel:focus{outline:0}
+#tip{position:fixed;z-index:95;max-width:340px;padding:8px 10px;border-radius:8px;background:var(--ink);color:var(--bg);font-size:13px;pointer-events:none;display:none}
+#tip b{display:block}
+#tip .rec{display:flex;align-items:center;gap:5px;margin-top:4px}
+#tip .rec img{width:36px;height:36px;border-radius:3px}
+[data-tip]{cursor:help}
 /* prototype chrome, not part of the design */
 #sw{position:fixed;z-index:90;bottom:14px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:4px;padding:4px;border-radius:99px;background:#111;color:#fff;box-shadow:0 6px 24px #0006;font-size:13px;white-space:nowrap}
 #sw button{background:none;border:0;color:#fff;min-width:38px;min-height:38px;border-radius:99px}
@@ -196,6 +240,7 @@ circle.nd{fill:var(--acc)}
 <body>
 <div id="app"></div>
 <div id="pop"></div>
+<div id="tip" role="tooltip"></div>
 <pre id="state"></pre>
 <nav id="sw" aria-label="Prototype variant switcher">
   <button id="swPrev" aria-label="Previous variant">&#8592;</button>
@@ -349,7 +394,7 @@ setInterval(()=>{if(running().length)renderSw()},500);
 // ---------- shared pieces ----------
 const unitHtml=(k,cls="")=>{const u=U[k];return `<span class="u c${u.cost} ${cls}" title="${esc(u.name)}, ${u.cost} cost · ${esc(u.traits.join(", "))}"><img src="${ICON.unit(u.id)}" alt=""><span>${esc(u.name)}</span></span>`};
 const itemTitle=k=>`${DD.items[I[k][0]]}: ${DD.items[C[I[k][1]]]} + ${DD.items[C[I[k][2]]]}`;
-const itemImg=(k,cls="ic")=>`<img class="${cls}" src="${ICON.item(I[k][0])}" alt="${esc(DD.items[I[k][0]])}" title="${esc(itemTitle(k))}">`;
+const itemImg=(k,cls="ic")=>`<img class="${cls}" src="${ICON.item(I[k][0])}" alt="${esc(DD.items[I[k][0]])}" data-tip="${k}">`;
 const nodeIcon=(n,cls="av")=>n.stage==="cond"?`<img class="${cls}" src="${n.aug?ICON.aug(n.dd):ICON.item(n.dd)}" alt="">`:n.carries[0]?`<img class="${cls} cost c${U[n.carries[0]].cost}" src="${ICON.unit(U[n.carries[0]].id)}" alt="">`:`<span class="${cls} blank"></span>`;
 const tierB=t=>t?`<span class="tier ${t}">${t}</span>`:"";
 const cur=()=>variant==="C"?ui.wiz?.node:byId(ui.sel);
@@ -372,7 +417,7 @@ function itemRows(n){const rs=roleUnits(n),act=activeSlot(n);if(!rs.length)retur
   return rs.map(u=>{const arr=n.items[u]||[];return `<div class="slot ${u===act?"active":""}" data-act="slot" data-u="${u}"><b>${n.carries.includes(u)?"Carry":"Tank"}</b>${unitHtml(u,"xs")}${arr.map((k,i)=>`<button class="it" data-act="rmitem" data-u="${u}" data-i="${i}" aria-label="Remove">${itemImg(k)}</button>`).join("")}${Array(Math.max(0,3-arr.length)).fill(`<span class="sl"></span>`).join("")}<span class="mute small">${esc(U[u].name)}</span></div>`}).join("")}
 function itemPalette(){const list=itemList(ui.itemQ),first=ui.itemQ&&list[0];
   return `<div class="palette"><input id="f-itemq" data-filter="itemQ" data-enter="itemFirst" value="${esc(ui.itemQ)}" placeholder="Filter items (Enter adds the outlined one ${(()=>{const n=cur(),u=n&&activeSlot(n);return u?"to "+esc(U[u].name):"once a carry or tank is marked"})()})" autocomplete="off">
-  <div class="pgrid">${list.map(k=>`<button class="${k===first?"first":""}" data-act="item" data-k="${k}">${itemImg(k)}</button>`).join("")}</div></div>`}
+  <div class="pgrid">${list.map(k=>`<button class="${k===first?"first":""}" data-act="item" data-k="${k}">${itemImg(k,"ic lg")}</button>`).join("")}</div></div>`}
 function posEditor(n){if(n.stage!=="comp")return"";n.pos=n.pos||{};const placed=new Set(Object.values(n.pos)),tray=n.units.filter(u=>!placed.has(u));
   return `<section><h3>Positioning <span class="hint">optional · click or drag a unit, then a hex · click a placed unit to pick it up</span></h3>
   <div class="tray">${tray.map(k=>`<button draggable="true" data-drag="${k}" data-act="tray" data-u="${k}" class="${ui.tray===k?"on":""}">${unitHtml(k,"xs")}</button>`).join("")||`<span class="mute small">Every unit is placed.</span>`}
@@ -432,8 +477,8 @@ function geo(a,b){const chart=$("#chart"),ea=chart?.querySelector(`[data-node="$
   const s=chart.getBoundingClientRect(),r1=ea.getBoundingClientRect(),r2=eb.getBoundingClientRect();
   return curve(r1.right-s.left,r1.top+r1.height/2-s.top,r2.left-s.left,r2.top+r2.height/2-s.top)}
 function curve(x1,y1,x2,y2){const dx=Math.max(30,(x2-x1)/2);return {d:`M${x1},${y1} C${x1+dx},${y1} ${x2-dx},${y2} ${x2},${y2}`,mx:(x1+x2)/2,my:(y1+y2)/2}}
-function drawB(){const svg=$("#lsvg");if(!svg)return;const sel=ui.sel,n=byId(sel);let h="",labels="";
-  for(const l of links){const g=geo(l.from,l.to);if(!g)continue;const hot=n&&(l.from===sel||l.to===sel);
+function drawB(){const svg=$("#lsvg");if(!svg)return;const sel=variant==="C"?hiId():ui.sel,n=byId(sel),path=variant==="C"&&n?tracePath(sel):null;let h="",labels="";
+  for(const l of links){const g=geo(l.from,l.to);if(!g)continue;const hot=path?path.edges.has(l.i):n&&(l.from===sel||l.to===sel);
     h+=`<path class="hit" d="${g.d}" data-link="${l.i}"></path><path class="${hot?"hl":n?"off":""}" d="${g.d}"></path>`;
     if(l.note)labels+=hot?`<text class="note" x="${g.mx}" y="${g.my-5}" text-anchor="middle">${esc(l.note)}</text>`:`<circle class="nd" cx="${g.mx}" cy="${g.my}" r="3.5"></circle>`}
   if(n?.stage==="cond")for(const {b} of suggest(n)){const g=geo(n.id,b.id);if(g)h+=`<path class="ghost" d="${g.d}"></path>`}
@@ -467,7 +512,8 @@ function stepBack(){const w=ui.wiz;if(!w)return;if(w.step<=firstStep(w)){cancelW
   if(w.kind==="cond"&&w.step===1){restore(w.snap);w.node=null}
   if(w.kind==="link"&&w.step===2){links=links.filter(l=>l.i!==w.link);w.link=null;w.q=""}
   wGo(w.step-1,true)}
-function wGo(step,noPush){const w=ui.wiz,name=wSteps(w)[step];if(!w.id)w.id=++wizSeq;if(!noPush)history.pushState({wiz:step,id:w.id},"");scrollTo(0,0);w.step=step;ui.unitQ=ui.itemQ=ui.cq=ui.lqin=ui.lqout="";
+let newStep=false;
+function wGo(step,noPush){const w=ui.wiz,name=wSteps(w)[step];newStep=true;if(!w.id)w.id=++wizSeq;if(!noPush)history.pushState({wiz:step,id:w.id},"");w.step=step;ui.unitQ=ui.itemQ=ui.cq=ui.lqin=ui.lqout="";
   if(name==="Carry and items")guessRoles(w.node);
   if(name==="Name and tier"&&(!w.node.name||w.node.name===w.node._auto))w.node.name=w.node._auto=autoName(w.node);
   if(name==="Positioning"&&!Object.keys(w.node.pos||{}).length)w.node.pos=autoPos(w.node);
@@ -480,13 +526,24 @@ function startWiz(kind,stage){const before=kind==="inbox"?null:snap();// taken b
   ui.wiz.snap=before;wGo(0);render()}
 function renderC(){const w=ui.wiz,ib=allSugg().length;
   const keys=[["o","Opener"],["t","Transition"],["c","Comp"],["s","Starting condition"],["l","Link"],["i",`Suggestion inbox (${ib})`]];
-  return `<div class="vC"><div class="cbar"><input id="cmd" data-filter="cmdq" data-enter="cmd" value="${esc(ui.cmdq)}" ${w?"disabled":""} placeholder="Add what? Type opener, transition, comp, condition, link or inbox and press Enter" autocomplete="off">
-  <div class="keys">${keys.map(([k,t])=>`<button data-act="key" data-k="${k}" ${w?"disabled":""}><kbd>${k.toUpperCase()}</kbd> ${t}</button>`).join("")}<span class="sp"></span><span class="mute small" style="align-self:center">Keys work when no box is focused</span></div></div>
-  ${w?wizard(w):homeC()}</div>`}
-function homeC(){const n=byId(ui.sel);const sg=n?.stage==="cond"?new Map(suggest(n).map(s=>[s.b.id,s.why])):new Map();
-  const near=new Set(n?[...out(n.id).map(l=>l.to),...inn(n.id).map(l=>l.from)]:[]);
-  return `<p class="mute small" style="margin:4px 0 8px">Click a card to light up its links and notes. Click a line to edit its note. Press <kbd>Enter</kbd>, double-click or Edit to change the card.</p>
-  <div class="scroller"><div class="chart" id="chart"><svg class="links" id="lsvg"></svg>${STAGES.map(([s,t])=>`<div class="col"><h2>${t}</h2>${ofStage(s).map(o=>cardHtml(o,n,sg,near,"csel")).join("")}</div>`).join("")}</div></div>`}
+  return `<div class="vC ${w?"open":""}"><div class="cmain"><header><h1>TFT playbook</h1><span class="mute small">Editor. Sample boards and links; nothing is saved.</span>
+  <input id="cmd" data-filter="cmdq" data-enter="cmd" value="${esc(ui.cmdq)}" ${w?"disabled":""} placeholder="Add what? opener, comp, link… Enter" autocomplete="off" style="margin-left:auto;width:340px"></header>
+  <div class="picks"><b class="small">Add</b>${keys.map(([k,t])=>`<button class="chip" data-act="key" data-k="${k}" ${w?"disabled":""}><kbd>${k.toUpperCase()}</kbd> ${t}</button>`).join("")}<span class="sp"></span><span class="mute small">${w?"Click a card in the chart to link it or pick it":"Click a card to trace its path · Enter or Edit to change it"}</span></div>
+  ${homeC()}</div>${w?`<aside class="csheet">${wizard(w)}</aside>`:""}</div>`}
+const hiId=()=>ui.wiz?(ui.wiz.node?.id||ui.wiz.from||null):ui.sel;
+function tracePath(id){const nodes=new Set([id]),edges=new Set();const walk=(x,dir)=>{for(const l of dir==="out"?out(x):inn(x)){edges.add(l.i);const nx=dir==="out"?l.to:l.from;if(!nodes.has(nx)){nodes.add(nx);walk(nx,dir)}}};walk(id,"out");walk(id,"in");return {nodes,edges}}
+// the card from the website prototype, with Edit where the site has Details
+function siteCard(o,path,sg,cand){const cls=path?(o.id===hiId()?"focus":path.nodes.has(o.id)?"onpath":cand.has(o.id)?"cand":"fade"):"";const w=sg.get(o.id);
+  const sbar=w?`<div class="sbar"><span>${esc(w)}</span><button class="mini ok" data-act="accept" data-c="${hiId()}" data-b="${o.id}">Link</button><button class="mini" data-act="skip" data-c="${hiId()}" data-b="${o.id}">Skip</button></div>`:"";
+  const edit=ui.wiz?"":`<button class="det" data-act="cedit" data-id="${o.id}">Edit</button>`;
+  if(o.stage==="cond")return `<div class="node ${cls}" data-node="${o.id}" data-act="csel" data-id="${o.id}"><div class="cnode">${nodeIcon(o,"ic lg")}<div style="flex:1"><div class="nm">${esc(o.name)}</div><div class="kind">${o.kind}</div></div>${edit}</div>${sbar}</div>`;
+  const carried=o.carries.filter(u=>(o.items[u]||[]).length);
+  return `<div class="node ${cls}" data-node="${o.id}" data-act="csel" data-id="${o.id}"><div class="top">${tierB(o.tier)}<span class="nm">${esc(nodeName(o))}</span>${edit}</div>
+  <div class="units">${o.units.map(k=>unitHtml(k)).join("")||`<span class="mute small">No units yet</span>`}</div>
+  ${carried.length?`<div class="items">${carried.map(u=>`<span class="kind">${esc(U[u].name)}</span>${o.items[u].map(k=>itemImg(k)).join("")}`).join("")}</div>`:""}${sbar}</div>`}
+function homeC(){const id=hiId(),n=byId(id),path=n?tracePath(id):null;const sg=n?.stage==="cond"?new Map(suggest(n).map(s=>[s.b.id,s.why])):new Map();
+  const w=ui.wiz,step=w&&wSteps(w)[w.step],cand=new Set(w?nodes.filter(o=>step==="Links"&&n?(canLink(n.id,o.id)||canLink(o.id,n.id)):step==="From"?o.stage!=="comp":step==="To"&&n?canLink(n.id,o.id):false).map(o=>o.id):[]);
+  return `<div class="scroller"><div class="chart" id="chart"><svg class="links" id="lsvg"></svg>${STAGES.map(([s,t])=>`<div class="col"><h2>${t} (${ofStage(s).length})${w?"":`<button class="det" data-act="key" data-k="${{cond:"s",opener:"o",trans:"t",comp:"c"}[s]}">+ Add</button>`}</h2>${ofStage(s).map(o=>siteCard(o,path,sg,cand)).join("")}</div>`).join("")}</div></div>`}
 function wizard(w){const steps=wSteps(w),name=steps[w.step],last=w.step===steps.length-1,n=w.node;
   const title=w.kind==="board"?`${w.editing?"Edit":"New"} ${STAGE_NAME[n.stage]}: ${esc(nodeName(n))}`:w.kind==="cond"?(w.editing?`Edit ${esc(n.name)}`:"New starting condition"):w.kind==="link"?"New link":"Suggestion inbox";
   let body="";
@@ -496,18 +553,19 @@ function wizard(w){const steps=wSteps(w),name=steps[w.step],last=w.step===steps.
     if(name==="Name and tier")body=`<h3>The name is filled in from the carry and its trait. Tab to the tier, then press S, A, B or C.</h3>${nameRow(n)}<section><h3>Notes</h3><textarea id="f-notes" data-bind="notes" rows="2" style="width:100%">${esc(n.notes||"")}</textarea></section>`;
     if(name==="Positioning")body=`<h3>Placed automatically: tanks in front, the rest behind. Adjust or press Enter.</h3>${posEditor(n)}`;
     if(name==="Links"){const sh=d=>shared(n,d).map(({o,k})=>`<button class="row" data-act="link" data-from="${d==="in"?o.id:n.id}" data-to="${d==="in"?n.id:o.id}">${nodeIcon(o,"av sm")}${tierB(o.tier)}<span class="nm">+ ${esc(nodeName(o))}</span><span class="lc">${k} shared units</span></button>`).join("");
-      body=`<h3>Boards sharing 3 or more units are offered first. Press Enter on an empty box to finish.</h3><div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">${["in","out"].map(d=>(d==="in"&&n.stage==="opener")||(d==="out"&&n.stage==="comp")?`<div>${d==="in"?`<h3>Comes from</h3><p class="mute small">Starting conditions link here from their own entry or the inbox.</p>`:""}</div>`:`<div>${shared(n,d).length?`<h3>Likely ${d==="in"?"sources":"targets"}</h3>${sh(d)}`:""}${linkSection(n,d)}</div>`).join("")}</div>`}}
+      body=`<h3>Click a card in the chart to link it, or type below. Boards sharing 3 or more units are offered first. Enter on an empty box finishes.</h3><div>${["in","out"].map(d=>(d==="in"&&n.stage==="opener")||(d==="out"&&n.stage==="comp")?`<div>${d==="in"?`<h3>Comes from</h3><p class="mute small">Starting conditions link here from their own entry or the inbox.</p>`:""}</div>`:`<div>${shared(n,d).length?`<h3>Likely ${d==="in"?"sources":"targets"}</h3>${sh(d)}`:""}${linkSection(n,d)}</div>`).join("")}</div>`}}
   if(w.kind==="cond"){
     if(name==="Pick")body=catalogue();
     if(name==="Links")body=queue(suggest(n).map(s=>({c:n,...s})))+`<div style="margin-top:14px">${linkSection(n,"out")}</div>`}
   if(w.kind==="inbox")body=queue(allSugg());
   if(w.kind==="link"){const q=w.q||"";
-    if(name==="From"){const list=nodes.filter(o=>o.stage!=="comp"&&nodeMatch(o,q)).slice(0,8);body=`<h3>Link from</h3><input id="lf" data-wq="1" data-enter="lfirst" value="${esc(q)}" placeholder="Type a name or a unit, Enter" style="width:100%" autocomplete="off"><div class="cands">${list.map((o,i)=>`<button class="row ${i?"":"first"}" data-act="lpick" data-id="${o.id}">${nodeIcon(o,"av sm")}${tierB(o.tier)}<span class="nm">${esc(nodeName(o))}</span><span class="lc">${STAGE_NAME[o.stage]}</span></button>`).join("")}</div>`}
-    if(name==="To"){const f=byId(w.from),list=linkCands(f,"out",q).slice(0,8);body=`<h3>From <b>${esc(nodeName(f))}</b> to</h3><input id="lt" data-wq="1" data-enter="lfirst" value="${esc(q)}" placeholder="Type a name or a unit, Enter" style="width:100%" autocomplete="off"><div class="cands">${list.map((o,i)=>`<button class="row ${i?"":"first"}" data-act="lpick" data-id="${o.id}">${nodeIcon(o,"av sm")}${tierB(o.tier)}<span class="nm">${esc(nodeName(o))}</span><span class="lc">${STAGE_NAME[o.stage]}</span></button>`).join("")}</div>`}
+    if(name==="From"){const list=nodes.filter(o=>o.stage!=="comp"&&nodeMatch(o,q)).slice(0,8);body=`<h3>Link from: type, or click a card in the chart</h3><input id="lf" data-wq="1" data-enter="lfirst" value="${esc(q)}" placeholder="Type a name or a unit, Enter" style="width:100%" autocomplete="off"><div class="cands">${list.map((o,i)=>`<button class="row ${i?"":"first"}" data-act="lpick" data-id="${o.id}">${nodeIcon(o,"av sm")}${tierB(o.tier)}<span class="nm">${esc(nodeName(o))}</span><span class="lc">${STAGE_NAME[o.stage]}</span></button>`).join("")}</div>`}
+    if(name==="To"){const f=byId(w.from),list=linkCands(f,"out",q).slice(0,8);body=`<h3>From <b>${esc(nodeName(f))}</b> to: type, or click a card in the chart</h3><input id="lt" data-wq="1" data-enter="lfirst" value="${esc(q)}" placeholder="Type a name or a unit, Enter" style="width:100%" autocomplete="off"><div class="cands">${list.map((o,i)=>`<button class="row ${i?"":"first"}" data-act="lpick" data-id="${o.id}">${nodeIcon(o,"av sm")}${tierB(o.tier)}<span class="nm">${esc(nodeName(o))}</span><span class="lc">${STAGE_NAME[o.stage]}</span></button>`).join("")}</div>`}
     if(name==="Note"){const l=links.find(x=>x.i===w.link);body=`<h3>Linked <b>${esc(nodeName(byId(l.from)))}</b> → <b>${esc(nodeName(byId(l.to)))}</b>. Add a note, or press Enter to finish.</h3><input id="lnote" data-note="${l.i}" data-enter="wnext" value="${esc(l.note)}" placeholder="Note (optional)" style="width:100%" autocomplete="off"><p class="mute small">Press Enter, then <kbd>L</kbd> for another link.</p>`}}
-  return `<div class="wiz"><ol class="rail">${steps.map((s,i)=>`<li class="${i===w.step?"on":i<w.step?"done":""}"><button data-act="wjump" data-i="${i}" ${(w.kind==="board"||i<=w.step)&&i>=firstStep(w)?"":"disabled"}>${i+1}. ${s}</button></li>`).join("")}</ol>
-  <div><div class="wpanel" id="wfocus" tabindex="-1"><h2 style="margin-bottom:12px">${title}</h2>${body}</div>
-  <div class="wfoot"><button class="ghost" data-act="wback" ${w.step>firstStep(w)?"":"disabled"}>Back</button><button class="ghost" data-act="wcancel">Cancel</button><span class="sp"></span>${w.kind==="board"&&w.editing?`<button class="ghost" data-act="del">Delete</button>`:""}<span class="mute small"><kbd>Enter</kbd> on an empty box: next · <kbd>Esc</kbd>: cancel</span><button class="primary" data-act="wnext">${last?"Finish":"Next"}</button></div></div></div>`}
+  return `<div class="whead"><h2>${n&&n.stage!=="cond"?tierB(n.tier):""}${title}</h2>
+  <div class="tabs" role="tablist">${steps.map((s,i)=>`<button role="tab" aria-selected="${i===w.step}" data-act="wjump" data-i="${i}" ${(w.kind==="board"||i<=w.step)&&i>=firstStep(w)?"":"disabled"}>${i+1}. ${s}</button>`).join("")}</div>
+  <div class="wbtns"><button class="ghost" data-act="wback" ${w.step>firstStep(w)?"":"disabled"}>Back</button><button class="ghost" data-act="wcancel">Cancel</button>${w.kind==="board"&&w.editing?`<button class="ghost" data-act="del">Delete</button>`:""}<span class="sp"></span><span class="mute small"><kbd>Enter</kbd> on an empty box: next · <kbd>Esc</kbd>: cancel</span><button class="primary" data-act="wnext">${last?"Finish":"Next"}</button></div></div>
+  <div class="wpanel" id="wfocus" tabindex="-1">${body}</div>`}
 function queue(list){const q=list[0];if(!q)return `<p class="mute">No suggestions waiting.</p>`;
   return `<div class="queue"><div style="text-align:center">${nodeIcon(q.c,"ic lg")}<div class="small">${esc(q.c.name)}</div></div><span class="arrow">→</span>
   <div><div class="kind">${cap(STAGE_NAME[q.b.stage])} · ${esc(q.why)}</div><div style="display:flex;align-items:center;gap:6px">${tierB(q.b.tier)}<b>${esc(nodeName(q.b))}</b></div><div class="units" style="display:flex;gap:2px;margin-top:4px">${q.b.units.map(k=>unitHtml(k,"xs")).join("")}</div>
@@ -549,8 +607,12 @@ const ACT={
   // C
   key:d=>{finish();({o:()=>startWiz("board","opener"),t:()=>startWiz("board","trans"),c:()=>startWiz("board","comp"),s:()=>startWiz("cond"),l:()=>startWiz("link"),i:()=>startWiz("inbox")})[d.k]()},
   cmd:()=>{const q=ui.cmdq.trim().toLowerCase();ui.cmdq="";const k=q.startsWith("op")?"o":q.startsWith("tr")?"t":q.startsWith("co")&&!q.startsWith("cond")?"c":q.startsWith("cond")||q.startsWith("st")?"s":q.startsWith("li")?"l":q.startsWith("in")?"i":null;if(k)ACT.key({k})},
-  cedit:d=>{const n=byId(d.id);if(!n)return;ui.wiz=n.stage==="cond"?{kind:"cond",node:n,step:1,editing:true}:{kind:"board",node:n,step:0,editing:true};ui.wiz.snap=snap();wGo(ui.wiz.step)},
-  csel:d=>{ui.sel=ui.sel===d.id?null:d.id},
+  cedit:d=>{const n=byId(d.id);if(!n||ui.wiz)return false;ui.wiz=n.stage==="cond"?{kind:"cond",node:n,step:1,editing:true}:{kind:"board",node:n,step:0,editing:true};ui.wiz.snap=snap();wGo(ui.wiz.step)},
+  csel:d=>{const w=ui.wiz;if(!w){ui.sel=ui.sel===d.id?null:d.id;return}const step=wSteps(w)[w.step],o=byId(d.id);
+    if(step==="From"){if(o.stage!=="comp")ACT.lpick({id:d.id});return}
+    if(step==="To"){if(canLink(w.from,d.id))ACT.lpick({id:d.id});return}
+    if(step==="Links"&&w.node){const n=w.node;if(canLink(n.id,d.id))ACT.link({from:n.id,to:d.id});else if(canLink(d.id,n.id))ACT.link({from:d.id,to:n.id});return}
+    return false},
   wcancel:()=>cancelWiz(),
   wjump:d=>{const w=ui.wiz,i=+d.i;if(i<w.step){history.go(i-w.step);return false}wGo(i)},
   wback:()=>{history.back();return false},
@@ -563,15 +625,21 @@ const ACT={
   qno:()=>{const q=(ui.wiz.kind==="inbox"?allSugg():suggest(ui.wiz.node).map(s=>({c:ui.wiz.node,...s})))[0];if(q)skipped.add(q.c.id+">"+q.b.id);ui.focusNext="wfocus"},
 };
 
+// item tooltip: the item and its two components, as on the site
+function showTip(el){const tip=$("#tip"),[id,a,b]=I[el.dataset.tip];tip.innerHTML=`<div style="display:flex;gap:10px;align-items:center"><img src="${ICON.item(id)}" alt="" style="width:64px;height:64px;border-radius:8px"><div><b>${esc(DD.items[id])}</b>${[a,b].map(c=>`<div class="rec"><img src="${ICON.item(C[c])}" alt="">${esc(DD.items[C[c]])}</div>`).join("")}</div></div>`;
+  tip.style.display="block";const r=el.getBoundingClientRect(),w=tip.offsetWidth;tip.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+"px";tip.style.top=(r.top>tip.offsetHeight+16?r.top-tip.offsetHeight-6:r.bottom+6)+"px"}
+document.addEventListener("pointerover",e=>{const el=e.target.closest("[data-tip]");if(el&&e.pointerType==="mouse")showTip(el);else $("#tip").style.display="none"});
 // ---------- render and events ----------
 const app=$("#app");
 function render(){const a=document.activeElement,id=a&&a!==document.body?a.id:null,ss=a?.selectionStart,se=a?.selectionEnd;
-  const scroll=[...document.querySelectorAll(".pgrid,.list,.ed,.scroller,.bside")].map(e=>e.scrollTop+","+e.scrollLeft);
+  const scroll=[...document.querySelectorAll(".pgrid,.list,.ed,.scroller,.bside,.csheet")].map(e=>e.scrollTop+","+e.scrollLeft);
   app.innerHTML=variant==="A"?renderA():variant==="B"?renderB():renderC();
-  [...document.querySelectorAll(".pgrid,.list,.ed,.scroller,.bside")].forEach((e,i)=>{if(scroll[i]){const [t,l]=scroll[i].split(",");e.scrollTop=+t;e.scrollLeft=+l}});
+  [...document.querySelectorAll(".pgrid,.list,.ed,.scroller,.bside,.csheet")].forEach((e,i)=>{if(scroll[i]){const [t,l]=scroll[i].split(",");e.scrollTop=+t;e.scrollLeft=+l}});
   const f=ui.focusNext||id;ui.focusNext=null;const el=f&&document.getElementById(f);
   if(el){el.focus({preventScroll:true});if(f===id&&ss!=null&&el.setSelectionRange)try{el.setSelectionRange(ss,se)}catch{}}
-  if(variant==="B"||variant==="C"&&!ui.wiz)requestAnimationFrame(drawB);
+  $("#tip").style.display="none";
+  if(newStep){newStep=false;const sh=$(".csheet");if(sh)sh.scrollTop=0;requestAnimationFrame(()=>$(".vC .node.focus")?.scrollIntoView({block:"nearest",inline:"nearest"}))}
+  if(variant!=="A")requestAnimationFrame(drawB);
   renderSw()}
 function renderSw(){const v=VARIANTS.find(x=>x[0]===variant);$("#swLbl").textContent=`${v[0]} (${v[1]})`;
   $("#swT").innerHTML=running().length?running().map(t=>`⏱ <b>${esc(t.label)}</b> ${fmt((performance.now()-t.t0)/1000)}`).join(" · ")+(lastTime?` · last: ${lastTime}`:""):lastTime||"⏱ Timer starts when you add or link";
