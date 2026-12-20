@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<!--
+  PROTOTYPE, throwaway. Answers "Editor prototype" (AdrielAu/TFT_Playbook#9):
+  how should the local editor feel so that adding a comp and drawing a link each take a minute or less?
+  Three switchable variants (?variant=A|B|C, or the arrows in the bottom bar):
+    A  Form      a list of everything on the left, a form on the right; links are typed in by name
+    B  Canvas    the flowchart itself is the editor; drag from a card's dot to another card to draw a link
+    C  Keyboard  a command bar and step-by-step entry; type a few letters and press Enter at every step
+  The bottom bar times each "add" and "link" so the one-minute target can be checked.
+  Nothing is saved: reload to start again. Names, costs and icons: Data Dragon 16.24.1 (copied from the
+  flowchart prototype). Traits, tiers, boards and links: sample data, not real.
+  Run: open this file in a browser (icons load from ./icons).
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Editor prototype</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f6f4,#121316);--panel:light-dark(#fff,#1c1e23);--ink:light-dark(#16171a,#ececee);--mute:light-dark(#6b6e76,#9a9da6);--line:light-dark(#d9d9dd,#30333a);--acc:light-dark(#d4145a,#ff4f8b);--acc-soft:light-dark(#fde3ec,#4a1a2c);--ok:light-dark(#1f8a4c,#4fd08a);
+--c1:#8a8f98;--c2:#1fa34a;--c3:#2f7ff0;--c4:#a24ee0;--c5:#e7a917;--c7:#e2532d;--tS:#e8455a;--tA:#f08a24;--tB:#c9a90c;--tC:#5aa469}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+input,textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+input:focus,textarea:focus{outline:2px solid var(--acc);outline-offset:0;border-color:transparent}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+h2{font-size:18px;margin:0}
+h3{font-size:12px;color:var(--mute);margin:0 0 6px;font-weight:600;display:flex;align-items:center;gap:8px}
+.mute{color:var(--mute)}.small{font-size:12px}.hint{font-weight:400;color:var(--mute)}
+img{display:block}
+kbd{font:600 11px ui-monospace,monospace;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px;background:var(--bg)}
+.u{display:inline-flex;flex-direction:column;align-items:center;width:62px;flex:none;vertical-align:top}
+.u img{width:48px;height:48px;border-radius:8px;border:2px solid var(--c1);object-fit:cover;background:var(--line)}
+.u span{font-size:11px;line-height:1.2;max-width:62px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px}
+.u.c2 img,.cost.c2{border-color:var(--c2)}.u.c3 img,.cost.c3{border-color:var(--c3)}.u.c4 img,.cost.c4{border-color:var(--c4)}.u.c5 img,.cost.c5{border-color:var(--c5)}.u.c7 img,.cost.c7{border-color:var(--c7)}
+.u.xs{width:auto}.u.xs img{width:36px;height:36px;border-radius:6px}.u.xs span{display:none}
+.ic{width:40px;height:40px;border-radius:6px;flex:none;object-fit:cover}
+.ic.lg{width:52px;height:52px;border-radius:8px}
+.av{width:34px;height:34px;border-radius:7px;flex:none;object-fit:cover;border:2px solid transparent}
+.av.lg{width:56px;height:56px;border-radius:10px}
+.av.sm{width:28px;height:28px;border-radius:6px}
+.av.blank{display:inline-block;background:var(--line)}
+.tier{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:5px;font-weight:800;font-size:12px;color:#fff;flex:none}
+.tier.S{background:var(--tS)}.tier.A{background:var(--tA)}.tier.B{background:var(--tB)}.tier.C{background:var(--tC)}
+.kind{font-size:11px;color:var(--mute)}
+.primary{background:var(--ink);color:var(--bg);border:0;border-radius:8px;padding:8px 16px;font-weight:600}
+.ghost{background:none;border:1px solid var(--line);border-radius:8px;padding:7px 12px}
+.mini{border:1px solid var(--line);background:var(--panel);border-radius:6px;font-size:12px;padding:3px 10px;min-height:28px}
+.mini.ok{border-color:var(--ok);color:var(--ok);font-weight:600}
+.x{border:0;background:none;color:var(--mute);font-size:18px;line-height:1;padding:2px 6px;border-radius:6px}
+.x:hover{background:var(--line);color:var(--ink)}
+.sp{flex:1}
+.empty{font-size:13px;color:var(--mute);border:1px dashed var(--line);border-radius:10px;padding:10px 12px}
+/* shared editor pieces */
+.edhead{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.frow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+input.big{font-size:20px;font-weight:600;flex:1;min-width:220px}
+.tiers{display:flex;gap:4px}
+.tiers button{width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--panel);font-weight:800}
+.tiers button.on{color:#fff;border-color:transparent}
+.tiers button.on.S{background:var(--tS)}.tiers button.on.A{background:var(--tA)}.tiers button.on.B{background:var(--tB)}.tiers button.on.C{background:var(--tC)}
+section{margin-top:18px}
+.chosen{display:flex;flex-wrap:wrap;gap:8px;min-height:60px}
+.cu{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px;border-radius:10px;border:1px solid var(--line);background:var(--panel)}
+.cu .x{position:absolute;top:-6px;right:-6px;background:var(--panel);border:1px solid var(--line);font-size:13px;padding:0 5px}
+.roles{display:flex;gap:2px}
+.roles button{font-size:10px;padding:1px 5px;border-radius:4px;border:1px solid var(--line);background:none;color:var(--mute)}
+.roles button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.palette{display:flex;flex-direction:column;gap:6px;margin-top:10px;border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--panel)}
+.palette input{width:100%}
+.pgrid{display:flex;flex-wrap:wrap;gap:2px;max-height:228px;overflow:auto}
+.pgrid button{border:2px solid transparent;background:none;padding:2px;border-radius:8px}
+.pgrid button:hover{background:var(--bg)}
+.pgrid button.in{border-color:var(--acc);background:var(--acc-soft)}
+.pgrid button.first{outline:2px dashed var(--acc);outline-offset:-2px}
+.slot{display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:10px;border:1px solid var(--line);margin-bottom:6px;cursor:pointer;background:var(--panel)}
+.slot.active{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.slot b{width:44px;font-size:12px}
+.slot .sl{width:40px;height:40px;border-radius:6px;border:1px dashed var(--line);flex:none}
+.slot .it{border:0;background:none;padding:0;border-radius:6px}
+.board{display:grid;gap:3px;width:max-content}
+.hrow{display:flex;gap:3px}.hrow.odd{margin-left:27px}
+.hex{width:52px;height:60px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:var(--line);display:grid;place-items:center;overflow:hidden;border:0;padding:0}
+.hex:hover{background:color-mix(in srgb,var(--acc) 30%,var(--line))}
+.hex img{width:100%;height:100%;object-fit:cover}
+.tray{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px;min-height:44px}
+.tray button{border:2px solid transparent;background:none;padding:0;border-radius:8px}
+.tray button.on{border-color:var(--acc)}
+.lrow{display:flex;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid var(--line)}
+.lrow .nm{flex:1;font-size:14px;line-height:1.2}
+.lrow input{width:46%;font-size:13px;padding:4px 8px}
+.why{display:block;font-size:11px;color:var(--mute)}
+.adder{position:relative;margin-top:6px}
+.adder input{width:100%}
+.cands{border:1px solid var(--line);border-radius:8px;margin-top:4px;background:var(--panel);padding:3px}
+.row{display:flex;align-items:center;gap:8px;width:100%;padding:5px 6px;border:0;background:none;border-radius:8px;text-align:left}
+.row:hover,.row.first{background:var(--bg)}
+.row .nm{flex:1;line-height:1.2}
+.row .lc{margin-left:auto;font-size:11px;color:var(--mute);white-space:nowrap}
+.row.sel{background:var(--acc-soft)}
+.sugg{border:1px solid var(--acc);border-radius:10px;padding:10px;background:color-mix(in srgb,var(--acc-soft) 50%,var(--panel))}
+.sugg .lrow:last-child{border-bottom:0}
+.ctabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px}
+.ctabs button{border:1px solid var(--line);background:var(--bg);border-radius:99px;padding:5px 12px;font-size:13px}
+.ctabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:6px;margin-top:8px}
+.tile{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;border-radius:8px;border:1px solid var(--line);background:var(--panel);font-size:12px;line-height:1.2;text-align:center}
+.tile:disabled{opacity:.4;cursor:default}
+.tile.first{outline:2px dashed var(--acc)}
+/* A: form */
+.vA{display:grid;grid-template-columns:300px 1fr;height:100vh}
+.vA .list{border-right:1px solid var(--line);overflow:auto;padding:8px 8px 90px;background:var(--panel)}
+.vA .list h2{display:flex;align-items:center;justify-content:space-between;font-size:13px;color:var(--mute);margin:14px 6px 4px}
+.vA .ed{overflow:auto;padding:18px 24px 100px}
+.vA .cols2{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:28px}
+@media(max-width:1100px){.vA .cols2{grid-template-columns:1fr}}
+/* B: canvas */
+.vB{display:grid;grid-template-columns:minmax(0,1fr) 0;height:100vh}
+.vB.open{grid-template-columns:minmax(0,1fr) 500px}
+.vB .bmain{display:flex;flex-direction:column;min-height:0}
+.vB .bbar{display:flex;gap:12px;align-items:baseline;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
+.vB .scroller{overflow:auto;padding:16px 16px 90px;flex:1}
+.vB .chart{position:relative;display:grid;grid-template-columns:240px repeat(3,300px);gap:70px;width:max-content}
+.vB .col{display:flex;flex-direction:column;gap:8px;position:relative;z-index:1}
+.vB .col>h2{font-size:13px;color:var(--mute);font-weight:600}
+.vB .bside{border-left:1px solid var(--line);background:var(--panel);overflow:auto;padding:16px 16px 100px}
+.vB .bside .lrow input{width:40%}
+.addcard{border:1px dashed var(--line);background:none;border-radius:10px;padding:8px;color:var(--mute);font-size:13px}
+.addcard:hover{border-color:var(--acc);color:var(--acc)}
+.node{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:7px 9px;cursor:pointer;user-select:none}
+.node .top{display:flex;align-items:center;gap:6px}
+.node .nm{font-weight:600;font-size:14px;line-height:1.2;flex:1}
+.node .units{display:flex;flex-wrap:wrap;gap:2px;margin-top:5px}
+.node.focus{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
+.node.near{border-color:var(--ink)}
+.node.sg{border-style:dashed;border-color:var(--acc)}
+.node .sbar{display:flex;align-items:center;gap:4px;margin-top:6px;font-size:11px;color:var(--mute)}
+.node .sbar span{flex:1}
+.handle{position:absolute;right:-9px;top:50%;width:18px;height:18px;margin-top:-9px;border-radius:50%;background:var(--panel);border:2px solid var(--acc);cursor:crosshair;z-index:2;touch-action:none}
+.handle:hover{background:var(--acc)}
+body.dragging .node{opacity:.35}
+body.dragging .node.can{opacity:1;border-color:var(--acc)}
+body.dragging .node.hover{box-shadow:0 0 0 3px var(--acc)}
+body.dragging{cursor:crosshair;user-select:none}
+svg.links{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:0}
+path{fill:none;stroke:var(--mute);stroke-width:1.4;opacity:.45}
+path.hl{stroke:var(--acc);stroke-width:2.6;opacity:1}
+path.off{opacity:.12}
+path.ghost{stroke:var(--acc);stroke-dasharray:6 5;opacity:.8;stroke-width:2}
+path.tmp{stroke:var(--acc);stroke-width:2.6;opacity:1;stroke-dasharray:4 4}
+path.hit{stroke:transparent;stroke-width:14;opacity:1;pointer-events:stroke;cursor:pointer}
+path.hit:hover+path,path.hit:hover{stroke:color-mix(in srgb,var(--acc) 25%,transparent)}
+.note{font-size:11px;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px;font-weight:600}
+circle.nd{fill:var(--acc)}
+#pop{position:fixed;z-index:80;display:none;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 30px #0005;padding:8px;gap:6px;align-items:center;width:340px}
+#pop input{flex:1}
+/* C: keyboard */
+.vC{max-width:1060px;margin:0 auto;padding:18px 20px 110px}
+.cbar{position:sticky;top:0;z-index:5;background:var(--bg);padding-bottom:10px}
+.cbar input{width:100%;font-size:18px;padding:10px 14px}
+.keys{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.keys button{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:5px 10px;font-size:13px}
+.wiz{display:grid;grid-template-columns:200px minmax(0,1fr);gap:24px;margin-top:10px}
+.rail{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.rail button{width:100%;text-align:left;border:0;background:none;padding:8px 10px;border-radius:8px;color:var(--mute)}
+.rail .on button{background:var(--panel);color:var(--ink);font-weight:600;box-shadow:inset 3px 0 var(--acc)}
+.rail .done button{color:var(--ink)}
+.wpanel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.wfoot{display:flex;gap:10px;align-items:center;margin-top:16px}
+.queue{display:grid;grid-template-columns:auto auto 1fr;gap:16px;align-items:center;padding:14px;border:1px solid var(--acc);border-radius:12px;background:color-mix(in srgb,var(--acc-soft) 40%,var(--panel))}
+.queue .arrow{font-size:28px;color:var(--acc)}
+.qbtns{display:flex;gap:8px;margin-top:10px;align-items:center}
+.home{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:16px}
+.home h3{margin-top:0}
+.home .row{font-size:13px;padding:3px 4px}
+.home .row img{width:24px;height:24px;border-radius:5px}
+/* prototype chrome, not part of the design */
+#sw{position:fixed;z-index:90;bottom:14px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:4px;padding:4px;border-radius:99px;background:#111;color:#fff;box-shadow:0 6px 24px #0006;font-size:13px;white-space:nowrap}
+#sw button{background:none;border:0;color:#fff;min-width:38px;min-height:38px;border-radius:99px}
+#sw button:hover{background:#333}
+#sw .lbl{padding:0 6px;font-weight:600}
+#sw .t{padding:0 12px;border-left:1px solid #444;color:#ccc}
+#sw .t b{color:#fff}
+#sw .t .good{color:#5fe39a}#sw .t .bad{color:#ff8a8a}
+#state{position:fixed;z-index:85;left:12px;bottom:64px;width:420px;max-height:55vh;overflow:auto;background:#111;color:#ddd;font:11px/1.4 ui-monospace,monospace;padding:10px;border-radius:10px;white-space:pre-wrap;display:none}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="pop"></div>
+<pre id="state"></pre>
+<nav id="sw" aria-label="Prototype variant switcher">
+  <button id="swPrev" aria-label="Previous variant">&#8592;</button>
+  <span class="lbl" id="swLbl"></span>
+  <button id="swNext" aria-label="Next variant">&#8594;</button>
+  <span class="t" id="swT"></span>
+  <button id="swState" style="padding:0 10px">State</button>
+</nav>
+<script>
+{
+const DD=/*DD*/{"augs": {"DA_19_HeartsteelCirclet": {"desc": "Gain a Heartsteel Emblem, a Sparring Gloves, a K'Sante, and an Ezreal.", "name": "Heartsteel Circlet"}, "DA_19_JazzCrown": {"desc": "Gain a Jazz Emblem, a Spirit Visage, a Galio, and a Lucian.", "name": "Jazz Crown"}, "DA_19_KDACrown": {"desc": "Gain a K/DA Emblem, a Needlessly Large Rod, a Neeko, and a Gragas.", "name": "K/DA Crown"}, "DA_19_PentakillCrown": {"desc": "Gain a Pentakill Emblem, a Recurve Bow, and a Gnar.", "name": "Pentakill Crown"}, "DA_Olaf19_HeroAugment": {"desc": "Gain an Olaf. Your strongest Olaf becomes a ranged Attack Marksman with a single target Ability that gets stronger with each cast.", "name": "Axe Crescendo"}, "DA_Sett19_HeroAugment": {"desc": "Gain a Sett. Your strongest Sett becomes an Attack Fighter with a punch that can execute enemies, making them fly away.", "name": "Punch Line"}}, "items": {"DA_ArchangelsStaff": "Archangel's Staff", "DA_Artifact_LichBane": "Lich Bane", "DA_Artifact_LudensTempest": "Luden's Tempest", "DA_Artifact_StatikkShiv": "Statikk Shiv", "DA_Bloodthirster": "Bloodthirster", "DA_BlueBuff": "Blue Buff", "DA_BrambleVest": "Bramble Vest", "DA_Component_BFSword": "B.F. Sword", "DA_Component_ChainVest": "Chain Vest", "DA_Component_GiantsBelt": "Giant's Belt", "DA_Component_NeedlesslyLargeRod": "Needlessly Large Rod", "DA_Component_NegatronCloak": "Negatron Cloak", "DA_Component_RecurveBow": "Recurve Bow", "DA_Component_SparringGloves": "Sparring Gloves", "DA_Component_TearOfTheGoddess": "Tear Of The Goddess", "DA_Crownguard": "Crownguard", "DA_DragonsClaw": "Dragon's Claw", "DA_EdgeOfNight": "Edge of Night", "DA_GargoyleStoneplate": "Gargoyle Stoneplate", "DA_GiantSlayer": "Giant Slayer", "DA_GuinsoosRageblade": "Guinsoo's Rageblade", "DA_HandOfJustice": "Hand Of Justice", "DA_Heartsteel19_Emblem": "Heartsteel Emblem", "DA_HextechGunblade": "Hextech Gunblade", "DA_InfinityEdge": "Infinity Edge", "DA_Jazz19_Emblem": "Jazz Emblem", "DA_JeweledGauntlet": "Jeweled Gauntlet", "DA_KDA19_Emblem": "K/DA Emblem", "DA_KrakensFury": "Kraken's Fury", "DA_LastWhisper": "Last Whisper", "DA_Pentakill19_Emblem": "Pentakill Emblem", "DA_RabadonsDeathcap": "Rabadon's Deathcap", "DA_SpearOfShojin": "Spear of Shojin", "DA_SpiritVisage": "Spirit Visage", "DA_SunfireCape": "Sunfire Cape", "DA_TitansResolve": "Titan's Resolve", "DA_WarmogsArmor": "Warmog's Armor"}, "units": {"DA_19_Ahri": {"cost": 4, "name": "Ahri"}, "DA_AkaliKDA19": {"cost": 5, "name": "Akali"}, "DA_Akali_TrueDamage19": {"cost": 5, "name": "Akali"}, "DA_Alistar19": {"cost": 4, "name": "Alistar"}, "DA_Amumu19": {"cost": 3, "name": "Amumu"}, "DA_Annie19": {"cost": 2, "name": "Annie"}, "DA_Ashe19": {"cost": 2, "name": "Ashe"}, "DA_Aurora19": {"cost": 4, "name": "Aurora"}, "DA_Bard19": {"cost": 3, "name": "Bard"}, "DA_Braum19": {"cost": 3, "name": "Braum"}, "DA_Briar19": {"cost": 3, "name": "Briar"}, "DA_Camille19": {"cost": 2, "name": "Camille"}, "DA_Draven19": {"cost": 3, "name": "Draven"}, "DA_Ekko19": {"cost": 3, "name": "Ekko"}, "DA_Elise19": {"cost": 1, "name": "Elise"}, "DA_Evelynn19": {"cost": 3, "name": "Evelynn"}, "DA_Ezreal19": {"cost": 2, "name": "Ezreal"}, "DA_Galio19": {"cost": 3, "name": "Galio"}, "DA_Garen19": {"cost": 4, "name": "Garen"}, "DA_Gnar19": {"cost": 1, "name": "Gnar"}, "DA_Gragas19": {"cost": 2, "name": "Gragas"}, "DA_Graves19": {"cost": 4, "name": "Graves"}, "DA_Illaoi19": {"cost": 2, "name": "Illaoi"}, "DA_Janna19": {"cost": 5, "name": "Janna"}, "DA_Jax19": {"cost": 2, "name": "Jax"}, "DA_Jhin19": {"cost": 4, "name": "Jhin"}, "DA_Jinx19": {"cost": 4, "name": "Jinx"}, "DA_KSante19": {"cost": 3, "name": "K'Sante"}, "DA_Kaisa19": {"cost": 3, "name": "Kai'Sa"}, "DA_Karthus19": {"cost": 2, "name": "Karthus"}, "DA_Katarina19": {"cost": 1, "name": "Katarina"}, "DA_Kayle19": {"cost": 4, "name": "Kayle"}, "DA_Kayn19": {"cost": 1, "name": "Kayn"}, "DA_Kennen19": {"cost": 1, "name": "Kennen"}, "DA_Leona19": {"cost": 4, "name": "Leona"}, "DA_Lillia19": {"cost": 1, "name": "Lillia"}, "DA_Lucian19": {"cost": 2, "name": "Lucian"}, "DA_Lulu19": {"cost": 2, "name": "Lulu"}, "DA_Lux19": {"cost": 2, "name": "Lux"}, "DA_Malzahar19": {"cost": 3, "name": "Malzahar"}, "DA_Mel19": {"cost": 4, "name": "Mel"}, "DA_MissFortune19": {"cost": 5, "name": "Miss Fortune"}, "DA_Mordekaiser19": {"cost": 5, "name": "Mordekaiser"}, "DA_Nasus19": {"cost": 2, "name": "Nasus"}, "DA_Neeko19": {"cost": 1, "name": "Neeko"}, "DA_Nunu19": {"cost": 5, "name": "Nunu & Willump"}, "DA_Olaf19": {"cost": 1, "name": "Olaf"}, "DA_Qiyana19": {"cost": 2, "name": "Qiyana"}, "DA_Rell19": {"cost": 5, "name": "Rell"}, "DA_Renekton19": {"cost": 2, "name": "Renekton"}, "DA_Samira19": {"cost": 2, "name": "Samira"}, "DA_Senna19": {"cost": 3, "name": "Senna"}, "DA_Seraphine19_Indie": {"cost": 2, "name": "Seraphine"}, "DA_Sett19": {"cost": 1, "name": "Sett"}, "DA_Shyvana19": {"cost": 4, "name": "Shyvana"}, "DA_Sona19": {"cost": 7, "name": "Sona"}, "DA_Swain19": {"cost": 3, "name": "Swain"}, "DA_Syndra19": {"cost": 3, "name": "Syndra"}, "DA_Taric19": {"cost": 1, "name": "Taric"}, "DA_Thresh19": {"cost": 4, "name": "Thresh"}, "DA_Tristana19": {"cost": 2, "name": "Tristana"}, "DA_Varus19": {"cost": 1, "name": "Varus"}, "DA_Vayne19": {"cost": 4, "name": "Vayne"}, "DA_Viego19": {"cost": 3, "name": "Viego"}, "DA_Vladimir19": {"cost": 5, "name": "Vladimir"}, "DA_Wukong19": {"cost": 4, "name": "Wukong"}, "DA_Xayah19": {"cost": 4, "name": "Xayah"}, "DA_Yasuo19": {"cost": 4, "name": "Yasuo"}, "DA_Yone19": {"cost": 4, "name": "Yone"}, "DA_Yorick19": {"cost": 4, "name": "Yorick"}, "DA_Zac19": {"cost": 4, "name": "Zac"}, "DA_Zeri19": {"cost": 5, "name": "Zeri"}, "DA_Ziggs19": {"cost": 1, "name": "Ziggs"}, "DA_Zoe19": {"cost": 1, "name": "Zoe"}}}/*DD*/;
+const ICON={unit:id=>`icons/u/${id}.png`,item:id=>`icons/i/${id}.png`,aug:id=>`icons/a/${id}.png`,trait:id=>`icons/t/${id}.png`};
+
+// ---------- sample data: trait membership, tiers, boards and links are made up ----------
+const TRAIT_ID={"Pentakill":"DA_Pentakill19","Juggernaut":"DA_Juggernaut19","Slayer":"DA_Mosher19","True Damage":"DA_TrueDamage19","Bodyguard":"DA_Bodyguard19","Jazz":"DA_Jazz19","K/DA":"DA_KDA19","Hyperpop":"DA_GlitterBomb19","Arcanist":"DA_Arcanist19","Heartsteel":"DA_Heartsteel19","EDM":"DA_EDM19","Trickshot":"DA_Trickshot19","Rock":"DA_DemonVision19","Hitmaker":"DA_Hitmaker19","R&B":"DA_RnB19","Beach Pop":"DA_OceanSong19","Swiftstriker":"DA_Swiftstriker19","Prodigy":"DA_Prodigy19","Emo":"DA_Amumu19_UniqueTrait","Classical":"DA_Virtuosos19","Composer":"DA_Malzahar19_UniqueTrait","Country":"DA_Alistar19_UniqueTrait","Synthwave":"DA_Garen19_UniqueTrait","Freestyle":"DA_Akali_TrueDamage19_UniqueTrait","Windblessed":"DA_Janna19_UniqueTrait","8-Bit":"DA_MissFortune19_UniqueTrait","Disco":"DA_Nunu19_UniqueTrait","Beat Master":"DA_Rell19_UniqueTrait","Goth":"DA_Zeri19_UniqueTrait","Producer":"DA_Sona19_UniqueTrait"};
+const FRONT=new Set(["Bodyguard","Juggernaut"]);
+// short key: [Data Dragon id, sample traits]
+const UK={gnar:["DA_Gnar19",["Pentakill","Juggernaut"]],olaf:["DA_Olaf19",["Pentakill","Slayer"]],kennen:["DA_Kennen19",["True Damage","Bodyguard"]],taric:["DA_Taric19",["Jazz","Bodyguard"]],neeko:["DA_Neeko19",["K/DA","Bodyguard"]],lillia:["DA_Lillia19",["Hyperpop","Arcanist"]],ziggs:["DA_Ziggs19",["Heartsteel","Arcanist"]],zoe:["DA_Zoe19",["Hyperpop","Arcanist"]],varus:["DA_Varus19",["EDM","Trickshot"]],kayn:["DA_Kayn19",["Rock","Slayer"]],elise:["DA_Elise19",["Rock","Juggernaut"]],katarina:["DA_Katarina19",["K/DA","Slayer"]],sett:["DA_Sett19",["Heartsteel","Juggernaut"]],
+annie:["DA_Annie19",["Hyperpop","Arcanist"]],ashe:["DA_Ashe19",["EDM","Trickshot"]],camille:["DA_Camille19",["Heartsteel","Slayer"]],ezreal:["DA_Ezreal19",["Heartsteel","Hitmaker"]],gragas:["DA_Gragas19",["R&B","Bodyguard"]],illaoi:["DA_Illaoi19",["Beach Pop","Juggernaut"]],jax:["DA_Jax19",["EDM","Juggernaut"]],karthus:["DA_Karthus19",["Pentakill","Arcanist"]],lucian:["DA_Lucian19",["Heartsteel","Swiftstriker"]],lulu:["DA_Lulu19",["Hyperpop","Prodigy"]],lux:["DA_Lux19",["Jazz","Arcanist"]],nasus:["DA_Nasus19",["Rock","Juggernaut"]],qiyana:["DA_Qiyana19",["True Damage","Slayer"]],renekton:["DA_Renekton19",["EDM","Bodyguard"]],samira:["DA_Samira19",["EDM","Swiftstriker"]],seraphine:["DA_Seraphine19_Indie",["K/DA","Prodigy"]],tristana:["DA_Tristana19",["EDM","Trickshot"]],
+amumu:["DA_Amumu19",["Emo","Bodyguard"]],bard:["DA_Bard19",["Jazz","Prodigy"]],braum:["DA_Braum19",["Jazz","Bodyguard"]],briar:["DA_Briar19",["Rock","Slayer"]],draven:["DA_Draven19",["Rock","Swiftstriker"]],ekko:["DA_Ekko19",["True Damage","Slayer"]],evelynn:["DA_Evelynn19",["K/DA","Slayer"]],galio:["DA_Galio19",["Classical","Bodyguard"]],ksante:["DA_KSante19",["Heartsteel","Bodyguard"]],kaisa:["DA_Kaisa19",["Beach Pop","Trickshot"]],malzahar:["DA_Malzahar19",["Composer","Arcanist"]],senna:["DA_Senna19",["True Damage","Trickshot"]],swain:["DA_Swain19",["Classical","Juggernaut"]],syndra:["DA_Syndra19",["Hyperpop","Arcanist"]],viego:["DA_Viego19",["Pentakill","Slayer"]],
+ahri:["DA_19_Ahri",["K/DA","Arcanist"]],alistar:["DA_Alistar19",["Country","Bodyguard"]],aurora:["DA_Aurora19",["Classical","Arcanist"]],garen:["DA_Garen19",["Synthwave","Bodyguard"]],graves:["DA_Graves19",["Rock","Hitmaker"]],jhin:["DA_Jhin19",["Classical","Hitmaker"]],jinx:["DA_Jinx19",["EDM","Swiftstriker"]],kayle:["DA_Kayle19",["Jazz","Swiftstriker"]],leona:["DA_Leona19",["Beach Pop","Bodyguard"]],mel:["DA_Mel19",["Classical","Arcanist"]],shyvana:["DA_Shyvana19",["Rock","Juggernaut"]],thresh:["DA_Thresh19",["Jazz","Bodyguard"]],vayne:["DA_Vayne19",["EDM","Trickshot"]],wukong:["DA_Wukong19",["True Damage","Juggernaut"]],xayah:["DA_Xayah19",["Beach Pop","Trickshot"]],yasuo:["DA_Yasuo19",["True Damage","Slayer"]],yone:["DA_Yone19",["Heartsteel","Slayer"]],yorick:["DA_Yorick19",["Pentakill","Bodyguard"]],zac:["DA_Zac19",["Heartsteel","Juggernaut"]],
+akalitd:["DA_Akali_TrueDamage19",["True Damage","Freestyle"]],akalikda:["DA_AkaliKDA19",["K/DA","Slayer"]],janna:["DA_Janna19",["Windblessed","Prodigy"]],mf:["DA_MissFortune19",["8-Bit","Hitmaker"]],mordekaiser:["DA_Mordekaiser19",["Pentakill","Juggernaut"]],nunu:["DA_Nunu19",["Disco","Bodyguard"]],rell:["DA_Rell19",["Beat Master","Bodyguard"]],vladimir:["DA_Vladimir19",["Classical","Arcanist"]],zeri:["DA_Zeri19",["Goth","Swiftstriker"]],sona:["DA_Sona19",["Producer","Arcanist"]]};
+const U=Object.fromEntries(Object.entries(UK).map(([k,[id,traits]])=>[k,{id,traits,name:DD.units[id].name,cost:DD.units[id].cost}]));
+// item recipes: Data Dragon has none (they come from the wiki). Classic recipes filled in by hand for the prototype.
+const C={bf:"DA_Component_BFSword",bow:"DA_Component_RecurveBow",rod:"DA_Component_NeedlesslyLargeRod",tear:"DA_Component_TearOfTheGoddess",vest:"DA_Component_ChainVest",cloak:"DA_Component_NegatronCloak",belt:"DA_Component_GiantsBelt",gloves:"DA_Component_SparringGloves"};
+const I={rageblade:["DA_GuinsoosRageblade","bow","rod"],ie:["DA_InfinityEdge","bf","gloves"],lw:["DA_LastWhisper","bow","gloves"],gs:["DA_GiantSlayer","bf","bow"],jg:["DA_JeweledGauntlet","rod","gloves"],aa:["DA_ArchangelsStaff","rod","tear"],bb:["DA_BlueBuff","tear","tear"],shojin:["DA_SpearOfShojin","bf","tear"],gunblade:["DA_HextechGunblade","bf","rod"],dcap:["DA_RabadonsDeathcap","rod","rod"],bt:["DA_Bloodthirster","bf","cloak"],titans:["DA_TitansResolve","vest","bow"],warmog:["DA_WarmogsArmor","belt","belt"],stoneplate:["DA_GargoyleStoneplate","vest","cloak"],claw:["DA_DragonsClaw","cloak","cloak"],bramble:["DA_BrambleVest","vest","vest"],sunfire:["DA_SunfireCape","vest","belt"],visage:["DA_SpiritVisage","tear","belt"],hoj:["DA_HandOfJustice","tear","gloves"],kraken:["DA_KrakensFury","bow","bow"],crownguard:["DA_Crownguard","rod","vest"],edge:["DA_EdgeOfNight","bf","vest"]};
+
+const N=[];
+// starting conditions: [key, kind, Data Dragon id, hero unit]
+[["c-rageblade","Item","DA_GuinsoosRageblade"],["c-bb","Item","DA_BlueBuff"],["c-bramble","Item","DA_BrambleVest"],["c-shojin","Item","DA_SpearOfShojin"],["c-ie","Item","DA_InfinityEdge"],
+ ["c-pentaE","Emblem","DA_Pentakill19_Emblem"],["c-jazzE","Emblem","DA_Jazz19_Emblem"],["c-kdaE","Emblem","DA_KDA19_Emblem"],["c-hsE","Emblem","DA_Heartsteel19_Emblem"],
+ ["c-pentaCrown","Augment","DA_19_PentakillCrown"],["c-jazzCrown","Augment","DA_19_JazzCrown"],["c-hsCirclet","Augment","DA_19_HeartsteelCirclet"],["c-kdaCrown","Augment","DA_19_KDACrown"],
+ ["c-olafHA","Hero augment","DA_Olaf19_HeroAugment","olaf"],["c-settHA","Hero augment","DA_Sett19_HeroAugment","sett"],
+ ["c-lich","Artifact","DA_Artifact_LichBane"],["c-ludens","Artifact","DA_Artifact_LudensTempest"],["c-shiv","Artifact","DA_Artifact_StatikkShiv"]]
+ .forEach(([id,kind,dd,hero])=>{const aug=kind.includes("ugment");N.push({id,stage:"cond",kind,dd,hero,aug,name:aug?DD.augs[dd].name:DD.items[dd]})});
+const board=(stage,id,name,tier,units,carry,citems,tank,titems,notes)=>N.push({id,stage,name,tier,units,carry,citems,tank,titems:titems||[],notes});
+board("opener","o-penta","Olaf and Karthus","S",["olaf","gnar","karthus","kennen","taric"],"olaf",["rageblade","titans"],"taric",["bramble"]);
+board("opener","o-hs","Ezreal and Lucian","A",["ezreal","lucian","ziggs","sett","braum"],"ezreal",["shojin","ie"],"braum",["warmog"]);
+board("opener","o-sera","Seraphine and Lux","A",["seraphine","lux","lulu","neeko","galio"],"seraphine",["bb","aa"],"galio",["visage"]);
+board("opener","o-viego","Viego and Swain","A",["viego","swain","qiyana","renekton","elise"],"viego",["bt","hoj"],"swain",["warmog"]);
+board("opener","o-trist","Tristana and Samira","B",["tristana","samira","varus","renekton","jax"],"tristana",["gs","kraken"],"renekton",["titans"]);
+board("opener","o-kaisa","Kai'Sa and Senna","B",["kaisa","senna","ashe","ksante","amumu"],"kaisa",["ie","lw"],"ksante",["stoneplate"]);
+board("opener","o-syndra","Syndra and Annie","B",["syndra","annie","zoe","lillia","braum"],"syndra",["jg","aa"],"braum",["crownguard"]);
+board("opener","o-draven","Draven and Nasus","C",["draven","nasus","sett","camille","illaoi"],"draven",["bt","ie"],"nasus",["warmog"]);
+board("opener","o-eve","Evelynn and Katarina","C",["evelynn","katarina","kayn","briar","gragas"],"evelynn",["gunblade"],"gragas",["bramble"]);
+board("opener","o-wall","Kennen and Taric frontline","C",["kennen","taric","galio","amumu","lulu"],"lulu",["bb"],"galio",["bramble"]);
+board("trans","t-penta","Pentakill with Karthus",null,["olaf","gnar","karthus","viego","kennen","taric","amumu"],"karthus",["jg"],"amumu",["warmog"]);
+board("trans","t-jazz","Jazz frontline",null,["bard","braum","taric","lux","ekko","senna","ksante"],"lux",["bb"],"braum",["bramble"]);
+board("trans","t-trick","Trickshot core",null,["ashe","varus","tristana","senna","kaisa","ksante"],"kaisa",["ie"],"ksante",["stoneplate"]);
+board("trans","t-hyper","Hyperpop casters",null,["seraphine","lulu","syndra","zoe","galio","lillia"],"syndra",["jg"],"galio",["visage"]);
+board("trans","t-hs","Heartsteel core",null,["sett","ezreal","ksante","lucian","braum","camille"],"ezreal",["ie"],"sett",["warmog"]);
+board("trans","t-slay","Slayer divers",null,["draven","briar","evelynn","katarina","nasus","viego"],"viego",["bt"],"nasus",["warmog"]);
+board("comp","k-penta","Pentakill Mordekaiser","S",["mordekaiser","karthus","viego","yorick","gnar","olaf","kennen","taric"],"karthus",["jg","gunblade","dcap"],"mordekaiser",["warmog","stoneplate","claw"],"Level to 8 at 4-2 and roll for Mordekaiser. Viego holds the second set of items.");
+board("comp","k-kayle","Jazz Kayle","S",["kayle","bard","braum","ekko","lux","thresh","senna","taric"],"kayle",["rageblade","gs","lw"],"thresh",["bramble","claw","warmog"],"Roll at level 7 for Kayle 2, then push levels.");
+board("comp","k-vayne","Trickshot Vayne","A",["vayne","ashe","varus","senna","kaisa","xayah","leona","ksante"],"vayne",["rageblade","ie","lw"],"leona",["sunfire","bramble","claw"],"Vayne goes in a back corner. Leona and K'Sante split the front line.");
+board("comp","k-ahri","K/DA Ahri","A",["ahri","akalikda","evelynn","seraphine","lulu","galio","leona","syndra"],"ahri",["bb","jg","shojin"],"galio",["visage","warmog","claw"]);
+board("comp","k-ezreal","Heartsteel Ezreal","A",["ezreal","sett","ksante","lucian","yone","braum","jhin","zac"],"ezreal",["ie","gs","shojin"],"zac",["warmog","titans","stoneplate"]);
+board("comp","k-sona","Producer Sona","A",["sona","seraphine","lux","syndra","janna","galio","thresh","bard"],"sona",["bb","aa","jg"],"galio",["warmog","bramble","claw"]);
+board("comp","k-akali","True Damage Akali","B",["akalitd","ekko","qiyana","yasuo","kennen","senna","wukong","alistar"],"akalitd",["bt","hoj","ie"],"alistar",["bramble","claw","warmog"]);
+board("comp","k-jhin","Hitmaker Jhin","B",["jhin","graves","kaisa","senna","lucian","braum","leona","thresh"],"jhin",["ie","lw","gs"],"leona",["warmog","bramble","claw"]);
+board("comp","k-mf","8-Bit Miss Fortune","B",["mf","draven","ezreal","lucian","braum","garen","thresh","jinx"],"mf",["ie","shojin","gs"],"garen",["warmog","bramble","claw"]);
+board("comp","k-viego","Viego Slayers","B",["viego","briar","yone","yasuo","draven","nasus","shyvana","wukong"],"viego",["bt","ie","hoj"],"shyvana",["warmog","stoneplate","claw"]);
+board("comp","k-aurora","Bodyguard Aurora","C",["aurora","alistar","leona","thresh","galio","braum","amumu","rell"],"aurora",["jg","aa","crownguard"],"leona",["titans","stoneplate","bramble"]);
+board("comp","k-nunu","Disco Lux","C",["nunu","taric","gragas","amumu","lux","janna","galio","bard"],"lux",["bb","jg","aa"],"nunu",["warmog","claw","bramble"]);
+board("comp","k-jinx","Jinx and Zeri","C",["jinx","zeri","tristana","varus","ashe","xayah","leona","ksante"],"jinx",["rageblade","ie","lw"],"leona",["titans","bramble","claw"]);
+board("comp","k-mel","Classical Mel","C",["mel","vladimir","swain","aurora","malzahar","karthus","galio","braum"],"mel",["jg","aa","gunblade"],"swain",["warmog","visage","claw"]);
+const L=[["c-rageblade","o-penta","Olaf holds it early"],["c-rageblade","o-trist"],["c-rageblade","k-kayle","Kayle's best item"],["c-rageblade","k-vayne"],["c-rageblade","k-jinx"],
+["c-bb","o-sera"],["c-bb","k-sona"],["c-bb","k-nunu"],["c-bramble","o-wall"],["c-bramble","k-aurora"],["c-shojin","o-hs"],["c-shojin","k-mf"],["c-shojin","k-ezreal"],
+["c-ie","o-kaisa"],["c-ie","o-draven"],["c-ie","k-akali"],["c-pentaE","o-penta","Emblem on Viego"],["c-pentaE","k-penta"],["c-pentaE","k-viego"],["c-jazzE","t-jazz"],["c-jazzE","k-kayle"],
+["c-kdaE","o-sera"],["c-kdaE","k-ahri"],["c-hsE","o-hs"],["c-hsE","k-ezreal"],["c-pentaCrown","t-penta"],["c-pentaCrown","k-penta"],["c-jazzCrown","t-jazz","Skip the opener if offered at 2-1"],["c-jazzCrown","k-kayle"],
+["c-hsCirclet","t-hs"],["c-kdaCrown","t-hyper"],["c-kdaCrown","k-ahri"],["c-olafHA","o-penta","Goes with Olaf's opener"],["c-settHA","o-draven"],["c-settHA","t-hs"],
+["c-lich","k-sona"],["c-ludens","k-mel"],["c-ludens","k-ahri"],["c-shiv","k-jhin"],["c-shiv","k-vayne"],
+["o-penta","t-penta"],["o-penta","k-viego","If you hit Viego early"],["o-hs","t-hs"],["o-hs","k-mf"],["o-sera","t-hyper"],["o-sera","t-jazz"],["o-viego","t-slay"],["o-viego","t-penta"],
+["o-trist","t-trick"],["o-trist","k-jinx"],["o-kaisa","t-trick"],["o-kaisa","k-jhin"],["o-syndra","t-hyper"],["o-syndra","k-mel"],["o-draven","t-slay"],["o-draven","k-mf"],
+["o-eve","t-slay"],["o-eve","k-ahri"],["o-wall","t-jazz"],["o-wall","k-aurora"],
+["t-penta","k-penta"],["t-penta","k-viego"],["t-jazz","k-kayle","Roll for Kayle at 7"],["t-jazz","k-sona"],["t-jazz","k-nunu"],["t-trick","k-vayne"],["t-trick","k-jinx"],["t-trick","k-jhin"],
+["t-hyper","k-ahri"],["t-hyper","k-sona"],["t-hs","k-ezreal"],["t-hs","k-mf"],["t-slay","k-viego"],["t-slay","k-akali","Keep Ekko, add True Damage"]].map(([from,to,note],i)=>({i,from,to,note}));
+
+
+// ---------- editor prototype ----------
+const $=s=>document.querySelector(s);
+const TIERS=["S","A","B","C"],KINDS=["Item","Emblem","Augment","Hero augment","Artifact"];
+const STAGES=[["cond","Starting conditions"],["opener","Openers"],["trans","Transitions"],["comp","Late-game comps"]];
+const STAGE_NAME={cond:"starting condition",opener:"opener",trans:"transition",comp:"late-game comp"};
+const ORDER={cond:0,opener:1,trans:2,comp:3};
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const cap=s=>s[0].toUpperCase()+s.slice(1);
+const fmt=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,"0")}`;
+
+// The playbook starts from the flowchart prototype's sample, minus four starting conditions left for you to add.
+const CAT=N.filter(n=>n.stage==="cond").map(n=>({...n}));
+const HIDE=new Set(["c-kdaCrown","c-lich","c-shiv","c-hsE"]);
+let nodes=N.filter(n=>!HIDE.has(n.id));
+let links=L.filter(l=>!HIDE.has(l.from)&&!HIDE.has(l.to));
+let nextLink=1000,seq=1;
+const skipped=new Set();
+const isFront=k=>U[k].traits.some(t=>FRONT.has(t));
+function autoPos(n){const p={},f=n.units.filter(isFront),b=n.units.filter(u=>!isFront(u));
+  const put=(arr,r)=>{const s=Math.max(0,Math.floor((7-arr.length)/2));arr.slice(0,7).forEach((u,i)=>p[`${r},${s+i}`]=u);arr.slice(7).forEach((u,i)=>p[`${r===0?1:2},${i}`]=u)};
+  put(f,0);put(b,3);return p}
+nodes.forEach(n=>{if(n.stage==="comp")n.pos=autoPos(n)});
+
+const byId=id=>nodes.find(n=>n.id===id);
+const ofStage=s=>nodes.filter(n=>n.stage===s).sort((a,b)=>s==="cond"?KINDS.indexOf(a.kind)-KINDS.indexOf(b.kind):(a.tier?TIERS.indexOf(a.tier):9)-(b.tier?TIERS.indexOf(b.tier):9));
+const out=id=>links.filter(l=>l.from===id),inn=id=>links.filter(l=>l.to===id);
+const linked=(a,b)=>links.some(l=>l.from===a&&l.to===b);
+const canLink=(a,b)=>a!==b&&byId(a)&&byId(b)&&ORDER[byId(b).stage]>ORDER[byId(a).stage]&&!linked(a,b);
+function addLink(from,to,note=""){const l={i:nextLink++,from,to,note};links.push(l);logChange(`link ${nodeName(byId(from))} -> ${nodeName(byId(to))}`);return l}
+const itemKey=dd=>Object.keys(I).find(k=>I[k][0]===dd);
+function condTrait(c){
+  if(c.kind==="Emblem"){const id=c.dd.replace(/_Emblem$/,"");return Object.keys(TRAIT_ID).find(t=>TRAIT_ID[t]===id)}
+  if(c.kind==="Augment")return Object.keys(TRAIT_ID).find(t=>c.name.toLowerCase().includes(t.toLowerCase()))}
+function autoName(n){
+  if(n.stage==="cond"||!n.carry)return"";
+  const c={};n.units.forEach(u=>U[u].traits.forEach(t=>c[t]=(c[t]||0)+1));
+  const ct=U[n.carry].traits.filter(t=>c[t]>=2).sort((a,b)=>c[b]-c[a])[0];
+  return ct?`${ct} ${U[n.carry].name}`:U[n.carry].name}
+const nodeName=n=>n.name||autoName(n)||`New ${STAGE_NAME[n.stage]}`;
+
+// Suggested links from a starting condition. Assumed rules (issue 8 names only the first):
+// an item is suggested for boards listing it on the carry or tank; an emblem or trait augment for boards
+// with 3 or more units of that trait; a hero augment for boards with that unit. Artifacts have no rule.
+function suggest(c){const res=[];if(!c||c.stage!=="cond")return res;
+  const k=itemKey(c.dd),t=condTrait(c);
+  for(const b of nodes){if(b.stage==="cond"||linked(c.id,b.id)||skipped.has(c.id+">"+b.id))continue;let why=null;
+    if(c.kind==="Item"&&k){if(b.citems.includes(k))why=`${b.carry?U[b.carry].name:"Carry"} takes ${c.name}`;else if(b.titems.includes(k))why=`${b.tank?U[b.tank].name:"Tank"} takes ${c.name}`}
+    else if(c.kind==="Hero augment"){if(b.units.includes(c.hero))why=`Has ${U[c.hero].name}`}
+    else if(t){const m=b.units.filter(u=>U[u].traits.includes(t)).length;if(m>=3)why=`${m} ${t} units`}
+    if(why)res.push({b,why})}
+  return res.sort((x,y)=>ORDER[x.b.stage]-ORDER[y.b.stage]||(x.b.tier?TIERS.indexOf(x.b.tier):9)-(y.b.tier?TIERS.indexOf(y.b.tier):9))}
+const allSugg=()=>nodes.filter(n=>n.stage==="cond").flatMap(c=>suggest(c).map(s=>({c,...s})));
+// Variant C only: boards sharing 3 or more units are offered as likely links.
+function shared(n,dir){if(n.stage==="cond")return[];
+  return nodes.filter(o=>o.stage!=="cond"&&(dir==="in"?canLink(o.id,n.id):canLink(n.id,o.id))).map(o=>({o,k:o.units.filter(u=>n.units.includes(u)).length})).filter(x=>x.k>=3).sort((a,b)=>b.k-a.k).slice(0,6)}
+
+// ---------- ui state, timer, change log ----------
+const VARIANTS=[["A","Form"],["B","Canvas"],["C","Keyboard"]];
+let variant=new URLSearchParams(location.search).get("variant");if(!VARIANTS.some(v=>v[0]===variant))variant="A";
+let ui={sel:null,unitQ:"",itemQ:"",slot:"c",tray:null,ctab:"Item",cq:"",lqin:"",lqout:"",cmdq:"",wiz:null,focusNext:null,showState:false};
+const T={};let lastTime="",lastChange="";// two clocks: "add" (a board or condition) and "link"
+const kindOf=label=>label==="Link"?"link":"add";
+function tStart(label){const k=kindOf(label);if(!T[k])T[k]={label,t0:performance.now()}}
+function tStop(msg,k){k=k||(msg&&/link/i.test(msg)?"link":"add");const t=T[k];if(!t)return;const s=(performance.now()-t.t0)/1000;lastTime=`<span class="${s<=60?"good":"bad"}">${esc(msg||t.label)} in ${fmt(s)}</span>`;delete T[k];renderSw()}
+const running=()=>Object.values(T);
+function logChange(s){lastChange=s}
+setInterval(()=>{if(running().length)renderSw()},500);
+
+// ---------- shared pieces ----------
+const unitHtml=(k,cls="")=>{const u=U[k];return `<span class="u c${u.cost} ${cls}" title="${esc(u.name)}, ${u.cost} cost · ${esc(u.traits.join(", "))}"><img src="${ICON.unit(u.id)}" alt=""><span>${esc(u.name)}</span></span>`};
+const itemTitle=k=>`${DD.items[I[k][0]]}: ${DD.items[C[I[k][1]]]} + ${DD.items[C[I[k][2]]]}`;
+const itemImg=(k,cls="ic")=>`<img class="${cls}" src="${ICON.item(I[k][0])}" alt="${esc(DD.items[I[k][0]])}" title="${esc(itemTitle(k))}">`;
+const nodeIcon=(n,cls="av")=>n.stage==="cond"?`<img class="${cls}" src="${n.aug?ICON.aug(n.dd):ICON.item(n.dd)}" alt="">`:n.carry?`<img class="${cls} cost c${U[n.carry].cost}" src="${ICON.unit(U[n.carry].id)}" alt="">`:`<span class="${cls} blank"></span>`;
+const tierB=t=>t?`<span class="tier ${t}">${t}</span>`:"";
+const cur=()=>variant==="C"?ui.wiz?.node:byId(ui.sel);
+const unitList=q=>{q=q.toLowerCase();return Object.keys(U).sort((a,b)=>U[a].cost-U[b].cost||U[a].name.localeCompare(U[b].name)).filter(k=>!q||U[k].name.toLowerCase().includes(q)||U[k].traits.some(t=>t.toLowerCase().startsWith(q)))};
+const itemList=q=>{q=q.toLowerCase();return Object.keys(I).filter(k=>!q||DD.items[I[k][0]].toLowerCase().includes(q)||k.startsWith(q))};
+const nodeMatch=(o,q)=>{q=q.toLowerCase();return nodeName(o).toLowerCase().includes(q)||(o.units||[]).some(u=>U[u].name.toLowerCase().startsWith(q))};
+const linkCands=(n,dir,q)=>nodes.filter(o=>(dir==="in"?canLink(o.id,n.id):canLink(n.id,o.id))&&nodeMatch(o,q)).sort((a,b)=>ORDER[a.stage]-ORDER[b.stage]);
+
+function tierPicker(n){return `<div class="tiers" role="radiogroup" aria-label="Tier">${TIERS.map(t=>`<button class="${t} ${n.tier===t?"on":""}" data-act="tier" data-t="${t}" role="radio" aria-checked="${n.tier===t}">${t}</button>`).join("")}</div>`}
+function nameRow(n){return `<div class="frow"><input id="f-name" class="big" data-bind="name" data-enter="nameEnter" value="${esc(n.name)}" placeholder="${esc(autoName(n)||"Name")}" autocomplete="off">${n.stage==="trans"?`<span class="mute small">Transitions have no tier</span>`:tierPicker(n)}</div>`}
+function chosenUnits(n,roles=true){return `<div class="chosen">${n.units.map(k=>`<div class="cu">${unitHtml(k)}${roles?`<div class="roles"><button data-act="role" data-r="carry" data-u="${k}" class="${n.carry===k?"on":""}">Carry</button><button data-act="role" data-r="tank" data-u="${k}" class="${n.tank===k?"on":""}">Tank</button></div>`:""}<button class="x" data-act="unit" data-u="${k}" aria-label="Remove ${esc(U[k].name)}">×</button></div>`).join("")||`<span class="empty">No units yet: pick them below</span>`}</div>`}
+function unitPalette(n){const list=unitList(ui.unitQ),first=ui.unitQ&&list.find(k=>!n.units.includes(k));
+  return `<div class="palette"><input id="f-unitq" data-filter="unitQ" data-enter="unitFirst" value="${esc(ui.unitQ)}" placeholder="Filter units or traits (Enter adds the outlined one)" autocomplete="off">
+  <div class="pgrid">${list.map(k=>`<button class="${n.units.includes(k)?"in":""} ${k===first?"first":""}" data-act="unit" data-u="${k}" aria-pressed="${n.units.includes(k)}">${unitHtml(k)}</button>`).join("")}</div></div>`}
+function slotRow(n,s){const who=s==="c"?n.carry:n.tank,arr=s==="c"?n.citems:n.titems;
+  return `<div class="slot ${ui.slot===s?"active":""}" data-act="slot" data-s="${s}"><b>${s==="c"?"Carry":"Tank"}</b>${who?unitHtml(who,"xs"):`<span class="av blank"></span>`}
+  ${arr.map((k,i)=>`<button class="it" data-act="rmitem" data-s="${s}" data-i="${i}" aria-label="Remove">${itemImg(k)}</button>`).join("")}${Array(Math.max(0,3-arr.length)).fill(`<span class="sl"></span>`).join("")}
+  <span class="mute small">${who?"":`set a ${s==="c"?"carry":"main tank"} above`}</span></div>`}
+function itemPalette(){const list=itemList(ui.itemQ),first=ui.itemQ&&list[0];
+  return `<div class="palette"><input id="f-itemq" data-filter="itemQ" data-enter="itemFirst" value="${esc(ui.itemQ)}" placeholder="Filter items (Enter adds the outlined one to the ${ui.slot==="c"?"carry":"tank"})" autocomplete="off">
+  <div class="pgrid">${list.map(k=>`<button class="${k===first?"first":""}" data-act="item" data-k="${k}">${itemImg(k)}</button>`).join("")}</div></div>`}
+function posEditor(n){if(n.stage!=="comp")return"";n.pos=n.pos||{};const placed=new Set(Object.values(n.pos)),tray=n.units.filter(u=>!placed.has(u));
+  return `<section><h3>Positioning <span class="hint">optional · click or drag a unit, then a hex · click a placed unit to pick it up</span></h3>
+  <div class="tray">${tray.map(k=>`<button draggable="true" data-drag="${k}" data-act="tray" data-u="${k}" class="${ui.tray===k?"on":""}">${unitHtml(k,"xs")}</button>`).join("")||`<span class="mute small">Every unit is placed.</span>`}
+  <span class="sp"></span><button class="mini" data-act="autopos">Auto-place</button><button class="mini" data-act="clearpos">Clear</button></div>
+  <div class="board">${Array.from({length:4},(_,r)=>`<div class="hrow ${r%2?"odd":""}">${Array.from({length:7},(_,c)=>{const u=n.pos[`${r},${c}`];return `<button class="hex" data-act="hex" data-p="${r},${c}" data-drop="${r},${c}" ${u?`draggable="true" data-drag="${u}"`:""} aria-label="Hex ${r+1}, ${c+1}${u?": "+esc(U[u].name):""}">${u?`<img src="${ICON.unit(U[u].id)}" alt="">`:""}</button>`}).join("")}</div>`).join("")}</div></section>`}
+function boardForm(n,o={}){return `${o.noName?"":nameRow(n)}
+  <section><h3>Units <span class="mute">${n.units.length}</span><span class="hint">mark the carry and the main tank</span></h3>${chosenUnits(n)}${unitPalette(n)}</section>
+  <section><h3>Items <span class="hint">click a row, then items</span></h3>${slotRow(n,"c")}${slotRow(n,"t")}${itemPalette()}</section>
+  ${posEditor(n)}
+  <section><h3>Notes</h3><textarea id="f-notes" data-bind="notes" rows="3" style="width:100%" placeholder="Economy, levelling, when to pivot…">${esc(n.notes||"")}</textarea></section>`}
+function linkSection(n,dir){
+  if(dir==="in"&&n.stage==="cond"||dir==="out"&&n.stage==="comp")return"";
+  const ls=dir==="in"?inn(n.id):out(n.id),q=ui["lq"+dir],cands=q?linkCands(n,dir,q).slice(0,6):[];
+  return `<section><h3>${dir==="in"?"Comes from":"Leads to"} <span class="mute">${ls.length}</span></h3>
+  ${ls.map(l=>{const o=byId(dir==="in"?l.from:l.to);return `<div class="lrow">${nodeIcon(o,"av sm")}${tierB(o.tier)}<span class="nm">${esc(nodeName(o))}</span><input id="ln-${l.i}" data-note="${l.i}" data-enter="blur" value="${esc(l.note)}" placeholder="Note"><button class="x" data-act="unlink" data-i="${l.i}" aria-label="Remove link">×</button></div>`}).join("")}
+  <div class="adder"><input id="la-${dir}" data-filter="lq${dir}" data-enter="linkFirst" data-dir="${dir}" value="${esc(q)}" placeholder="${dir==="in"?"Add a link from":"Add a link to"}: type a name or unit, Enter" autocomplete="off">
+  ${cands.length?`<div class="cands">${cands.map((o,i)=>`<button class="row ${i?"":"first"}" data-act="link" data-from="${dir==="in"?o.id:n.id}" data-to="${dir==="in"?n.id:o.id}">${nodeIcon(o,"av sm")}${tierB(o.tier)}<span class="nm">${esc(nodeName(o))}</span><span class="lc">${STAGE_NAME[o.stage]}</span></button>`).join("")}</div>`:q?`<div class="mute small" style="padding:4px">No match</div>`:""}</div></section>`}
+function suggestPanel(c){const s=suggest(c);
+  return `<section class="sugg"><h3>Suggested links <span class="mute">${s.length}</span><span class="sp"></span>${s.length>1?`<button class="mini ok" data-act="acceptAll" data-c="${c.id}">Link all</button>`:""}</h3>
+  ${s.length?s.map(({b,why})=>`<div class="lrow">${nodeIcon(b,"av sm")}${tierB(b.tier)}<span class="nm">${esc(nodeName(b))}<span class="why">${esc(why)}</span></span><button class="mini ok" data-act="accept" data-c="${c.id}" data-b="${b.id}">Link</button><button class="mini" data-act="skip" data-c="${c.id}" data-b="${b.id}">Skip</button></div>`).join(""):`<p class="mute small" style="margin:0">${c.kind==="Artifact"?"No suggestions: artifacts aren't listed on boards. Add links below.":"Nothing left to suggest."}</p>`}</section>`}
+function catList(){const q=ui.cq.toLowerCase();return CAT.filter(c=>(q?c.name.toLowerCase().includes(q):c.kind===ui.ctab))}
+function catalogue(){const list=catList(),first=list.find(c=>!byId(c.id));
+  return `<div class="ctabs">${KINDS.map(k=>`<button class="${!ui.cq&&ui.ctab===k?"on":""}" data-act="ctab" data-k="${k}">${k}s</button>`).join("")}</div>
+  <input id="cq" data-filter="cq" data-enter="condFirst" value="${esc(ui.cq)}" placeholder="Search every kind (Enter adds the outlined one)" style="width:100%" autocomplete="off">
+  <div class="tiles">${list.map(c=>`<button class="tile ${c===first&&ui.cq?"first":""}" data-act="pickcond" data-id="${c.id}" ${byId(c.id)?"disabled":""}>${nodeIcon(c,"ic lg")}${esc(c.name)}<span class="kind">${byId(c.id)?"In playbook":c.kind}</span></button>`).join("")||`<span class="mute">No match</span>`}</div>`}
+const head=(n,extra="")=>`<div class="edhead">${nodeIcon(n,"av lg")}<div><div class="kind">${n.stage==="cond"?n.kind:cap(STAGE_NAME[n.stage])}</div><h2>${esc(nodeName(n))}</h2></div><span class="sp"></span>${extra}<button class="ghost" data-act="del">Delete</button><button class="primary" data-act="done">Done</button></div>`;
+
+// ---------- variant A: form ----------
+function renderA(){const n=byId(ui.sel);
+  const list=STAGES.map(([s,t])=>`<h2>${t}<button class="mini" data-act="new" data-s="${s}">+ New</button></h2>${ofStage(s).map(o=>{const sg=o.stage==="cond"?suggest(o).length:0;
+    return `<button class="row ${ui.sel===o.id?"sel":""}" data-act="sel" data-id="${o.id}">${nodeIcon(o)}${tierB(o.tier)}<span class="nm">${esc(nodeName(o))}</span><span class="lc">${sg?`<b style="color:var(--acc)">${sg} suggested</b>`:`${inn(o.id).length} in · ${out(o.id).length} out`}</span></button>`}).join("")}`).join("");
+  let ed;
+  if(ui.sel==="pick-cond")ed=`<div class="edhead"><h2>Add a starting condition</h2></div>${catalogue()}`;
+  else if(!n)ed=`<p class="mute">Pick something on the left, or press <b>+ New</b>. Try adding an opener, a transition and a late-game comp, then add a starting condition and link it.</p>`;
+  else if(n.stage==="cond")ed=head(n)+suggestPanel(n)+linkSection(n,"out");
+  else ed=head(n)+`<div class="cols2"><div>${boardForm(n)}</div><div>${linkSection(n,"in")}${linkSection(n,"out")}</div></div>`;
+  return `<div class="vA"><aside class="list">${list}</aside><main class="ed">${ed}</main></div>`}
+
+// ---------- variant B: canvas ----------
+let drag=null,lastDragEnd=0;
+function renderB(){const n=byId(ui.sel),open=!!ui.sel;const sg=n?.stage==="cond"?new Map(suggest(n).map(s=>[s.b.id,s.why])):new Map();
+  const near=new Set(n?[...out(n.id).map(l=>l.to),...inn(n.id).map(l=>l.from)]:[]);
+  const card=o=>{const w=sg.get(o.id);return `<div class="node ${o.id===ui.sel?"focus":""} ${near.has(o.id)?"near":""} ${w?"sg":""}" data-node="${o.id}" data-act="sel" data-id="${o.id}">
+    <div class="top">${o.stage==="cond"?nodeIcon(o,"ic"):""}${tierB(o.tier)}<span class="nm">${esc(nodeName(o))}</span></div>
+    ${o.stage==="cond"?`<div class="kind">${o.kind}</div>`:`<div class="units">${o.units.map(k=>unitHtml(k,"xs")).join("")||`<span class="mute small">No units yet</span>`}</div>`}
+    ${w?`<div class="sbar"><span>${esc(w)}</span><button class="mini ok" data-act="accept" data-c="${n.id}" data-b="${o.id}">Link</button><button class="mini" data-act="skip" data-c="${n.id}" data-b="${o.id}">Skip</button></div>`:""}
+    ${o.stage!=="comp"?`<span class="handle" data-handle="${o.id}" title="Drag onto a card to the right to draw a link"></span>`:""}</div>`};
+  let side="";
+  if(ui.sel==="pick-cond")side=`<div class="edhead"><h2>Add a starting condition</h2><span class="sp"></span><button class="x" data-act="close" aria-label="Close">×</button></div>${catalogue()}`;
+  else if(n)side=n.stage==="cond"?head(n)+suggestPanel(n)+linkSection(n,"out"):head(n)+boardForm(n)+linkSection(n,"in")+linkSection(n,"out");
+  return `<div class="vB ${open?"open":""}"><div class="bmain"><div class="bbar"><b>Playbook</b><span class="mute small">Drag from a card's <span style="color:var(--acc)">●</span> onto a card to its right to draw a link (or click the dot, then the card). Click a card to edit it. Click a line to add a note or remove it.</span></div>
+  <div class="scroller"><div class="chart" id="chart"><svg class="links" id="lsvg"></svg>${STAGES.map(([s,t])=>`<div class="col"><h2>${t}</h2><button class="addcard" data-act="new" data-s="${s}">+ Add ${STAGE_NAME[s]}</button>${ofStage(s).map(card).join("")}</div>`).join("")}</div></div></div>
+  <aside class="bside">${side}</aside></div>`}
+function geo(a,b){const chart=$("#chart"),ea=chart?.querySelector(`[data-node="${a}"]`),eb=chart?.querySelector(`[data-node="${b}"]`);if(!ea||!eb)return null;
+  const s=chart.getBoundingClientRect(),r1=ea.getBoundingClientRect(),r2=eb.getBoundingClientRect();
+  return curve(r1.right-s.left,r1.top+r1.height/2-s.top,r2.left-s.left,r2.top+r2.height/2-s.top)}
+function curve(x1,y1,x2,y2){const dx=Math.max(30,(x2-x1)/2);return {d:`M${x1},${y1} C${x1+dx},${y1} ${x2-dx},${y2} ${x2},${y2}`,mx:(x1+x2)/2,my:(y1+y2)/2}}
+function drawB(){const svg=$("#lsvg");if(!svg)return;const sel=ui.sel,n=byId(sel);let h="",labels="";
+  for(const l of links){const g=geo(l.from,l.to);if(!g)continue;const hot=n&&(l.from===sel||l.to===sel);
+    h+=`<path class="hit" d="${g.d}" data-link="${l.i}"></path><path class="${hot?"hl":n?"off":""}" d="${g.d}"></path>`;
+    if(l.note)labels+=hot?`<text class="note" x="${g.mx}" y="${g.my-5}" text-anchor="middle">${esc(l.note)}</text>`:`<circle class="nd" cx="${g.mx}" cy="${g.my}" r="3.5"></circle>`}
+  if(n?.stage==="cond")for(const {b} of suggest(n)){const g=geo(n.id,b.id);if(g)h+=`<path class="ghost" d="${g.d}"></path>`}
+  svg.innerHTML=h+labels+`<path id="tmp" class="tmp" d=""></path>`}
+function startDrag(from,e){drag={from};tStart("Link");document.body.classList.add("dragging");
+  document.querySelectorAll("[data-node]").forEach(el=>el.classList.toggle("can",canLink(from,el.dataset.node)));if(e)moveDrag(e)}
+function moveDrag(e){const chart=$("#chart"),a=chart.querySelector(`[data-node="${drag.from}"]`),s=chart.getBoundingClientRect(),r=a.getBoundingClientRect();
+  $("#tmp")?.setAttribute("d",curve(r.right-s.left,r.top+r.height/2-s.top,e.clientX-s.left,e.clientY-s.top).d);
+  const over=document.elementFromPoint(e.clientX,e.clientY)?.closest("[data-node]");document.querySelectorAll(".node.hover").forEach(x=>x.classList.remove("hover"));if(over?.classList.contains("can"))over.classList.add("hover")}
+function endDrag(e,target){const from=drag.from;drag=null;lastDragEnd=Date.now();document.body.classList.remove("dragging");document.querySelectorAll(".node.can,.node.hover").forEach(x=>x.classList.remove("can","hover"));
+  if(target&&canLink(from,target)){const l=addLink(from,target);tStop("Link drawn");render();openPop(l,e.clientX,e.clientY)}else{delete T.link;$("#tmp")?.setAttribute("d","")}}
+let pop=null;
+function openPop(l,x,y){pop=l;const p=$("#pop");p.innerHTML=`<input id="popnote" value="${esc(l.note)}" placeholder="Note for ${esc(nodeName(byId(l.from)))} → ${esc(nodeName(byId(l.to)))} (Enter)"><button class="mini" data-pop="del">Remove</button>`;
+  p.style.display="flex";p.style.left=Math.min(innerWidth-350,Math.max(8,x-170))+"px";p.style.top=Math.min(innerHeight-60,y+14)+"px";$("#popnote").focus()}
+function closePop(save){if(!pop)return;if(save){pop.note=$("#popnote").value.trim()}pop=null;$("#pop").style.display="none";render()}
+
+// ---------- variant C: keyboard ----------
+const W={board:n=>["Units","Carry and items","Name and tier",...(n.stage==="comp"?["Positioning"]:[]),"Links"],cond:()=>["Pick","Links"],link:()=>["From","To","Note"],inbox:()=>["Suggestions"]};
+const wSteps=w=>W[w.kind](w.node||{});
+// guess: the first non-tank unit typed is the carry, the costliest tank is the main tank
+function guessRoles(n){if(!n.carry)n.carry=n.units.find(u=>!isFront(u))||null;if(!n.tank)n.tank=[...n.units].filter(isFront).sort((a,b)=>U[b].cost-U[a].cost)[0]||null;ui.slot="c"}
+function wGo(step){const w=ui.wiz,name=wSteps(w)[step];w.step=step;ui.unitQ=ui.itemQ=ui.cq=ui.lqin=ui.lqout="";
+  if(name==="Carry and items")guessRoles(w.node);
+  if(name==="Name and tier"&&!w.node.name)w.node.name=autoName(w.node);
+  if(name==="Positioning"&&!Object.keys(w.node.pos||{}).length)w.node.pos=autoPos(w.node);
+  ui.focusNext={"Units":"f-unitq","Carry and items":"f-itemq","Name and tier":"f-name","Pick":"cq","From":"lf","To":"lt","Note":"lnote","Links":w.kind==="board"?(w.node.stage==="opener"?"la-out":"la-in"):null}[name]||"wfocus"}
+function startWiz(kind,stage){
+  if(kind==="board"){const n=newBoard(stage);ui.wiz={kind,node:n,step:0};tStart(`Add ${STAGE_NAME[stage]}`)}
+  else if(kind==="cond"){ui.wiz={kind,node:null,step:0};tStart("Add starting condition")}
+  else if(kind==="link"){ui.wiz={kind,from:null,to:null,step:0,q:""};tStart("Link")}
+  else ui.wiz={kind,step:0};
+  wGo(0);render()}
+function renderC(){const w=ui.wiz,ib=allSugg().length;
+  const keys=[["o","Opener"],["t","Transition"],["c","Comp"],["s","Starting condition"],["l","Link"],["i",`Suggestion inbox (${ib})`]];
+  return `<div class="vC"><div class="cbar"><input id="cmd" data-filter="cmdq" data-enter="cmd" value="${esc(ui.cmdq)}" placeholder="Add what? Type opener, transition, comp, condition, link or inbox and press Enter" autocomplete="off">
+  <div class="keys">${keys.map(([k,t])=>`<button data-act="key" data-k="${k}"><kbd>${k.toUpperCase()}</kbd> ${t}</button>`).join("")}<span class="sp"></span><span class="mute small" style="align-self:center">Keys work when no box is focused · Esc closes</span></div></div>
+  ${w?wizard(w):homeC()}</div>`}
+function homeC(){return `<div class="home">${STAGES.map(([s,t])=>`<div><h3>${t}</h3>${ofStage(s).map(o=>`<button class="row" data-act="cedit" data-id="${o.id}">${nodeIcon(o,"")}${tierB(o.tier)}<span class="nm">${esc(nodeName(o))}</span></button>`).join("")}</div>`).join("")}</div>`}
+function wizard(w){const steps=wSteps(w),name=steps[w.step],last=w.step===steps.length-1,n=w.node;
+  const title=w.kind==="board"?`New ${STAGE_NAME[n.stage]}: ${esc(nodeName(n))}`:w.kind==="cond"?"New starting condition":w.kind==="link"?"New link":"Suggestion inbox";
+  let body="";
+  if(w.kind==="board"){
+    if(name==="Units")body=`<h3>Type a few letters, Enter to add. Enter on an empty box moves on.</h3>${chosenUnits(n,false)}${unitPalette(n)}`;
+    if(name==="Carry and items")body=`<h3>Carry and tank are guessed; click to change. Type an item, Enter. A full carry row moves to the tank.</h3>${chosenUnits(n)}<div style="margin-top:12px">${slotRow(n,"c")}${slotRow(n,"t")}</div>${itemPalette()}`;
+    if(name==="Name and tier")body=`<h3>The name is filled in from the carry and its trait. Tab to the tier, then press S, A, B or C.</h3>${nameRow(n)}<section><h3>Notes</h3><textarea id="f-notes" data-bind="notes" rows="2" style="width:100%">${esc(n.notes||"")}</textarea></section>`;
+    if(name==="Positioning")body=`<h3>Placed automatically: tanks in front, the rest behind. Adjust or press Enter.</h3>${posEditor(n)}`;
+    if(name==="Links"){const sh=d=>shared(n,d).map(({o,k})=>`<button class="row" data-act="link" data-from="${d==="in"?o.id:n.id}" data-to="${d==="in"?n.id:o.id}">${nodeIcon(o,"av sm")}${tierB(o.tier)}<span class="nm">+ ${esc(nodeName(o))}</span><span class="lc">${k} shared units</span></button>`).join("");
+      body=`<h3>Boards sharing 3 or more units are offered first. Press Enter on an empty box to finish.</h3><div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">${["in","out"].map(d=>(d==="in"&&n.stage==="opener")||(d==="out"&&n.stage==="comp")?`<div>${d==="in"?`<h3>Comes from</h3><p class="mute small">Starting conditions link here from their own entry or the inbox.</p>`:""}</div>`:`<div>${shared(n,d).length?`<h3>Likely ${d==="in"?"sources":"targets"}</h3>${sh(d)}`:""}${linkSection(n,d)}</div>`).join("")}</div>`}}
+  if(w.kind==="cond"){
+    if(name==="Pick")body=catalogue();
+    if(name==="Links")body=queue(suggest(n).map(s=>({c:n,...s})))+`<div style="margin-top:14px">${linkSection(n,"out")}</div>`}
+  if(w.kind==="inbox")body=queue(allSugg());
+  if(w.kind==="link"){const q=w.q||"";
+    if(name==="From"){const list=nodes.filter(o=>o.stage!=="comp"&&nodeMatch(o,q)).slice(0,8);body=`<h3>Link from</h3><input id="lf" data-wq="1" data-enter="lfirst" value="${esc(q)}" placeholder="Type a name or a unit, Enter" style="width:100%" autocomplete="off"><div class="cands">${list.map((o,i)=>`<button class="row ${i?"":"first"}" data-act="lpick" data-id="${o.id}">${nodeIcon(o,"av sm")}${tierB(o.tier)}<span class="nm">${esc(nodeName(o))}</span><span class="lc">${STAGE_NAME[o.stage]}</span></button>`).join("")}</div>`}
+    if(name==="To"){const f=byId(w.from),list=linkCands(f,"out",q).slice(0,8);body=`<h3>From <b>${esc(nodeName(f))}</b> to</h3><input id="lt" data-wq="1" data-enter="lfirst" value="${esc(q)}" placeholder="Type a name or a unit, Enter" style="width:100%" autocomplete="off"><div class="cands">${list.map((o,i)=>`<button class="row ${i?"":"first"}" data-act="lpick" data-id="${o.id}">${nodeIcon(o,"av sm")}${tierB(o.tier)}<span class="nm">${esc(nodeName(o))}</span><span class="lc">${STAGE_NAME[o.stage]}</span></button>`).join("")}</div>`}
+    if(name==="Note"){const l=links.find(x=>x.i===w.link);body=`<h3>Linked <b>${esc(nodeName(byId(l.from)))}</b> → <b>${esc(nodeName(byId(l.to)))}</b>. Add a note, or press Enter to finish.</h3><input id="lnote" data-note="${l.i}" data-enter="wnext" value="${esc(l.note)}" placeholder="Note (optional)" style="width:100%" autocomplete="off"><p class="mute small">Press Enter, then <kbd>L</kbd> for another link.</p>`}}
+  return `<div class="wiz"><ol class="rail">${steps.map((s,i)=>`<li class="${i===w.step?"on":i<w.step?"done":""}"><button data-act="wjump" data-i="${i}" ${w.kind==="board"||i<=w.step?"":"disabled"}>${i+1}. ${s}</button></li>`).join("")}</ol>
+  <div><div class="wpanel" id="wfocus" tabindex="-1"><h2 style="margin-bottom:12px">${title}</h2>${body}</div>
+  <div class="wfoot"><button class="ghost" data-act="wback" ${w.step?"":"disabled"}>Back</button><span class="sp"></span>${w.kind==="board"?`<button class="ghost" data-act="del">Delete</button>`:""}<span class="mute small"><kbd>Enter</kbd> on an empty box: next · <kbd>Esc</kbd>: close</span><button class="primary" data-act="wnext">${last?"Finish":"Next"}</button></div></div></div>`}
+function queue(list){const q=list[0];if(!q)return `<p class="mute">No suggestions waiting.</p>`;
+  return `<div class="queue"><div style="text-align:center">${nodeIcon(q.c,"ic lg")}<div class="small">${esc(q.c.name)}</div></div><span class="arrow">→</span>
+  <div><div class="kind">${cap(STAGE_NAME[q.b.stage])} · ${esc(q.why)}</div><div style="display:flex;align-items:center;gap:6px">${tierB(q.b.tier)}<b>${esc(nodeName(q.b))}</b></div><div class="units" style="display:flex;gap:2px;margin-top:4px">${q.b.units.map(k=>unitHtml(k,"xs")).join("")}</div>
+  <div class="qbtns"><input id="qnote" placeholder="Note (optional)" style="flex:1" autocomplete="off" data-enter="qyes"><button class="mini ok" data-act="qyes"><kbd>Y</kbd> Link</button><button class="mini" data-act="qno"><kbd>N</kbd> Skip</button></div></div></div>
+  <p class="mute small">${list.length} waiting. Press <kbd>Y</kbd> or <kbd>N</kbd>, or type a note and press Enter to link with it.</p>`}
+
+// ---------- actions ----------
+function newBoard(stage){const n={id:`n${seq++}`,stage,name:"",tier:stage==="trans"?null:"B",units:[],carry:null,citems:[],tank:null,titems:[],notes:"",pos:stage==="comp"?{}:undefined};nodes.push(n);logChange(`new ${STAGE_NAME[stage]}`);return n}
+function finish(){const n=cur();if(n&&!n.name&&n.stage!=="cond")n.name=autoName(n);tStop(null,"add");delete T.link}
+const ACT={
+  new:d=>{finish();ui.unitQ=ui.itemQ=ui.lqin=ui.lqout=ui.cq="";if(d.s==="cond"){ui.sel="pick-cond";tStart("Add starting condition");ui.focusNext="cq"}else{const n=newBoard(d.s);ui.sel=n.id;tStart(`Add ${STAGE_NAME[d.s]}`);ui.focusNext=variant==="B"?"f-unitq":"f-name"}},
+  sel:d=>{if(Date.now()-lastDragEnd<250)return;if(ui.sel!==d.id)finish();ui.sel=ui.sel===d.id&&variant==="B"?null:d.id;ui.lqin=ui.lqout=""},
+  close:()=>{finish();ui.sel=null},
+  done:()=>{if(variant==="C"){ACT.wnext({},true);return}finish();if(variant==="B")ui.sel=null},
+  del:()=>{const n=cur();if(!n)return;nodes=nodes.filter(x=>x!==n);links=links.filter(l=>l.from!==n.id&&l.to!==n.id);delete T.add;ui.sel=null;ui.wiz=null;logChange(`deleted ${nodeName(n)}`)},
+  tier:d=>{cur().tier=d.t},
+  unit:d=>{const n=cur(),k=d.u;if(n.units.includes(k)){n.units=n.units.filter(u=>u!==k);if(n.carry===k)n.carry=null;if(n.tank===k)n.tank=null;if(n.pos)for(const p in n.pos)if(n.pos[p]===k)delete n.pos[p]}else n.units.push(k)},
+  unitFirst:()=>{const n=cur();if(!ui.unitQ){if(variant==="C")ACT.wnext();return}const k=unitList(ui.unitQ).find(k=>!n.units.includes(k));if(k)n.units.push(k);ui.unitQ=""},
+  role:d=>{const n=cur(),o=d.r==="carry"?"tank":"carry";n[d.r]=n[d.r]===d.u?null:d.u;if(n[o]===d.u)n[o]=null;ui.slot=d.r==="carry"?"c":"t"},
+  slot:d=>{ui.slot=d.s;ui.focusNext="f-itemq"},
+  item:d=>{const n=cur(),a=ui.slot==="c"?n.citems:n.titems;if(a.length<3)a.push(d.k);if(a.length>=3&&ui.slot==="c"&&n.titems.length<3)ui.slot="t"},
+  itemFirst:()=>{if(!ui.itemQ){if(variant==="C")ACT.wnext();return}const k=itemList(ui.itemQ)[0];if(k)ACT.item({k});ui.itemQ=""},
+  rmitem:(d,e)=>{e.stopPropagation();const n=cur();(d.s==="c"?n.citems:n.titems).splice(+d.i,1);ui.slot=d.s},
+  tray:d=>{ui.tray=ui.tray===d.u?null:d.u},
+  hex:d=>{const n=cur(),u=n.pos[d.p];if(ui.tray){for(const p in n.pos)if(n.pos[p]===ui.tray)delete n.pos[p];if(u&&u!==ui.tray){}n.pos[d.p]=ui.tray;ui.tray=u&&u!==ui.tray?u:null}else if(u){delete n.pos[d.p];ui.tray=u}},
+  autopos:()=>{const n=cur();n.pos=autoPos(n);ui.tray=null},
+  clearpos:()=>{cur().pos={};ui.tray=null},
+  link:d=>{tStart("Link");const l=addLink(d.from,d.to);tStop("Link drawn");ui.lqin=ui.lqout="";ui.focusNext=`ln-${l.i}`},
+  linkFirst:(d)=>{const n=cur(),q=ui["lq"+d.dir];if(!q){if(variant==="C")ACT.wnext();return}const o=linkCands(n,d.dir,q)[0];if(o)ACT.link(d.dir==="in"?{from:o.id,to:n.id}:{from:n.id,to:o.id})},
+  unlink:d=>{links=links.filter(l=>l.i!==+d.i);logChange("removed a link")},
+  accept:d=>{tStart("Link");addLink(d.c,d.b);tStop("Suggested link accepted")},
+  skip:d=>{skipped.add(d.c+">"+d.b);logChange("skipped a suggestion")},
+  acceptAll:d=>{tStart("Link");suggest(byId(d.c)).forEach(({b})=>addLink(d.c,b.id));tStop("All suggestions linked")},
+  ctab:d=>{ui.ctab=d.k;ui.cq=""},
+  pickcond:d=>{const c={...CAT.find(x=>x.id===d.id)};nodes.push(c);logChange(`added ${c.name}`);ui.cq="";if(variant==="C"){ui.wiz.node=c;wGo(1)}else ui.sel=c.id},
+  condFirst:()=>{const c=catList().find(c=>!byId(c.id));if(c)ACT.pickcond({id:c.id})},
+  blur:(d,e)=>e.target.blur(),
+  nameEnter:(d,e)=>{if(variant==="C")ACT.wnext();else e.target.blur()},
+  // C
+  key:d=>{finish();({o:()=>startWiz("board","opener"),t:()=>startWiz("board","trans"),c:()=>startWiz("board","comp"),s:()=>startWiz("cond"),l:()=>startWiz("link"),i:()=>startWiz("inbox")})[d.k]()},
+  cmd:()=>{const q=ui.cmdq.trim().toLowerCase();ui.cmdq="";const k=q.startsWith("op")?"o":q.startsWith("tr")?"t":q.startsWith("co")&&!q.startsWith("cond")?"c":q.startsWith("cond")||q.startsWith("st")?"s":q.startsWith("li")?"l":q.startsWith("in")?"i":null;if(k)ACT.key({k})},
+  cedit:d=>{finish();const n=byId(d.id);ui.wiz=n.stage==="cond"?{kind:"cond",node:n,step:1}:{kind:"board",node:n,step:0};wGo(ui.wiz.step)},
+  wjump:d=>wGo(+d.i),
+  wback:()=>wGo(Math.max(0,ui.wiz.step-1)),
+  wnext:()=>{const w=ui.wiz;if(!w)return;const steps=wSteps(w);
+    if(w.kind==="cond"&&w.step===0&&!w.node)return;if(w.kind==="link"&&w.step<2)return;
+    if(w.step<steps.length-1)wGo(w.step+1);else{if(w.node&&!w.node.name&&w.node.stage!=="cond")w.node.name=autoName(w.node);if(w.kind!=="link"&&w.kind!=="inbox")tStop(null,"add");ui.wiz=null;ui.focusNext=null}},
+  lfirst:()=>{const w=ui.wiz,q=w.q||"";const list=w.step===0?nodes.filter(o=>o.stage!=="comp"&&nodeMatch(o,q)):linkCands(byId(w.from),"out",q);if(list[0])ACT.lpick({id:list[0].id})},
+  lpick:d=>{const w=ui.wiz;w.q="";if(w.step===0){w.from=d.id;wGo(1)}else{const l=addLink(w.from,d.id);w.link=l.i;tStop("Link drawn");wGo(2)}},
+  qyes:()=>{const q=(ui.wiz.kind==="inbox"?allSugg():suggest(ui.wiz.node).map(s=>({c:ui.wiz.node,...s})))[0];if(!q)return;tStart("Link");addLink(q.c.id,q.b.id,($("#qnote")?.value||"").trim());tStop("Suggested link accepted");ui.focusNext="wfocus"},
+  qno:()=>{const q=(ui.wiz.kind==="inbox"?allSugg():suggest(ui.wiz.node).map(s=>({c:ui.wiz.node,...s})))[0];if(q)skipped.add(q.c.id+">"+q.b.id);ui.focusNext="wfocus"},
+};
+
+// ---------- render and events ----------
+const app=$("#app");
+function render(){const a=document.activeElement,id=a&&a!==document.body?a.id:null,ss=a?.selectionStart,se=a?.selectionEnd;
+  const scroll=[...document.querySelectorAll(".pgrid,.list,.ed,.scroller,.bside")].map(e=>e.scrollTop+","+e.scrollLeft);
+  app.innerHTML=variant==="A"?renderA():variant==="B"?renderB():renderC();
+  [...document.querySelectorAll(".pgrid,.list,.ed,.scroller,.bside")].forEach((e,i)=>{if(scroll[i]){const [t,l]=scroll[i].split(",");e.scrollTop=+t;e.scrollLeft=+l}});
+  const f=ui.focusNext||id;ui.focusNext=null;const el=f&&document.getElementById(f);
+  if(el){el.focus({preventScroll:f===id});if(f===id&&ss!=null)try{el.setSelectionRange(ss,se)}catch{}}
+  if(variant==="B")requestAnimationFrame(drawB);
+  renderSw()}
+function renderSw(){const v=VARIANTS.find(x=>x[0]===variant);$("#swLbl").textContent=`${v[0]} (${v[1]})`;
+  $("#swT").innerHTML=running().length?running().map(t=>`⏱ <b>${esc(t.label)}</b> ${fmt((performance.now()-t.t0)/1000)}`).join(" · ")+(lastTime?` · last: ${lastTime}`:""):lastTime||"⏱ Timer starts when you add or link";
+  if(ui.showState){const n=cur();$("#state").textContent=`nodes ${nodes.length} · links ${links.length} · skipped ${skipped.size}\nlast change: ${lastChange}\n\n`+(n?JSON.stringify({...n,linksIn:inn(n.id).map(l=>[l.from,l.note]),linksOut:out(n.id).map(l=>[l.to,l.note])},null,1):"(nothing selected)")}}
+function setVariant(v){finish();variant=v;ui.sel=null;ui.wiz=null;closePop(false);const u=new URL(location.href);u.searchParams.set("variant",v);history.replaceState(null,"",u);render()}
+const step=d=>{const i=VARIANTS.findIndex(x=>x[0]===variant);setVariant(VARIANTS[(i+d+VARIANTS.length)%VARIANTS.length][0])};
+$("#swPrev").onclick=()=>step(-1);$("#swNext").onclick=()=>step(1);
+$("#swState").onclick=()=>{ui.showState=!ui.showState;$("#state").style.display=ui.showState?"block":"none";renderSw()};
+
+app.addEventListener("click",e=>{const el=e.target.closest("[data-act]");if(!el||el.disabled)return;
+  if(variant==="B"&&e.target.closest("[data-handle]"))return;
+  const r=ACT[el.dataset.act]?.(el.dataset,e);if(r!==false)render()});
+app.addEventListener("input",e=>{const t=e.target,n=cur();
+  if(t.dataset.bind&&n){n[t.dataset.bind]=t.value;if(t.dataset.bind==="name")$(".edhead h2")&&($(".edhead h2").textContent=nodeName(n))}
+  else if(t.dataset.note){const l=links.find(x=>x.i===+t.dataset.note);if(l)l.note=t.value}
+  else if(t.dataset.filter){ui[t.dataset.filter]=t.value;render()}
+  else if(t.dataset.wq){ui.wiz.q=t.value;render()}
+  renderSw()});
+app.addEventListener("change",e=>{if(e.target.dataset.bind==="name"&&variant!=="C")render()});
+app.addEventListener("focusin",e=>{if(variant==="A"&&/^la-/.test(e.target.id))tStart("Link")});
+app.addEventListener("keydown",e=>{const t=e.target;
+  if(e.key==="Enter"&&t.dataset.enter&&!e.isComposing){e.preventDefault();ACT[t.dataset.enter](t.dataset,e);render()}
+  if(t.closest(".tiers")&&/^[sabc]$/i.test(e.key)){e.preventDefault();cur().tier=e.key.toUpperCase();ui.focusNext=null;render();document.querySelector(`.tiers .${e.key.toUpperCase()}`)?.focus()}});
+document.addEventListener("keydown",e=>{const typing=e.target.closest("input,textarea,[contenteditable]");
+  if(e.key==="Escape"){if(pop){closePop(true);return}if(typing&&e.target.value){e.target.value="";e.target.dispatchEvent(new Event("input",{bubbles:true}));return}finish();ui.sel=null;ui.wiz=null;ui.tray=null;render();return}
+  if(typing||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(e.key==="ArrowLeft"||e.key==="ArrowRight"){if(!e.target.closest(".tiers"))step(e.key==="ArrowLeft"?-1:1);return}
+  if(variant==="C"){const k=e.key.toLowerCase();
+    if(ui.wiz&&(ui.wiz.kind==="inbox"||ui.wiz.kind==="cond"&&ui.wiz.step===1)&&(k==="y"||k==="n")){e.preventDefault();ACT[k==="y"?"qyes":"qno"]();render();return}
+    if(e.key==="Enter"&&ui.wiz&&!e.target.closest("button")){e.preventDefault();ACT.wnext();render();return}
+    if("otcsli".includes(k)&&k.length===1&&!e.target.closest(".tiers")){e.preventDefault();ACT.key({k});return}}});
+// B: drag a link from a handle; or click the handle, then a card
+app.addEventListener("pointerdown",e=>{const h=e.target.closest("[data-handle]");if(!h||variant!=="B")return;e.preventDefault();startDrag(h.dataset.handle,e)});
+document.addEventListener("pointermove",e=>{if(drag)moveDrag(e)});
+document.addEventListener("pointerup",e=>{if(!drag)return;const t=document.elementFromPoint(e.clientX,e.clientY),h=t?.closest("[data-handle]");
+  if(h&&h.dataset.handle===drag.from&&!drag.moved){drag.moved=true;drag.click=true;return}// click-click mode: wait for the next click on a card
+  endDrag(e,t?.closest("[data-node]")?.dataset.node)},true);
+app.addEventListener("click",e=>{const p=e.target.closest("path.hit");if(p&&variant==="B"){const l=links.find(x=>x.i===+p.dataset.link);if(l)openPop(l,e.clientX,e.clientY)}});
+$("#pop").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();closePop(true)}});
+$("#pop").addEventListener("click",e=>{if(e.target.dataset.pop==="del"){links=links.filter(l=>l!==pop);pop=null;$("#pop").style.display="none";render()}});
+document.addEventListener("pointerdown",e=>{if(pop&&!e.target.closest("#pop"))closePop(true)});
+// positioning: drag and drop units onto hexes
+app.addEventListener("dragstart",e=>{const d=e.target.closest("[data-drag]");if(d){e.dataTransfer.setData("text/plain",d.dataset.drag);e.dataTransfer.effectAllowed="move"}});
+app.addEventListener("dragover",e=>{if(e.target.closest("[data-drop]"))e.preventDefault()});
+app.addEventListener("drop",e=>{const h=e.target.closest("[data-drop]");if(!h)return;e.preventDefault();const u=e.dataTransfer.getData("text/plain"),n=cur();if(!u||!n)return;
+  const prev=Object.keys(n.pos).find(p=>n.pos[p]===u),there=n.pos[h.dataset.drop];if(prev)delete n.pos[prev];if(there&&prev)n.pos[prev]=there;n.pos[h.dataset.drop]=u;render()});
+new ResizeObserver(()=>{if(variant==="B")drawB()}).observe(app);
+app.addEventListener("load",()=>{if(variant==="B"){clearTimeout(window.__d);window.__d=setTimeout(drawB,50)}},true);
+render();
+}
+</script>
+</body>
+</html>
