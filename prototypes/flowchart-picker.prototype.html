@@ -1,148 +1,125 @@
 <!DOCTYPE html>
 <!--
-  PROTOTYPE, throwaway. Answers "Flowchart and picker prototype" (AdrielAu/TFT_Playbook#6):
-  how should the flowchart and the starting-condition picker look and behave so the branches stay readable?
-  Three variants on one page, switched with the bottom bar or the left and right arrow keys:
-    #columns   A  Full map: every link drawn; the starting-condition column is the picker
-    #on-demand B  Lines on demand: picker in a sidebar; links drawn only for the focused node
-    #routes    C  Routes: no lines; comps listed S to C, each showing the routes that reach it
-  A hash is used instead of ?variant= so the page also works as a claude.ai artifact.
-  All game data below is made-up sample data, not checked against Set 19.
+  PROTOTYPE, throwaway. Answers "Flowchart and picker prototype" (AdrielAu/TFT_Playbook#6), round 2.
+  Round 1 picked variant A (full map). Round 2 adds B's click-to-highlight path, real Data Dragon icons,
+  and two ways to keep a long starting-condition list short:
+    #picker  A1  Starting conditions live in a tabbed icon picker; the chart shows only the picked ones
+    #grid    A2  Starting conditions stay in the chart as a compact icon grid, grouped by kind
+  Names, costs, icons and augment text: Data Dragon 16.24.1, injected below by build-data.py.
+  Trait membership, tiers, openers, comps and links: sample data, not real.
 -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Flowchart and picker prototype</title>
-<meta name="claude:search" content="A throwaway prototype of a Teamfight Tactics playbook flowchart, with three switchable layouts. Pick starting conditions such as items, emblems and augments, or units, to light up the openers, transitions and late-game comps they lead to. Open a comp to see its units, items, traits and a hex positioning board.">
+<meta name="claude:search" content="A throwaway prototype of a Teamfight Tactics playbook flowchart with unit, item, augment and trait icons. Pick starting conditions or units to light up the openers, transitions and late-game comps they lead to, and click any card to highlight its whole path. Two switchable ways to pick starting conditions: a tabbed icon picker, or an icon grid in the chart.">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f6f6f4,#121316);--panel:light-dark(#fff,#1c1e23);--ink:light-dark(#16171a,#ececee);--mute:light-dark(#6b6e76,#9a9da6);--line:light-dark(#d9d9dd,#30333a);--acc:light-dark(#d4145a,#ff4f8b);--acc-soft:light-dark(#fde3ec,#4a1a2c);
---c1:#8a8f98;--c2:#1fa34a;--c3:#2f7ff0;--c4:#a24ee0;--c5:#e7a917;--tS:#e8455a;--tA:#f08a24;--tB:#d6b511;--tC:#5aa469}
+--c1:#8a8f98;--c2:#1fa34a;--c3:#2f7ff0;--c4:#a24ee0;--c5:#e7a917;--c7:#e2532d;--tS:#e8455a;--tA:#f08a24;--tB:#c9a90c;--tC:#5aa469}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;padding-bottom:80px}
 button{font:inherit;color:inherit;cursor:pointer}
-h1{font-size:20px;margin:0}h2{font-size:15px;margin:0}
-.proto-note{font-size:13px;color:var(--mute)}
-.mute{color:var(--mute)}
-/* shared bits */
-.u{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:6px;border:2px solid var(--c1);background:var(--panel);font-size:10px;font-weight:700;flex:none;line-height:1}
-.u.c2{border-color:var(--c2)}.u.c3{border-color:var(--c3)}.u.c4{border-color:var(--c4)}.u.c5{border-color:var(--c5)}
-.u.picked{box-shadow:0 0 0 2px var(--acc);background:var(--acc-soft)}
-.units{display:flex;flex-wrap:wrap;gap:3px}
-.it{display:inline-grid;place-items:center;min-width:24px;height:22px;padding:0 4px;border-radius:4px;border:1px solid var(--line);background:light-dark(#f0eff3,#2a2d34);font-size:10px;font-weight:700}
-.it:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+h1{font-size:20px;margin:0}
+.mute{color:var(--mute)}.small{font-size:12px}
+img{display:block}
+/* unit: icon with its name under it */
+.u{display:inline-flex;flex-direction:column;align-items:center;width:44px;flex:none;vertical-align:top}
+.u img{width:34px;height:34px;border-radius:7px;border:2px solid var(--c1);object-fit:cover;background:var(--line)}
+.u span{font-size:10px;line-height:1.2;max-width:44px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px}
+.u.c2 img{border-color:var(--c2)}.u.c3 img{border-color:var(--c3)}.u.c4 img{border-color:var(--c4)}.u.c5 img{border-color:var(--c5)}.u.c7 img{border-color:var(--c7)}
+.u.picked img{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--acc)}
+.u.sm{width:auto}.u.sm img{width:26px;height:26px;border-width:1.5px}
+.units{display:flex;flex-wrap:wrap;gap:2px 1px}
+.ic{width:22px;height:22px;border-radius:4px;flex:none;object-fit:cover}
+.ic.lg{width:30px;height:30px}
+[data-tip]{cursor:help;border-radius:4px}
+[data-tip]:focus-visible,button:focus-visible,input:focus-visible,[role=button]:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .tier{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:5px;font-weight:800;font-size:12px;color:#fff;flex:none}
 .tier.S{background:var(--tS)}.tier.A{background:var(--tA)}.tier.B{background:var(--tB)}.tier.C{background:var(--tC)}
 .match{font-size:11px;font-weight:700;padding:1px 6px;border-radius:99px;background:var(--acc);color:#fff;white-space:nowrap}
 .kind{font-size:11px;color:var(--mute)}
-.chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:99px;border:1px solid var(--line);background:var(--panel);font-size:13px;min-height:32px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px 3px 4px;border-radius:99px;border:1px solid var(--line);background:var(--panel);font-size:13px;min-height:34px}
 .chip.on{border-color:var(--acc);background:var(--acc-soft)}
-.dim{opacity:.32}
-/* lit strength: 1 of n .. n of n */
-.lit{outline:2px solid color-mix(in srgb,var(--acc) calc(var(--s,1)*100%),transparent);outline-offset:-1px;background:color-mix(in srgb,var(--acc-soft) calc(var(--s,1)*100%),var(--panel))}
-#tip{position:fixed;z-index:60;max-width:260px;padding:8px 10px;border-radius:8px;background:var(--ink);color:var(--bg);font-size:13px;pointer-events:none;display:none}
+.chip.plain{padding:3px 12px}
+#tip{position:fixed;z-index:60;max-width:300px;padding:8px 10px;border-radius:8px;background:var(--ink);color:var(--bg);font-size:13px;pointer-events:none;display:none}
 #tip b{display:block}
-/* detail panel (shared contents) */
-.detail h2{font-size:18px;display:flex;gap:8px;align-items:center}
+#tip .rec{display:flex;align-items:center;gap:5px;margin-top:4px}
+#tip .rec img{width:20px;height:20px;border-radius:3px}
+/* header and picker */
+header{padding:12px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;border-bottom:1px solid var(--line);background:var(--panel)}
+.picks{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line)}
+.picker{border-bottom:1px solid var(--line);background:var(--panel);padding:10px 16px}
+.tabs{display:flex;gap:4px;overflow-x:auto;margin-bottom:8px}
+.tabs button{border:1px solid var(--line);background:var(--bg);border-radius:99px;padding:6px 12px;min-height:36px;white-space:nowrap;font-size:13px}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.picker input{font-size:16px;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:220px;margin-left:auto}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:6px;max-height:212px;overflow:auto;padding:2px}
+.tile{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 4px;border-radius:8px;border:1px solid transparent;background:none;font-size:11px;line-height:1.2;text-align:center}
+.tile:hover{border-color:var(--line)}
+.tile.on{border-color:var(--acc);background:var(--acc-soft)}
+.tile .reach{color:var(--mute);font-size:10px}
+.tile .u{width:auto}
+/* chart */
+.scroller{overflow-x:auto;padding:16px}
+.chart{position:relative;display:grid;grid-template-columns:minmax(220px,.8fr) repeat(3,minmax(270px,1fr));gap:52px;min-width:1150px}
+svg.links{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+svg.notes{z-index:3}
+.col{display:flex;flex-direction:column;gap:8px;position:relative;z-index:1;align-items:stretch}
+.col>h2{font-size:13px;color:var(--mute);font-weight:600;margin:0}
+.node{position:relative;display:block;text-align:left;width:100%;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 10px;transition:opacity .15s}
+.node .top{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+.node .nm{font-weight:600;flex:1;line-height:1.2}
+.node .items{display:flex;gap:3px;margin-top:6px;align-items:center}
+.node .det{border:1px solid var(--line);background:var(--bg);border-radius:6px;font-size:12px;padding:2px 8px;min-height:28px}
+.node.picked{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
+.node.focus{border-color:var(--ink);box-shadow:0 0 0 2px var(--ink)}
+.node.onpath{border-color:var(--ink)}
+.node.ghost{border-style:dashed}
+.dim{opacity:.32}
+.fade{opacity:.13}
+.lit{outline:2px solid color-mix(in srgb,var(--acc) calc(var(--s,1)*100%),transparent);outline-offset:-1px;background:color-mix(in srgb,var(--acc-soft) calc(var(--s,1)*100%),var(--panel))}
+.cnode{display:flex;align-items:center;gap:8px}
+.empty{font-size:13px;color:var(--mute);border:1px dashed var(--line);border-radius:10px;padding:12px}
+/* A2 grid column */
+.cgrid h3{font-size:11px;color:var(--mute);margin:6px 0 2px;font-weight:600}
+.cgrid .g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.ct{display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 2px;border-radius:8px;border:1px solid var(--line);background:var(--panel);font-size:10.5px;line-height:1.15;text-align:center;min-height:68px}
+.ct.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc);background:var(--acc-soft)}
+path{fill:none;stroke:var(--mute);stroke-width:1.2;opacity:.35}
+path.on{stroke:var(--acc);stroke-width:2.2;opacity:.95}
+path.off{opacity:.07}
+path.hl{stroke:var(--ink);stroke-width:2.6;opacity:1}
+.note{font-size:11px;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px;font-weight:600}
+circle.nd{fill:var(--mute)}
+/* detail sheet */
+.detail h2{font-size:18px;display:flex;gap:8px;align-items:center;margin:0}
 .detail section{margin-top:14px}
 .detail h3{font-size:12px;color:var(--mute);margin:0 0 6px;font-weight:600}
 .urow{display:flex;align-items:center;gap:8px;padding:3px 0;font-size:14px}
+.urow .u{width:auto}
+.urow .tr{display:flex;gap:3px}
+.urow .end{margin-left:auto;display:flex;gap:3px;align-items:center}
 .traits{display:flex;flex-wrap:wrap;gap:4px}
-.trait{font-size:12px;padding:2px 8px;border-radius:99px;border:1px solid var(--line)}
+.trait{display:inline-flex;gap:5px;align-items:center;font-size:12px;padding:2px 8px 2px 3px;border-radius:99px;border:1px solid var(--line)}
+.trait img{width:20px;height:20px;padding:2px;border-radius:50%;background:#2b2d33}/* Data Dragon trait icons are white */
 .board{display:grid;gap:3px;width:max-content}
-.hrow{display:flex;gap:3px}.hrow.odd{margin-left:19px}
-.hex{width:36px;height:40px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:var(--line);display:grid;place-items:center;font-size:10px;font-weight:700}
-.hex.c1{background:var(--c1)}.hex.c2{background:var(--c2)}.hex.c3{background:var(--c3)}.hex.c4{background:var(--c4)}.hex.c5{background:var(--c5)}.hex.full{color:#fff}
+.hrow{display:flex;gap:3px}.hrow.odd{margin-left:21px}
+.hex{width:40px;height:46px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:var(--line);display:grid;place-items:center;overflow:hidden}
+.hex img{width:100%;height:100%;object-fit:cover}
 .links li{margin:2px 0;font-size:14px}
-.sheet{position:fixed;z-index:40;background:var(--panel);border-left:1px solid var(--line);top:0;right:0;bottom:0;width:min(420px,100%);padding:16px 16px 90px;overflow:auto;box-shadow:-8px 0 30px #0003;transform:translateX(105%);transition:transform .22s cubic-bezier(.2,.8,.2,1)}
+.sheet{position:fixed;z-index:40;background:var(--panel);border-left:1px solid var(--line);top:0;right:0;bottom:0;width:min(440px,100%);padding:16px 16px 90px;overflow:auto;box-shadow:-8px 0 30px #0003;transform:translateX(105%);transition:transform .22s cubic-bezier(.2,.8,.2,1)}
 .sheet.open{transform:none}
 .sheet .close{float:right;min-width:44px;min-height:44px;border:0;background:none;font-size:22px}
-@media(max-width:700px){.sheet{top:auto;left:0;width:100%;max-height:85vh;border-radius:14px 14px 0 0;border-left:0;transform:translateY(105%)}}
-@media(prefers-reduced-motion:reduce){.sheet{transition:none}}
+@media(max-width:700px){.sheet{top:auto;left:0;width:100%;max-height:85vh;border-radius:14px 14px 0 0;border-left:0;transform:translateY(105%)}.picker input{width:100%;margin:6px 0 0}}
+@media(prefers-reduced-motion:reduce){.sheet,.node{transition:none}}
 /* switcher (not part of the design) */
 #sw{position:fixed;z-index:70;bottom:14px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:4px;padding:4px;border-radius:99px;background:#111;color:#fff;box-shadow:0 6px 24px #0006;font-size:13px;white-space:nowrap}
 #sw button{background:none;border:0;color:#fff;min-width:40px;min-height:40px;border-radius:99px}
 #sw button:hover{background:#333}
 #sw .lbl{padding:0 6px}
 #sw .demo{border:1px solid #555!important;padding:0 12px}
-/* ---------- A: full map ---------- */
-.vA header{padding:14px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;border-bottom:1px solid var(--line);background:var(--panel)}
-.vA .unitbar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:10px 16px;border-bottom:1px solid var(--line)}
-.vA .unitbar input{font-size:16px;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);width:180px}
-.vA .unitbar .u{width:32px;height:32px;cursor:pointer}
-.vA .scroller{overflow-x:auto;padding:16px}
-.vA .chart{position:relative;display:grid;grid-template-columns:repeat(4,minmax(230px,1fr));gap:56px;min-width:1100px}
-.vA svg.links{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
-.vA svg.notes{z-index:2}
-.vA .col{display:flex;flex-direction:column;gap:8px;position:relative;z-index:1}
-.vA .col>h2{font-size:13px;color:var(--mute);font-weight:600}
-.vA .node{display:block;text-align:left;width:100%;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
-.vA .node .top{display:flex;align-items:center;gap:6px;margin-bottom:4px}
-.vA .node .nm{font-weight:600;flex:1}
-.vA .node.picked{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
-.vA path{fill:none;stroke:var(--mute);stroke-width:1.2;opacity:.35}
-.vA path.on{stroke:var(--acc);stroke-width:2.2;opacity:.95}
-.vA path.off{opacity:.08}
-.vA path.hl{stroke:var(--ink);stroke-width:2.4;opacity:1}
-.vA .note{font-size:11px;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
-.vA circle.nd{fill:var(--mute)}
-/* ---------- B: lines on demand ---------- */
-.vB{display:grid;grid-template-columns:280px minmax(0,1fr);min-height:100vh}
-.vB aside{border-right:1px solid var(--line);background:var(--panel);padding:14px;position:sticky;top:0;height:100vh;overflow:auto}
-.vB aside input[type=search]{width:100%;font-size:16px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);margin:8px 0}
-.vB aside h3{font-size:12px;color:var(--mute);margin:12px 0 4px;font-weight:600}
-.vB .pk{display:flex;align-items:center;gap:8px;padding:4px 6px;border-radius:6px;min-height:36px;font-size:14px}
-.vB .pk:hover{background:var(--bg)}
-.vB .pk input{width:18px;height:18px;accent-color:var(--acc)}
-.vB .pk .reach{margin-left:auto;font-size:11px;color:var(--mute)}
-.vB main{padding:14px 18px;position:relative}
-.vB .chart{position:relative;display:grid;grid-template-columns:1fr 1fr 1fr 1.4fr;gap:44px}
-.vB svg.links{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:2}
-.vB .col h2{font-size:13px;color:var(--mute);font-weight:600;margin-bottom:6px}
-.vB .row{display:flex;align-items:center;gap:6px;width:100%;text-align:left;padding:5px 6px;border-radius:7px;border:1px solid transparent;background:none;min-height:36px}
-.vB .row:hover,.vB .row.focus{border-color:var(--ink)}
-.vB .row .nm{flex:1;font-size:13.5px;font-weight:600}
-.vB .row .deg{font-size:11px;color:var(--mute)}
-.vB .row .u{width:20px;height:20px;font-size:8px;border-width:1.5px}
-.vB .row.picked{background:var(--acc-soft);border-color:var(--acc)}
-.vB .fade{opacity:.15}
-.vB path{fill:none;stroke:var(--acc);stroke-width:2}
-.vB .note{font-size:11px;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
-.vB .inline{border:1px solid var(--line);border-radius:10px;padding:10px;margin:4px 0 10px;background:var(--panel)}
-.vB .conn{display:none}
-.vB .picksbtn{display:none}
-@media(max-width:760px){
- .vB{grid-template-columns:1fr}
- .vB aside{position:fixed;inset:auto 0 0 0;height:75vh;z-index:45;border-radius:14px 14px 0 0;border-top:1px solid var(--line);transform:translateY(105%);transition:transform .22s}
- .vB aside.open{transform:none}
- .vB .picksbtn{display:inline-flex}
- .vB .chart{grid-template-columns:1fr;gap:18px}
- .vB svg.links{display:none}
- .vB .conn{display:block;font-size:13px;margin:2px 0 8px 10px;padding-left:10px;border-left:2px solid var(--acc)}
-}
-/* ---------- C: routes ---------- */
-.vC{max-width:980px;margin:0 auto;padding:16px}
-.vC .finder{position:relative;margin:10px 0}
-.vC .finder input{width:100%;font-size:17px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
-.vC .sugg{position:absolute;left:0;right:0;top:100%;z-index:20;background:var(--panel);border:1px solid var(--line);border-radius:10px;margin-top:4px;max-height:320px;overflow:auto;box-shadow:0 10px 30px #0003}
-.vC .sugg button{display:flex;gap:8px;align-items:center;width:100%;text-align:left;border:0;background:none;padding:8px 12px;min-height:44px}
-.vC .sugg button:hover,.vC .sugg button[aria-selected=true]{background:var(--acc-soft)}
-.vC .quick{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
-.vC .quick .chip{flex:none}
-.vC .tierhead{font-size:13px;color:var(--mute);margin:16px 0 6px;font-weight:600}
-.vC .comp{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
-.vC .comp .top{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.vC .comp .nm{font-weight:700;font-size:16px}
-.vC .comp .acts{margin-left:auto;display:flex;gap:6px}
-.vC .comp .acts button{min-height:36px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);font-size:13px}
-.vC .routes{margin-top:8px;display:grid;gap:6px}
-.vC .route{display:flex;flex-wrap:wrap;align-items:center;gap:4px;font-size:13px;padding:6px 8px;border-radius:8px;background:var(--bg)}
-.vC .route.on{background:var(--acc-soft)}
-.vC .route .step{border:1px solid var(--line);border-radius:6px;padding:2px 8px;background:var(--panel)}
-.vC .route .step.picked{border-color:var(--acc);font-weight:700}
-.vC .route .arr{color:var(--mute)}
-.vC .route .rn{font-style:italic;color:var(--mute)}
 </style>
 </head>
 <body>
@@ -157,75 +134,85 @@ h1{font-size:20px;margin:0}h2{font-size:15px;margin:0}
 </nav>
 <script>
 {
-// ---------- sample data (made up, not Set 19) ----------
-const COMPONENTS={bf:"B.F. Sword",bow:"Recurve Bow",rod:"Needlessly Large Rod",tear:"Tear of the Goddess",vest:"Chain Vest",cloak:"Negatron Cloak",belt:"Giant's Belt",gloves:"Sparring Gloves",spat:"Spatula"};
-const ITEMS={rageblade:["Guinsoo's Rageblade","GR","bow","rod"],ie:["Infinity Edge","IE","bf","gloves"],lw:["Last Whisper","LW","bow","gloves"],gs:["Giant Slayer","GS","bf","bow"],jg:["Jeweled Gauntlet","JG","rod","gloves"],aa:["Archangel's Staff","AA","rod","tear"],bb:["Blue Buff","BB","tear","tear"],shojin:["Spear of Shojin","SS","bf","tear"],gunblade:["Hextech Gunblade","HG","bf","rod"],dcap:["Rabadon's Deathcap","RD","rod","rod"],bt:["Bloodthirster","BT","bf","cloak"],titans:["Titan's Resolve","TR","vest","bow"],warmog:["Warmog's Armor","WA","belt","belt"],stoneplate:["Gargoyle Stoneplate","GP","vest","cloak"],claw:["Dragon's Claw","DC","cloak","cloak"],bramble:["Bramble Vest","BV","vest","vest"],sunfire:["Sunfire Cape","SC","vest","belt"],redemption:["Redemption","RE","tear","belt"],hoj:["Hand of Justice","HJ","tear","gloves"],kraken:["Kraken's Fury","KF","bow","bow"],crownguard:["Crownguard","CG","rod","vest"],edge:["Edge of Night","EN","bf","vest"],pentaE:["Pentakill Emblem","PE","spat","belt"],jazzE:["Jazz Emblem","JE","spat","tear"],kdaE:["K/DA Emblem","KE","spat","rod"]};
-const U={olaf:["Olaf",1,["Pentakill","Bruiser"]],kennen:["Kennen",1,["True Damage","Guardian"]],taric:["Taric",1,["Disco","Guardian"]],corki:["Corki",1,["8-bit","Big Shot"]],evelynn:["Evelynn",1,["K/DA","Crowd Diver"]],jinx:["Jinx",1,["Punk","Rapidfire"]],nami:["Nami",1,["Disco","Dazzler"]],ksante:["K'Sante",1,["Heartsteel","Sentinel"]],
-kayle:["Kayle",2,["Jazz","Edgelord"]],vayne:["Vayne",2,["Trickshot","Rapidfire"]],gnar:["Gnar",2,["Pentakill","Breakout"]],garen:["Garen",2,["8-bit","Sentinel"]],seraphine:["Seraphine",2,["K/DA","Spellweaver"]],yasuo:["Yasuo",2,["True Damage","Edgelord"]],bard:["Bard",2,["Jazz","Dazzler"]],pantheon:["Pantheon",2,["Punk","Guardian"]],aphelios:["Aphelios",2,["Heartsteel","Rapidfire"]],
-mordekaiser:["Mordekaiser",3,["Pentakill","Sentinel"]],missfortune:["Miss Fortune",3,["Jazz","Big Shot"]],neeko:["Neeko",3,["K/DA","Guardian"]],ekko:["Ekko",3,["True Damage","Spellweaver"]],sett:["Sett",3,["Heartsteel","Bruiser"]],riven:["Riven",3,["8-bit","Edgelord"]],lux:["Lux",3,["Disco","Dazzler"]],amumu:["Amumu",3,["Emo","Guardian"]],
-karthus:["Karthus",4,["Pentakill","Executioner"]],ahri:["Ahri",4,["K/DA","Spellweaver"]],caitlyn:["Caitlyn",4,["8-bit","Rapidfire"]],ezreal:["Ezreal",4,["Heartsteel","Big Shot"]],akali:["Akali",4,["True Damage","Executioner"]],viego:["Viego",4,["Pentakill","Edgelord"]],blitz:["Blitzcrank",4,["Disco","Sentinel"]],thresh:["Thresh",4,["Jazz","Guardian"]],
-yorick:["Yorick",5,["Pentakill","Guardian"]],sona:["Sona",5,["Jazz","Spellweaver"]],lucian:["Lucian",5,["Jazz","Rapidfire"]],qiyana:["Qiyana",5,["True Damage","Crowd Diver"]]};
-const FRONT=new Set(["Bruiser","Guardian","Sentinel"]);
-// stage: cond | opener | trans | comp
+// Data Dragon subset (names, costs, augment text). Filled in by build-data.py; do not edit by hand.
+const DD=/*DD*/{"augs": {"DA_19_HeartsteelCirclet": {"desc": "Gain a Heartsteel Emblem, a Sparring Gloves, a K'Sante, and an Ezreal.", "name": "Heartsteel Circlet"}, "DA_19_JazzCrown": {"desc": "Gain a Jazz Emblem, a Spirit Visage, a Galio, and a Lucian.", "name": "Jazz Crown"}, "DA_19_KDACrown": {"desc": "Gain a K/DA Emblem, a Needlessly Large Rod, a Neeko, and a Gragas.", "name": "K/DA Crown"}, "DA_19_PentakillCrown": {"desc": "Gain a Pentakill Emblem, a Recurve Bow, and a Gnar.", "name": "Pentakill Crown"}, "DA_Olaf19_HeroAugment": {"desc": "Gain an Olaf. Your strongest Olaf becomes a ranged Attack Marksman with a single target Ability that gets stronger with each cast.", "name": "Axe Crescendo"}, "DA_Sett19_HeroAugment": {"desc": "Gain a Sett. Your strongest Sett becomes an Attack Fighter with a punch that can execute enemies, making them fly away.", "name": "Punch Line"}}, "items": {"DA_ArchangelsStaff": "Archangel's Staff", "DA_Artifact_LichBane": "Lich Bane", "DA_Artifact_LudensTempest": "Luden's Tempest", "DA_Artifact_StatikkShiv": "Statikk Shiv", "DA_Bloodthirster": "Bloodthirster", "DA_BlueBuff": "Blue Buff", "DA_BrambleVest": "Bramble Vest", "DA_Component_BFSword": "B.F. Sword", "DA_Component_ChainVest": "Chain Vest", "DA_Component_GiantsBelt": "Giant's Belt", "DA_Component_NeedlesslyLargeRod": "Needlessly Large Rod", "DA_Component_NegatronCloak": "Negatron Cloak", "DA_Component_RecurveBow": "Recurve Bow", "DA_Component_SparringGloves": "Sparring Gloves", "DA_Component_TearOfTheGoddess": "Tear Of The Goddess", "DA_Crownguard": "Crownguard", "DA_DragonsClaw": "Dragon's Claw", "DA_EdgeOfNight": "Edge of Night", "DA_GargoyleStoneplate": "Gargoyle Stoneplate", "DA_GiantSlayer": "Giant Slayer", "DA_GuinsoosRageblade": "Guinsoo's Rageblade", "DA_HandOfJustice": "Hand Of Justice", "DA_Heartsteel19_Emblem": "Heartsteel Emblem", "DA_HextechGunblade": "Hextech Gunblade", "DA_InfinityEdge": "Infinity Edge", "DA_Jazz19_Emblem": "Jazz Emblem", "DA_JeweledGauntlet": "Jeweled Gauntlet", "DA_KDA19_Emblem": "K/DA Emblem", "DA_KrakensFury": "Kraken's Fury", "DA_LastWhisper": "Last Whisper", "DA_Pentakill19_Emblem": "Pentakill Emblem", "DA_RabadonsDeathcap": "Rabadon's Deathcap", "DA_SpearOfShojin": "Spear of Shojin", "DA_SpiritVisage": "Spirit Visage", "DA_SunfireCape": "Sunfire Cape", "DA_TitansResolve": "Titan's Resolve", "DA_WarmogsArmor": "Warmog's Armor"}, "units": {"DA_19_Ahri": {"cost": 4, "name": "Ahri"}, "DA_AkaliKDA19": {"cost": 5, "name": "Akali"}, "DA_Akali_TrueDamage19": {"cost": 5, "name": "Akali"}, "DA_Alistar19": {"cost": 4, "name": "Alistar"}, "DA_Amumu19": {"cost": 3, "name": "Amumu"}, "DA_Annie19": {"cost": 2, "name": "Annie"}, "DA_Ashe19": {"cost": 2, "name": "Ashe"}, "DA_Aurora19": {"cost": 4, "name": "Aurora"}, "DA_Bard19": {"cost": 3, "name": "Bard"}, "DA_Braum19": {"cost": 3, "name": "Braum"}, "DA_Briar19": {"cost": 3, "name": "Briar"}, "DA_Camille19": {"cost": 2, "name": "Camille"}, "DA_Draven19": {"cost": 3, "name": "Draven"}, "DA_Ekko19": {"cost": 3, "name": "Ekko"}, "DA_Elise19": {"cost": 1, "name": "Elise"}, "DA_Evelynn19": {"cost": 3, "name": "Evelynn"}, "DA_Ezreal19": {"cost": 2, "name": "Ezreal"}, "DA_Galio19": {"cost": 3, "name": "Galio"}, "DA_Garen19": {"cost": 4, "name": "Garen"}, "DA_Gnar19": {"cost": 1, "name": "Gnar"}, "DA_Gragas19": {"cost": 2, "name": "Gragas"}, "DA_Graves19": {"cost": 4, "name": "Graves"}, "DA_Illaoi19": {"cost": 2, "name": "Illaoi"}, "DA_Janna19": {"cost": 5, "name": "Janna"}, "DA_Jax19": {"cost": 2, "name": "Jax"}, "DA_Jhin19": {"cost": 4, "name": "Jhin"}, "DA_Jinx19": {"cost": 4, "name": "Jinx"}, "DA_KSante19": {"cost": 3, "name": "K'Sante"}, "DA_Kaisa19": {"cost": 3, "name": "Kai'Sa"}, "DA_Karthus19": {"cost": 2, "name": "Karthus"}, "DA_Katarina19": {"cost": 1, "name": "Katarina"}, "DA_Kayle19": {"cost": 4, "name": "Kayle"}, "DA_Kayn19": {"cost": 1, "name": "Kayn"}, "DA_Kennen19": {"cost": 1, "name": "Kennen"}, "DA_Leona19": {"cost": 4, "name": "Leona"}, "DA_Lillia19": {"cost": 1, "name": "Lillia"}, "DA_Lucian19": {"cost": 2, "name": "Lucian"}, "DA_Lulu19": {"cost": 2, "name": "Lulu"}, "DA_Lux19": {"cost": 2, "name": "Lux"}, "DA_Malzahar19": {"cost": 3, "name": "Malzahar"}, "DA_Mel19": {"cost": 4, "name": "Mel"}, "DA_MissFortune19": {"cost": 5, "name": "Miss Fortune"}, "DA_Mordekaiser19": {"cost": 5, "name": "Mordekaiser"}, "DA_Nasus19": {"cost": 2, "name": "Nasus"}, "DA_Neeko19": {"cost": 1, "name": "Neeko"}, "DA_Nunu19": {"cost": 5, "name": "Nunu & Willump"}, "DA_Olaf19": {"cost": 1, "name": "Olaf"}, "DA_Qiyana19": {"cost": 2, "name": "Qiyana"}, "DA_Rell19": {"cost": 5, "name": "Rell"}, "DA_Renekton19": {"cost": 2, "name": "Renekton"}, "DA_Samira19": {"cost": 2, "name": "Samira"}, "DA_Senna19": {"cost": 3, "name": "Senna"}, "DA_Seraphine19_Indie": {"cost": 2, "name": "Seraphine"}, "DA_Sett19": {"cost": 1, "name": "Sett"}, "DA_Shyvana19": {"cost": 4, "name": "Shyvana"}, "DA_Sona19": {"cost": 7, "name": "Sona"}, "DA_Swain19": {"cost": 3, "name": "Swain"}, "DA_Syndra19": {"cost": 3, "name": "Syndra"}, "DA_Taric19": {"cost": 1, "name": "Taric"}, "DA_Thresh19": {"cost": 4, "name": "Thresh"}, "DA_Tristana19": {"cost": 2, "name": "Tristana"}, "DA_Varus19": {"cost": 1, "name": "Varus"}, "DA_Vayne19": {"cost": 4, "name": "Vayne"}, "DA_Viego19": {"cost": 3, "name": "Viego"}, "DA_Vladimir19": {"cost": 5, "name": "Vladimir"}, "DA_Wukong19": {"cost": 4, "name": "Wukong"}, "DA_Xayah19": {"cost": 4, "name": "Xayah"}, "DA_Yasuo19": {"cost": 4, "name": "Yasuo"}, "DA_Yone19": {"cost": 4, "name": "Yone"}, "DA_Yorick19": {"cost": 4, "name": "Yorick"}, "DA_Zac19": {"cost": 4, "name": "Zac"}, "DA_Zeri19": {"cost": 5, "name": "Zeri"}, "DA_Ziggs19": {"cost": 1, "name": "Ziggs"}, "DA_Zoe19": {"cost": 1, "name": "Zoe"}}}/*DD*/;
+const ICON={unit:id=>`icons/u/${id}.png`,item:id=>`icons/i/${id}.png`,aug:id=>`icons/a/${id}.png`,trait:id=>`icons/t/${id}.png`};
+
+// ---------- sample data: trait membership, tiers, boards and links are made up ----------
+const TRAIT_ID={"Pentakill":"DA_Pentakill19","Juggernaut":"DA_Juggernaut19","Slayer":"DA_Mosher19","True Damage":"DA_TrueDamage19","Bodyguard":"DA_Bodyguard19","Jazz":"DA_Jazz19","K/DA":"DA_KDA19","Hyperpop":"DA_GlitterBomb19","Arcanist":"DA_Arcanist19","Heartsteel":"DA_Heartsteel19","EDM":"DA_EDM19","Trickshot":"DA_Trickshot19","Rock":"DA_DemonVision19","Hitmaker":"DA_Hitmaker19","R&B":"DA_RnB19","Beach Pop":"DA_OceanSong19","Swiftstriker":"DA_Swiftstriker19","Prodigy":"DA_Prodigy19","Emo":"DA_Amumu19_UniqueTrait","Classical":"DA_Virtuosos19","Composer":"DA_Malzahar19_UniqueTrait","Country":"DA_Alistar19_UniqueTrait","Synthwave":"DA_Garen19_UniqueTrait","Freestyle":"DA_Akali_TrueDamage19_UniqueTrait","Windblessed":"DA_Janna19_UniqueTrait","8-Bit":"DA_MissFortune19_UniqueTrait","Disco":"DA_Nunu19_UniqueTrait","Beat Master":"DA_Rell19_UniqueTrait","Goth":"DA_Zeri19_UniqueTrait","Producer":"DA_Sona19_UniqueTrait"};
+const FRONT=new Set(["Bodyguard","Juggernaut"]);
+// short key: [Data Dragon id, sample traits]
+const UK={gnar:["DA_Gnar19",["Pentakill","Juggernaut"]],olaf:["DA_Olaf19",["Pentakill","Slayer"]],kennen:["DA_Kennen19",["True Damage","Bodyguard"]],taric:["DA_Taric19",["Jazz","Bodyguard"]],neeko:["DA_Neeko19",["K/DA","Bodyguard"]],lillia:["DA_Lillia19",["Hyperpop","Arcanist"]],ziggs:["DA_Ziggs19",["Heartsteel","Arcanist"]],zoe:["DA_Zoe19",["Hyperpop","Arcanist"]],varus:["DA_Varus19",["EDM","Trickshot"]],kayn:["DA_Kayn19",["Rock","Slayer"]],elise:["DA_Elise19",["Rock","Juggernaut"]],katarina:["DA_Katarina19",["K/DA","Slayer"]],sett:["DA_Sett19",["Heartsteel","Juggernaut"]],
+annie:["DA_Annie19",["Hyperpop","Arcanist"]],ashe:["DA_Ashe19",["EDM","Trickshot"]],camille:["DA_Camille19",["Heartsteel","Slayer"]],ezreal:["DA_Ezreal19",["Heartsteel","Hitmaker"]],gragas:["DA_Gragas19",["R&B","Bodyguard"]],illaoi:["DA_Illaoi19",["Beach Pop","Juggernaut"]],jax:["DA_Jax19",["EDM","Juggernaut"]],karthus:["DA_Karthus19",["Pentakill","Arcanist"]],lucian:["DA_Lucian19",["Heartsteel","Swiftstriker"]],lulu:["DA_Lulu19",["Hyperpop","Prodigy"]],lux:["DA_Lux19",["Jazz","Arcanist"]],nasus:["DA_Nasus19",["Rock","Juggernaut"]],qiyana:["DA_Qiyana19",["True Damage","Slayer"]],renekton:["DA_Renekton19",["EDM","Bodyguard"]],samira:["DA_Samira19",["EDM","Swiftstriker"]],seraphine:["DA_Seraphine19_Indie",["K/DA","Prodigy"]],tristana:["DA_Tristana19",["EDM","Trickshot"]],
+amumu:["DA_Amumu19",["Emo","Bodyguard"]],bard:["DA_Bard19",["Jazz","Prodigy"]],braum:["DA_Braum19",["Jazz","Bodyguard"]],briar:["DA_Briar19",["Rock","Slayer"]],draven:["DA_Draven19",["Rock","Swiftstriker"]],ekko:["DA_Ekko19",["True Damage","Slayer"]],evelynn:["DA_Evelynn19",["K/DA","Slayer"]],galio:["DA_Galio19",["Classical","Bodyguard"]],ksante:["DA_KSante19",["Heartsteel","Bodyguard"]],kaisa:["DA_Kaisa19",["Beach Pop","Trickshot"]],malzahar:["DA_Malzahar19",["Composer","Arcanist"]],senna:["DA_Senna19",["True Damage","Trickshot"]],swain:["DA_Swain19",["Classical","Juggernaut"]],syndra:["DA_Syndra19",["Hyperpop","Arcanist"]],viego:["DA_Viego19",["Pentakill","Slayer"]],
+ahri:["DA_19_Ahri",["K/DA","Arcanist"]],alistar:["DA_Alistar19",["Country","Bodyguard"]],aurora:["DA_Aurora19",["Classical","Arcanist"]],garen:["DA_Garen19",["Synthwave","Bodyguard"]],graves:["DA_Graves19",["Rock","Hitmaker"]],jhin:["DA_Jhin19",["Classical","Hitmaker"]],jinx:["DA_Jinx19",["EDM","Swiftstriker"]],kayle:["DA_Kayle19",["Jazz","Swiftstriker"]],leona:["DA_Leona19",["Beach Pop","Bodyguard"]],mel:["DA_Mel19",["Classical","Arcanist"]],shyvana:["DA_Shyvana19",["Rock","Juggernaut"]],thresh:["DA_Thresh19",["Jazz","Bodyguard"]],vayne:["DA_Vayne19",["EDM","Trickshot"]],wukong:["DA_Wukong19",["True Damage","Juggernaut"]],xayah:["DA_Xayah19",["Beach Pop","Trickshot"]],yasuo:["DA_Yasuo19",["True Damage","Slayer"]],yone:["DA_Yone19",["Heartsteel","Slayer"]],yorick:["DA_Yorick19",["Pentakill","Bodyguard"]],zac:["DA_Zac19",["Heartsteel","Juggernaut"]],
+akalitd:["DA_Akali_TrueDamage19",["True Damage","Freestyle"]],akalikda:["DA_AkaliKDA19",["K/DA","Slayer"]],janna:["DA_Janna19",["Windblessed","Prodigy"]],mf:["DA_MissFortune19",["8-Bit","Hitmaker"]],mordekaiser:["DA_Mordekaiser19",["Pentakill","Juggernaut"]],nunu:["DA_Nunu19",["Disco","Bodyguard"]],rell:["DA_Rell19",["Beat Master","Bodyguard"]],vladimir:["DA_Vladimir19",["Classical","Arcanist"]],zeri:["DA_Zeri19",["Goth","Swiftstriker"]],sona:["DA_Sona19",["Producer","Arcanist"]]};
+const U=Object.fromEntries(Object.entries(UK).map(([k,[id,traits]])=>[k,{id,traits,name:DD.units[id].name,cost:DD.units[id].cost}]));
+// item recipes: Data Dragon has none (they come from the wiki). Classic recipes filled in by hand for the prototype.
+const C={bf:"DA_Component_BFSword",bow:"DA_Component_RecurveBow",rod:"DA_Component_NeedlesslyLargeRod",tear:"DA_Component_TearOfTheGoddess",vest:"DA_Component_ChainVest",cloak:"DA_Component_NegatronCloak",belt:"DA_Component_GiantsBelt",gloves:"DA_Component_SparringGloves"};
+const I={rageblade:["DA_GuinsoosRageblade","bow","rod"],ie:["DA_InfinityEdge","bf","gloves"],lw:["DA_LastWhisper","bow","gloves"],gs:["DA_GiantSlayer","bf","bow"],jg:["DA_JeweledGauntlet","rod","gloves"],aa:["DA_ArchangelsStaff","rod","tear"],bb:["DA_BlueBuff","tear","tear"],shojin:["DA_SpearOfShojin","bf","tear"],gunblade:["DA_HextechGunblade","bf","rod"],dcap:["DA_RabadonsDeathcap","rod","rod"],bt:["DA_Bloodthirster","bf","cloak"],titans:["DA_TitansResolve","vest","bow"],warmog:["DA_WarmogsArmor","belt","belt"],stoneplate:["DA_GargoyleStoneplate","vest","cloak"],claw:["DA_DragonsClaw","cloak","cloak"],bramble:["DA_BrambleVest","vest","vest"],sunfire:["DA_SunfireCape","vest","belt"],visage:["DA_SpiritVisage","tear","belt"],hoj:["DA_HandOfJustice","tear","gloves"],kraken:["DA_KrakensFury","bow","bow"],crownguard:["DA_Crownguard","rod","vest"],edge:["DA_EdgeOfNight","bf","vest"]};
+
 const N=[];
-const cond=(id,kind,name,item)=>N.push({id,stage:"cond",kind,name,item});
-cond("c-rageblade","Item","Guinsoo's Rageblade","rageblade");cond("c-blue","Item","Blue Buff","bb");cond("c-bramble","Item","Bramble Vest","bramble");cond("c-shojin","Item","Spear of Shojin","shojin");cond("c-ie","Item","Infinity Edge","ie");
-cond("c-penta","Emblem","Pentakill Emblem","pentaE");cond("c-jazz","Emblem","Jazz Emblem","jazzE");cond("c-kda","Emblem","K/DA Emblem","kdaE");
-cond("c-pentaheart","Augment","Pentakill Heart");cond("c-jazzcrown","Augment","Jazz Crown");cond("c-united","Augment","Stand United");
-cond("c-vayne","Hero augment","Vayne: Silver Bolts");cond("c-deathfire","Artifact","Deathfire Grasp");cond("c-lich","Artifact","Lich Bane");
+// starting conditions: [key, kind, Data Dragon id, hero unit]
+[["c-rageblade","Item","DA_GuinsoosRageblade"],["c-bb","Item","DA_BlueBuff"],["c-bramble","Item","DA_BrambleVest"],["c-shojin","Item","DA_SpearOfShojin"],["c-ie","Item","DA_InfinityEdge"],
+ ["c-pentaE","Emblem","DA_Pentakill19_Emblem"],["c-jazzE","Emblem","DA_Jazz19_Emblem"],["c-kdaE","Emblem","DA_KDA19_Emblem"],["c-hsE","Emblem","DA_Heartsteel19_Emblem"],
+ ["c-pentaCrown","Augment","DA_19_PentakillCrown"],["c-jazzCrown","Augment","DA_19_JazzCrown"],["c-hsCirclet","Augment","DA_19_HeartsteelCirclet"],["c-kdaCrown","Augment","DA_19_KDACrown"],
+ ["c-olafHA","Hero augment","DA_Olaf19_HeroAugment","olaf"],["c-settHA","Hero augment","DA_Sett19_HeroAugment","sett"],
+ ["c-lich","Artifact","DA_Artifact_LichBane"],["c-ludens","Artifact","DA_Artifact_LudensTempest"],["c-shiv","Artifact","DA_Artifact_StatikkShiv"]]
+ .forEach(([id,kind,dd,hero])=>{const aug=kind.includes("ugment");N.push({id,stage:"cond",kind,dd,hero,aug,name:aug?DD.augs[dd].name:DD.items[dd]})});
 const board=(stage,id,name,tier,units,carry,citems,tank,titems,notes)=>N.push({id,stage,name,tier,units,carry,citems,tank,titems:titems||[],notes});
-board("opener","o-jazz","Jazz Kayle","S",["kayle","bard","missfortune","taric","amumu"],"kayle",["rageblade","gs"],"amumu",["bramble"]);
-board("opener","o-penta","Pentakill Olaf","A",["olaf","gnar","mordekaiser","kennen","taric"],"olaf",["rageblade","titans"],"mordekaiser",["warmog"]);
-board("opener","o-vayne","Trickshot Vayne","A",["vayne","jinx","corki","pantheon","garen"],"vayne",["ie","lw"],"garen",["sunfire"]);
-board("opener","o-hs","Heartsteel Aphelios","A",["aphelios","ksante","sett","corki","garen"],"aphelios",["gs","kraken"],"sett",["warmog"]);
-board("opener","o-kda","K/DA Seraphine","B",["seraphine","evelynn","neeko","ksante","nami"],"seraphine",["bb","aa"],"neeko",["redemption"]);
-board("opener","o-td","True Damage Yasuo","B",["yasuo","kennen","ekko","taric","olaf"],"yasuo",["bt","edge"],"kennen",["bramble"]);
-board("opener","o-punk","Punk Jinx","B",["jinx","pantheon","vayne","amumu","corki"],"jinx",["rageblade","kraken"],"pantheon",["titans"]);
-board("opener","o-8bit","8-bit Corki","C",["corki","garen","riven","jinx","pantheon"],"corki",["shojin"],"garen",[]);
-board("opener","o-disco","Disco Nami","C",["nami","taric","lux","amumu","bard"],"nami",["bb"],"taric",[]);
-board("opener","o-guard","Guardian frontline","C",["kennen","taric","pantheon","neeko","amumu"],"neeko",["crownguard"],"amumu",["bramble"]);
-board("trans","t-penta","Pentakill with Mordekaiser",null,["olaf","gnar","mordekaiser","karthus","viego","kennen","taric"],"karthus",["jg"],"mordekaiser",["warmog"]);
-board("trans","t-jazz","Jazz Miss Fortune",null,["kayle","bard","missfortune","thresh","amumu","taric","ekko"],"missfortune",["shojin"],"thresh",["bramble"]);
-board("trans","t-rapid","Rapidfire core",null,["vayne","jinx","aphelios","caitlyn","garen","pantheon"],"vayne",["rageblade","ie"],"garen",["sunfire"]);
-board("trans","t-kda","4 K/DA",null,["seraphine","evelynn","neeko","ahri","ksante","nami"],"ahri",["bb"],"neeko",["redemption"]);
-board("trans","t-hs","4 Heartsteel",null,["aphelios","ksante","sett","ezreal","garen","corki"],"ezreal",["ie"],"sett",["warmog"]);
-board("trans","t-td","True Damage Ekko",null,["yasuo","kennen","ekko","akali","taric","olaf"],"akali",["bt"],"kennen",["bramble"]);
-board("comp","k-penta","Pentakill","S",["olaf","gnar","mordekaiser","karthus","viego","yorick","kennen","taric"],"karthus",["jg","gunblade","dcap"],"mordekaiser",["warmog","stoneplate","claw"],"Level to 8 at 4-2 and roll for Yorick. Viego can hold the second set of items.");
-board("comp","k-jazzkayle","Jazz Kayle reroll","S",["kayle","bard","missfortune","thresh","sona","lucian","amumu","taric"],"kayle",["rageblade","gs","lw"],"thresh",["bramble","claw","warmog"],"Slow roll at level 6 above 50 gold until Kayle is 3 stars.");
-board("comp","k-vayne","Trickshot Vayne reroll","A",["vayne","jinx","aphelios","caitlyn","garen","pantheon","blitz","lucian"],"vayne",["rageblade","ie","lw"],"garen",["sunfire","bramble","claw"],"Roll at level 7 for Vayne 3. Blitzcrank pulls the enemy carry into Vayne's range.");
-board("comp","k-ahri","K/DA Ahri","A",["ahri","seraphine","evelynn","neeko","akali","ksante","sona","blitz"],"ahri",["bb","jg","shojin"],"neeko",["redemption","warmog","claw"]);
-board("comp","k-ezreal","Heartsteel Ezreal","A",["ezreal","sett","aphelios","ksante","garen","corki","blitz","thresh"],"ezreal",["ie","gs","shojin"],"sett",["warmog","titans","stoneplate"]);
-board("comp","k-sona","Jazz Sona","A",["sona","missfortune","bard","thresh","kayle","lucian","ahri","amumu"],"sona",["bb","aa","jg"],"thresh",["warmog","bramble","claw"]);
-board("comp","k-akali","True Damage Akali","B",["akali","ekko","yasuo","kennen","qiyana","taric","neeko","sett"],"akali",["bt","hoj","ie"],"kennen",["bramble","claw","warmog"]);
-board("comp","k-mf","Big Shot Miss Fortune","B",["missfortune","ezreal","corki","thresh","amumu","bard","mordekaiser","sona"],"missfortune",["ie","shojin","gs"],"thresh",["warmog","bramble","claw"]);
-board("comp","k-cait","8-bit Caitlyn","B",["caitlyn","corki","riven","garen","blitz","ezreal","pantheon","jinx"],"caitlyn",["ie","lw","gs"],"garen",["sunfire","bramble","claw"]);
-board("comp","k-viego","Pentakill Viego","B",["viego","mordekaiser","karthus","olaf","gnar","yorick","yasuo","riven"],"viego",["bt","ie","hoj"],"mordekaiser",["warmog","stoneplate","claw"]);
-board("comp","k-guard","Guardians Yorick","C",["yorick","thresh","amumu","neeko","kennen","taric","pantheon","blitz"],"neeko",["jg","aa","crownguard"],"yorick",["titans","stoneplate","bramble"]);
-board("comp","k-disco","Disco Lux","C",["nami","taric","blitz","lux","sona","amumu","ahri","bard"],"lux",["bb","jg","aa"],"blitz",["warmog","claw","bramble"]);
-board("comp","k-lucian","Rapidfire Lucian","C",["lucian","jinx","vayne","aphelios","caitlyn","pantheon","thresh","garen"],"lucian",["rageblade","ie","lw"],"pantheon",["titans","bramble","claw"]);
-board("comp","k-kdaakali","K/DA Akali","C",["akali","evelynn","seraphine","ahri","neeko","ksante","sett","qiyana"],"akali",["bt","ie","hoj"],"ksante",["warmog","claw","bramble"]);
-// links: [from, to, note]
-const L=[["c-rageblade","o-jazz","Kayle holds it from stage 2"],["c-rageblade","o-punk"],["c-rageblade","o-penta"],["c-rageblade","k-vayne","Vayne's best item"],
-["c-blue","o-kda"],["c-blue","k-sona"],["c-blue","k-disco"],["c-bramble","o-guard"],["c-bramble","k-guard"],["c-shojin","o-8bit"],["c-shojin","k-mf"],["c-shojin","k-ezreal"],
-["c-ie","o-vayne"],["c-ie","k-akali"],["c-ie","k-viego"],["c-penta","o-penta","Emblem on Viego or Yasuo"],["c-penta","k-penta"],["c-penta","k-viego"],["c-jazz","o-jazz"],["c-jazz","t-jazz"],
-["c-kda","o-kda"],["c-kda","k-ahri"],["c-pentaheart","t-penta"],["c-pentaheart","k-penta"],["c-jazzcrown","t-jazz","Skip the opener if offered at 2-1"],["c-jazzcrown","k-jazzkayle"],
-["c-united","o-guard"],["c-united","k-guard"],["c-vayne","k-vayne","Goes straight to the comp"],["c-deathfire","k-ahri"],["c-deathfire","k-disco"],["c-lich","k-sona"],
-["o-penta","t-penta"],["o-penta","k-viego","If you hit Viego early"],["o-jazz","t-jazz"],["o-jazz","k-jazzkayle","Roll at level 6 for Kayle 3"],["o-vayne","t-rapid"],["o-vayne","k-vayne"],
-["o-kda","t-kda"],["o-td","t-td"],["o-td","k-viego","Yasuo's items move to Viego"],["o-hs","t-hs"],["o-hs","t-rapid"],["o-8bit","k-cait"],["o-8bit","k-mf"],["o-disco","k-disco"],["o-disco","t-kda"],
-["o-punk","t-rapid"],["o-guard","k-guard"],["o-guard","t-jazz"],
-["t-penta","k-penta"],["t-penta","k-viego"],["t-jazz","k-jazzkayle"],["t-jazz","k-sona"],["t-jazz","k-mf","With Shojin on Miss Fortune"],["t-rapid","k-vayne"],["t-rapid","k-lucian"],["t-rapid","k-cait"],
-["t-kda","k-ahri"],["t-kda","k-kdaakali"],["t-hs","k-ezreal"],["t-hs","k-mf"],["t-td","k-akali"],["t-td","k-kdaakali","Keep Akali, swap the True Damage units"]].map(([from,to,note],i)=>({i,from,to,note}));
+board("opener","o-penta","Olaf and Karthus","S",["olaf","gnar","karthus","kennen","taric"],"olaf",["rageblade","titans"],"taric",["bramble"]);
+board("opener","o-hs","Ezreal and Lucian","A",["ezreal","lucian","ziggs","sett","braum"],"ezreal",["shojin","ie"],"braum",["warmog"]);
+board("opener","o-sera","Seraphine and Lux","A",["seraphine","lux","lulu","neeko","galio"],"seraphine",["bb","aa"],"galio",["visage"]);
+board("opener","o-viego","Viego and Swain","A",["viego","swain","qiyana","renekton","elise"],"viego",["bt","hoj"],"swain",["warmog"]);
+board("opener","o-trist","Tristana and Samira","B",["tristana","samira","varus","renekton","jax"],"tristana",["gs","kraken"],"renekton",["titans"]);
+board("opener","o-kaisa","Kai'Sa and Senna","B",["kaisa","senna","ashe","ksante","amumu"],"kaisa",["ie","lw"],"ksante",["stoneplate"]);
+board("opener","o-syndra","Syndra and Annie","B",["syndra","annie","zoe","lillia","braum"],"syndra",["jg","aa"],"braum",["crownguard"]);
+board("opener","o-draven","Draven and Nasus","C",["draven","nasus","sett","camille","illaoi"],"draven",["bt","ie"],"nasus",["warmog"]);
+board("opener","o-eve","Evelynn and Katarina","C",["evelynn","katarina","kayn","briar","gragas"],"evelynn",["gunblade"],"gragas",["bramble"]);
+board("opener","o-wall","Kennen and Taric frontline","C",["kennen","taric","galio","amumu","lulu"],"lulu",["bb"],"galio",["bramble"]);
+board("trans","t-penta","Pentakill with Karthus",null,["olaf","gnar","karthus","viego","kennen","taric","amumu"],"karthus",["jg"],"amumu",["warmog"]);
+board("trans","t-jazz","Jazz frontline",null,["bard","braum","taric","lux","ekko","senna","ksante"],"lux",["bb"],"braum",["bramble"]);
+board("trans","t-trick","Trickshot core",null,["ashe","varus","tristana","senna","kaisa","ksante"],"kaisa",["ie"],"ksante",["stoneplate"]);
+board("trans","t-hyper","Hyperpop casters",null,["seraphine","lulu","syndra","zoe","galio","lillia"],"syndra",["jg"],"galio",["visage"]);
+board("trans","t-hs","Heartsteel core",null,["sett","ezreal","ksante","lucian","braum","camille"],"ezreal",["ie"],"sett",["warmog"]);
+board("trans","t-slay","Slayer divers",null,["draven","briar","evelynn","katarina","nasus","viego"],"viego",["bt"],"nasus",["warmog"]);
+board("comp","k-penta","Pentakill Mordekaiser","S",["mordekaiser","karthus","viego","yorick","gnar","olaf","kennen","taric"],"karthus",["jg","gunblade","dcap"],"mordekaiser",["warmog","stoneplate","claw"],"Level to 8 at 4-2 and roll for Mordekaiser. Viego holds the second set of items.");
+board("comp","k-kayle","Jazz Kayle","S",["kayle","bard","braum","ekko","lux","thresh","senna","taric"],"kayle",["rageblade","gs","lw"],"thresh",["bramble","claw","warmog"],"Roll at level 7 for Kayle 2, then push levels.");
+board("comp","k-vayne","Trickshot Vayne","A",["vayne","ashe","varus","senna","kaisa","xayah","leona","ksante"],"vayne",["rageblade","ie","lw"],"leona",["sunfire","bramble","claw"],"Vayne goes in a back corner. Leona and K'Sante split the front line.");
+board("comp","k-ahri","K/DA Ahri","A",["ahri","akalikda","evelynn","seraphine","lulu","galio","leona","syndra"],"ahri",["bb","jg","shojin"],"galio",["visage","warmog","claw"]);
+board("comp","k-ezreal","Heartsteel Ezreal","A",["ezreal","sett","ksante","lucian","yone","braum","jhin","zac"],"ezreal",["ie","gs","shojin"],"zac",["warmog","titans","stoneplate"]);
+board("comp","k-sona","Producer Sona","A",["sona","seraphine","lux","syndra","janna","galio","thresh","bard"],"sona",["bb","aa","jg"],"galio",["warmog","bramble","claw"]);
+board("comp","k-akali","True Damage Akali","B",["akalitd","ekko","qiyana","yasuo","kennen","senna","wukong","alistar"],"akalitd",["bt","hoj","ie"],"alistar",["bramble","claw","warmog"]);
+board("comp","k-jhin","Hitmaker Jhin","B",["jhin","graves","kaisa","senna","lucian","braum","leona","thresh"],"jhin",["ie","lw","gs"],"leona",["warmog","bramble","claw"]);
+board("comp","k-mf","8-Bit Miss Fortune","B",["mf","draven","ezreal","lucian","braum","garen","thresh","jinx"],"mf",["ie","shojin","gs"],"garen",["warmog","bramble","claw"]);
+board("comp","k-viego","Viego Slayers","B",["viego","briar","yone","yasuo","draven","nasus","shyvana","wukong"],"viego",["bt","ie","hoj"],"shyvana",["warmog","stoneplate","claw"]);
+board("comp","k-aurora","Bodyguard Aurora","C",["aurora","alistar","leona","thresh","galio","braum","amumu","rell"],"aurora",["jg","aa","crownguard"],"leona",["titans","stoneplate","bramble"]);
+board("comp","k-nunu","Disco Lux","C",["nunu","taric","gragas","amumu","lux","janna","galio","bard"],"lux",["bb","jg","aa"],"nunu",["warmog","claw","bramble"]);
+board("comp","k-jinx","Jinx and Zeri","C",["jinx","zeri","tristana","varus","ashe","xayah","leona","ksante"],"jinx",["rageblade","ie","lw"],"leona",["titans","bramble","claw"]);
+board("comp","k-mel","Classical Mel","C",["mel","vladimir","swain","aurora","malzahar","karthus","galio","braum"],"mel",["jg","aa","gunblade"],"swain",["warmog","visage","claw"]);
+const L=[["c-rageblade","o-penta","Olaf holds it early"],["c-rageblade","o-trist"],["c-rageblade","k-kayle","Kayle's best item"],["c-rageblade","k-vayne"],["c-rageblade","k-jinx"],
+["c-bb","o-sera"],["c-bb","k-sona"],["c-bb","k-nunu"],["c-bramble","o-wall"],["c-bramble","k-aurora"],["c-shojin","o-hs"],["c-shojin","k-mf"],["c-shojin","k-ezreal"],
+["c-ie","o-kaisa"],["c-ie","o-draven"],["c-ie","k-akali"],["c-pentaE","o-penta","Emblem on Viego"],["c-pentaE","k-penta"],["c-pentaE","k-viego"],["c-jazzE","t-jazz"],["c-jazzE","k-kayle"],
+["c-kdaE","o-sera"],["c-kdaE","k-ahri"],["c-hsE","o-hs"],["c-hsE","k-ezreal"],["c-pentaCrown","t-penta"],["c-pentaCrown","k-penta"],["c-jazzCrown","t-jazz","Skip the opener if offered at 2-1"],["c-jazzCrown","k-kayle"],
+["c-hsCirclet","t-hs"],["c-kdaCrown","t-hyper"],["c-kdaCrown","k-ahri"],["c-olafHA","o-penta","Goes with Olaf's opener"],["c-settHA","o-draven"],["c-settHA","t-hs"],
+["c-lich","k-sona"],["c-ludens","k-mel"],["c-ludens","k-ahri"],["c-shiv","k-jhin"],["c-shiv","k-vayne"],
+["o-penta","t-penta"],["o-penta","k-viego","If you hit Viego early"],["o-hs","t-hs"],["o-hs","k-mf"],["o-sera","t-hyper"],["o-sera","t-jazz"],["o-viego","t-slay"],["o-viego","t-penta"],
+["o-trist","t-trick"],["o-trist","k-jinx"],["o-kaisa","t-trick"],["o-kaisa","k-jhin"],["o-syndra","t-hyper"],["o-syndra","k-mel"],["o-draven","t-slay"],["o-draven","k-mf"],
+["o-eve","t-slay"],["o-eve","k-ahri"],["o-wall","t-jazz"],["o-wall","k-aurora"],
+["t-penta","k-penta"],["t-penta","k-viego"],["t-jazz","k-kayle","Roll for Kayle at 7"],["t-jazz","k-sona"],["t-jazz","k-nunu"],["t-trick","k-vayne"],["t-trick","k-jinx"],["t-trick","k-jhin"],
+["t-hyper","k-ahri"],["t-hyper","k-sona"],["t-hs","k-ezreal"],["t-hs","k-mf"],["t-slay","k-viego"],["t-slay","k-akali","Keep Ekko, add True Damage"]].map(([from,to,note],i)=>({i,from,to,note}));
 
 const byId=Object.fromEntries(N.map(n=>[n.id,n]));
-const TIERS=["S","A","B","C"];
+const TIERS=["S","A","B","C"],KINDS=["Item","Emblem","Augment","Hero augment","Artifact"];
 const STAGES=[["cond","Starting conditions"],["opener","Openers"],["trans","Transitions"],["comp","Late-game comps"]];
-const ofStage=s=>N.filter(n=>n.stage===s).sort((a,b)=>(TIERS.indexOf(a.tier)-TIERS.indexOf(b.tier)));// stable: S,A,B,C, never by match
-const out=id=>L.filter(l=>l.from===id), inn=id=>L.filter(l=>l.to===id);
+const ofStage=s=>N.filter(n=>n.stage===s).sort((a,b)=>(TIERS.indexOf(a.tier)-TIERS.indexOf(b.tier)));// S,A,B,C, never by match
+const out=id=>L.filter(l=>l.from===id),inn=id=>L.filter(l=>l.to===id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
-// ---------- picks and highlighting (shared by all variants) ----------
+// ---------- picks, highlight and path focus ----------
 // A pick is a starting-condition id or "u:<unit>". It lights itself, every board it appears in, and everything downstream.
-let picks=[];
+let picks=[],focus=null;
 function reach(pick){
   const start=pick.startsWith("u:")?N.filter(n=>n.units?.includes(pick.slice(2))).map(n=>n.id):[pick];
   const nodes=new Set(start),edges=new Set(),q=[...start];
@@ -233,38 +220,61 @@ function reach(pick){
   return {nodes,edges};
 }
 function state(){
-  const sets=picks.map(reach),count={},edges=new Set();
-  for(const s of sets){s.nodes.forEach(id=>count[id]=(count[id]||0)+1);s.edges.forEach(e=>edges.add(e))}
-  return {n:picks.length,count,edges,on:id=>!picks.length||!!count[id],k:id=>count[id]||0};
+  const count={},edges=new Set();
+  for(const s of picks.map(reach)){s.nodes.forEach(id=>count[id]=(count[id]||0)+1);s.edges.forEach(e=>edges.add(e))}
+  let path=null;
+  if(focus){path={nodes:new Set([focus]),edges:new Set()};
+    const walk=(id,dir)=>{for(const l of dir==="out"?out(id):inn(id)){path.edges.add(l.i);const nx=dir==="out"?l.to:l.from;if(!path.nodes.has(nx)){path.nodes.add(nx);walk(nx,dir)}}};
+    walk(focus,"out");walk(focus,"in")}
+  return {n:picks.length,edges,path,k:id=>count[id]||0};
 }
 const togglePick=p=>{picks=picks.includes(p)?picks.filter(x=>x!==p):[...picks,p];render()};
-const pickLabel=p=>p.startsWith("u:")?U[p.slice(2)][0]:byId[p].name;
-// strength styles: dim when unmatched, outline strength = share of picks matched
-function litAttrs(st,id){if(!st.n)return {cls:"",style:""};const k=st.k(id);return k?{cls:"lit",style:`--s:${(0.35+0.65*k/st.n).toFixed(2)}`}:{cls:"dim",style:""}}
+const pickLabel=p=>p.startsWith("u:")?U[p.slice(2)].name:byId[p].name;
+// focus wins over picks: off-path cards fade, on-path cards keep their pick highlight
+function look(st,n){
+  const c=[],s=[];
+  if(st.path&&!st.path.nodes.has(n.id))c.push("fade");
+  else if(st.path)c.push(n.id===focus?"focus":"onpath");
+  if(picks.includes(n.id))c.push("picked");
+  else if(st.n&&n.stage!=="cond"){const k=st.k(n.id);if(k){c.push("lit");s.push(`--s:${(0.35+0.65*k/st.n).toFixed(2)}`)}else if(!st.path)c.push("dim")}
+  else if(st.n&&!st.path)c.push("dim");
+  return {cls:c.join(" "),style:s.join(";")};
+}
 const matchBadge=(st,id)=>st.n&&st.k(id)?`<span class="match">${st.k(id)} of ${st.n}</span>`:"";
 
-const unit=uid=>{const [nm,c]=U[uid];return `<span class="u c${c}${picks.includes("u:"+uid)?" picked":""}" title="${esc(nm)}">${esc(nm.replace(/[^A-Za-z]/g,"").slice(0,3))}</span>`};
-// a span, not a button: items sit inside clickable nodes and chips
-const item=iid=>`<span class="it" tabindex="0" role="button" data-item="${iid}" aria-label="${esc(ITEMS[iid][0])}">${ITEMS[iid][1]}</span>`;
-function traitsOf(units){const c={};units.forEach(u=>U[u][2].forEach(t=>c[t]=(c[t]||0)+1));return Object.entries(c).sort((a,b)=>b[1]-a[1])}
-// shortcut: positions are auto-placed from class (front-liners top row). Revisit when the editor stores real boards.
+// ---------- icons ----------
+const unit=(k,sm)=>{const u=U[k];return `<span class="u c${u.cost}${sm?" sm":""}${picks.includes("u:"+k)?" picked":""}" title="${esc(u.name)}, ${u.cost} cost"><img src="${ICON.unit(u.id)}" alt="" loading="lazy"><span>${esc(u.name)}</span></span>`};
+const item=k=>`<img class="ic" src="${ICON.item(I[k][0])}" alt="${esc(DD.items[I[k][0]])}" tabindex="0" data-tip="i:${k}">`;
+const condIcon=(n,cls="ic lg")=>`<img class="${cls}" src="${n.aug?ICON.aug(n.dd):ICON.item(n.dd)}" alt="" data-tip="c:${n.id}" tabindex="-1">`;
+const traitIcon=t=>`<img src="${ICON.trait(TRAIT_ID[t])}" alt="">`;
+function tipHtml(key){
+  const [t,k]=[key[0],key.slice(2)];
+  if(t==="i"){const [id,a,b]=I[k];return `<b>${esc(DD.items[id])}</b><div class="rec"><img src="${ICON.item(C[a])}" alt="">${esc(DD.items[C[a]])} + <img src="${ICON.item(C[b])}" alt="">${esc(DD.items[C[b]])}</div>`}
+  const n=byId[k];
+  if(n.aug)return `<b>${esc(n.name)}</b>${n.hero?`<div class="small">Hero augment for ${esc(U[n.hero].name)}</div>`:""}<div class="small" style="margin-top:4px">${esc(DD.augs[n.dd].desc)}</div>`;
+  const rk=Object.keys(I).find(x=>I[x][0]===n.dd);
+  return rk?tipHtml("i:"+rk):`<b>${esc(n.name)}</b><div class="small">${n.kind}. ${n.kind==="Emblem"?"Recipe comes from the wiki, not loaded here.":""}</div>`;
+}
+
+function traitsOf(units){const c={};units.forEach(u=>U[u].traits.forEach(t=>c[t]=(c[t]||0)+1));return Object.entries(c).sort((a,b)=>b[1]-a[1])}
+// shortcut: positions are auto-placed from sample traits (front-liners top row). Revisit when the editor stores real boards.
 function hexBoard(n){
   const g=Array.from({length:4},()=>Array(7).fill(null));
-  const front=n.units.filter(u=>U[u][2].some(t=>FRONT.has(t))),back=n.units.filter(u=>!front.includes(u));
-  const fo=[3,2,4,1,5,0,6],bo=[0,6,1,5,2,4,3];
-  front.forEach((u,i)=>{const r=i<7?0:1;g[r][fo[i%7]]=u});
-  back.sort((a,b)=>(b===n.carry)-(a===n.carry)).forEach((u,i)=>{g[3][bo[i]]=u});// carry takes the corner
-  return `<div class="board" aria-label="Positioning board">${g.map((r,ri)=>`<div class="hrow${ri%2?" odd":""}">${r.map(u=>u?`<div class="hex full c${U[u][1]}" title="${esc(U[u][0])}">${esc(U[u][0].slice(0,3))}</div>`:`<div class="hex"></div>`).join("")}</div>`).join("")}</div>`;
+  const front=n.units.filter(u=>U[u].traits.some(t=>FRONT.has(t))),back=n.units.filter(u=>!front.includes(u));
+  [3,2,4,1,5,0,6].forEach((c,i)=>{if(front[i])g[0][c]=front[i]});
+  back.sort((a,b)=>(b===n.carry)-(a===n.carry)).forEach((u,i)=>{g[3][[0,6,1,5,2,4,3][i]]=u});
+  return `<div class="board" aria-label="Positioning board">${g.map((r,ri)=>`<div class="hrow${ri%2?" odd":""}">${r.map(u=>u?`<div class="hex" title="${esc(U[u].name)}"><img src="${ICON.unit(U[u].id)}" alt="${esc(U[u].name)}"></div>`:`<div class="hex"></div>`).join("")}</div>`).join("")}</div>`;
 }
 function detail(n){
   const st=state();
   const lk=(l,dir)=>{const o=byId[dir==="in"?l.from:l.to];return `<li>${dir==="in"?"From":"To"} <b>${esc(o.name)}</b>${l.note?` <span class="mute">: ${esc(l.note)}</span>`:""}</li>`};
-  if(n.stage==="cond")return `<div class="detail"><h2>${esc(n.name)}</h2><div class="kind">${n.kind}</div>${n.item?`<section><h3>Item</h3>${item(n.item)} ${esc(ITEMS[n.item][0])}</section>`:""}<section><h3>Points to</h3><ul class="links">${out(n.id).map(l=>lk(l,"out")).join("")}</ul></section></div>`;
+  if(n.stage==="cond")return `<div class="detail"><h2>${condIcon(n)}${esc(n.name)}</h2><div class="kind">${n.kind}</div>${n.aug?`<p>${esc(DD.augs[n.dd].desc)}</p>`:""}<section><h3>Points to</h3><ul class="links">${out(n.id).map(l=>lk(l,"out")).join("")}</ul></section></div>`;
   return `<div class="detail">
   <h2>${n.tier?`<span class="tier ${n.tier}">${n.tier}</span>`:""}${esc(n.name)} ${matchBadge(st,n.id)}</h2>
-  <div class="kind">${STAGES.find(s=>s[0]===n.stage)[1].replace(/s$/,"")}</div>
-  <section><h3>Units</h3>${n.units.map(u=>`<div class="urow">${unit(u)} <span>${esc(U[u][0])}</span><span class="mute" style="font-size:12px">${U[u][2].join(", ")}</span>${u===n.carry?`<span style="margin-left:auto">${n.citems.map(item).join(" ")}</span> <b style="font-size:11px">Carry</b>`:u===n.tank?`<span style="margin-left:auto">${n.titems.map(item).join(" ")}</span> <b style="font-size:11px">Tank</b>`:""}</div>`).join("")}</section>
-  <section><h3>Traits</h3><div class="traits">${traitsOf(n.units).map(([t,c])=>`<span class="trait">${esc(t)} ${c}</span>`).join("")}</div></section>
+  <div class="kind">${{opener:"Opener",trans:"Transition",comp:"Late-game comp"}[n.stage]}</div>
+  <section><h3>Units</h3>${n.units.map(u=>`<div class="urow">${unit(u,1).replace(/<span>[^<]*<\/span><\/span>$/,"</span>")}<span>${esc(U[u].name)}</span><span class="tr" title="${esc(U[u].traits.join(", "))}">${U[u].traits.map(t=>`<span class="trait" style="padding:1px">${traitIcon(t)}</span>`).join("")}</span>
+    <span class="end">${u===n.carry?n.citems.map(item).join("")+` <b class="small">Carry</b>`:u===n.tank?n.titems.map(item).join("")+` <b class="small">Tank</b>`:""}</span></div>`).join("")}</section>
+  <section><h3>Traits <span class="mute">(sample until the wiki import)</span></h3><div class="traits">${traitsOf(n.units).map(([t,c])=>`<span class="trait">${traitIcon(t)}${esc(t)} ${c}</span>`).join("")}</div></section>
   ${n.stage==="comp"?`<section><h3>Positioning</h3>${hexBoard(n)}</section>`:""}
   ${n.notes?`<section><h3>Notes</h3><p style="margin:0">${esc(n.notes)}</p></section>`:""}
   <section><h3>Comes from</h3><ul class="links">${inn(n.id).map(l=>lk(l,"in")).join("")||"<li class=mute>Nothing</li>"}</ul></section>
@@ -273,146 +283,95 @@ function detail(n){
 }
 const sheet=document.getElementById("sheet");
 let sheetFor=null;
-function openSheet(id,focus=true){sheetFor=id;sheet.innerHTML=`<button class="close" aria-label="Close">&times;</button>`+detail(byId[id]);sheet.classList.add("open");if(focus)sheet.querySelector(".close").focus()}
+function openSheet(id,f=true){sheetFor=id;sheet.innerHTML=`<button class="close" aria-label="Close">&times;</button>`+detail(byId[id]);sheet.classList.add("open");if(f)sheet.querySelector(".close").focus()}
 function closeSheet(){sheetFor=null;sheet.classList.remove("open")}
 sheet.addEventListener("click",e=>{if(e.target.closest(".close"))closeSheet()});
-addEventListener("keydown",e=>{if(e.key==="Escape")closeSheet()});
+addEventListener("keydown",e=>{if(e.key!=="Escape")return;if(sheetFor)closeSheet();else if(focus){focus=null;render()}});
 
-// ---------- item recipe tip: hover on mouse, tap or focus on touch and keyboard ----------
+// ---------- tips: hover on mouse, tap or focus on touch and keyboard ----------
 const tip=document.getElementById("tip");let tipPinned=null;
-function showTip(el){const [nm,,a,b]=ITEMS[el.dataset.item];tip.innerHTML=`<b>${esc(nm)}</b>${esc(COMPONENTS[a])} + ${esc(COMPONENTS[b])}`;tip.style.display="block";const r=el.getBoundingClientRect(),w=tip.offsetWidth;tip.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+"px";tip.style.top=(r.top>70?r.top-tip.offsetHeight-6:r.bottom+6)+"px"}
+function showTip(el){tip.innerHTML=tipHtml(el.dataset.tip);tip.style.display="block";const r=el.getBoundingClientRect(),w=tip.offsetWidth;tip.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+"px";tip.style.top=(r.top>tip.offsetHeight+16?r.top-tip.offsetHeight-6:r.bottom+6)+"px"}
 const hideTip=()=>{tip.style.display="none";tipPinned=null};
-document.addEventListener("pointerover",e=>{const el=e.target.closest("[data-item]");if(el&&e.pointerType==="mouse")showTip(el)});
-document.addEventListener("pointerout",e=>{if(e.target.closest("[data-item]")&&e.pointerType==="mouse"&&!tipPinned)hideTip()});
-document.addEventListener("focusin",e=>{const el=e.target.closest("[data-item]");if(el)showTip(el)});
-document.addEventListener("focusout",e=>{if(e.target.closest("[data-item]"))hideTip()});
-document.addEventListener("click",e=>{const el=e.target.closest("[data-item]");if(el){e.stopPropagation();if(tipPinned===el)hideTip();else{showTip(el);tipPinned=el}}else if(tipPinned)hideTip()},true);
+document.addEventListener("pointerover",e=>{const el=e.target.closest("[data-tip]");if(el&&e.pointerType==="mouse")showTip(el)});
+document.addEventListener("pointerout",e=>{if(e.target.closest("[data-tip]")&&e.pointerType==="mouse"&&!tipPinned)hideTip()});
+document.addEventListener("focusin",e=>{const el=e.target.closest("[data-tip]");if(el)showTip(el)});
+document.addEventListener("focusout",e=>{if(e.target.closest("[data-tip]"))hideTip()});
+// items are tap targets of their own; a condition icon passes the tap through to its tile or card
+document.addEventListener("click",e=>{const el=e.target.closest("[data-tip^='i:']");if(el){e.stopPropagation();if(tipPinned===el)hideTip();else{showTip(el);tipPinned=el}}else if(tipPinned)hideTip()},true);
 addEventListener("scroll",()=>{if(tip.style.display==="block")hideTip()},true);
 
-// ---------- SVG link drawing (A and B) ----------
-function curve(svg,a,b){const s=svg.getBoundingClientRect(),r1=a.getBoundingClientRect(),r2=b.getBoundingClientRect();
-  const x1=r1.right-s.left,y1=r1.top+r1.height/2-s.top,x2=r2.left-s.left,y2=r2.top+r2.height/2-s.top,dx=(x2-x1)/2;
-  return {d:`M${x1},${y1} C${x1+dx},${y1} ${x2-dx},${y2} ${x2},${y2}`,mx:(x1+x2)/2,my:(y1+y2)/2}}
+// ---------- shared pieces ----------
+let tab="Item",query="",pickerOpen=true;
+function pickerPanel(tabs){
+  if(!tabs.includes(tab))tab=tabs[0];
+  const q=query.toLowerCase(),ok=s=>!q||s.toLowerCase().includes(q);
+  const comps=p=>[...reach(p).nodes].filter(id=>byId[id].stage==="comp").length;
+  const tiles=tab==="Unit"?Object.keys(U).sort((a,b)=>U[a].cost-U[b].cost||U[a].name.localeCompare(U[b].name)).filter(k=>ok(U[k].name)).map(k=>`<button class="tile ${picks.includes("u:"+k)?"on":""}" data-pick="u:${k}" aria-pressed="${picks.includes("u:"+k)}">${unit(k)}<span class="reach">${comps("u:"+k)} comps</span></button>`)
+    :ofStage("cond").filter(n=>n.kind===tab&&ok(n.name)).map(n=>`<button class="tile ${picks.includes(n.id)?"on":""}" data-pick="${n.id}" aria-pressed="${picks.includes(n.id)}">${condIcon(n)}<span>${esc(n.name)}</span><span class="reach">${comps(n.id)} comps</span></button>`);
+  return `<div class="picker"><div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px"><div class="tabs" role="tablist">${tabs.map(t=>`<button role="tab" aria-selected="${t===tab}" data-tab="${t}">${t==="Unit"?"Units":t+"s"}</button>`).join("")}</div><input type="search" id="pfind" placeholder="Search" value="${esc(query)}" aria-label="Search the picker"></div>
+   <div class="tiles">${tiles.join("")||`<span class="mute small">Nothing matches.</span>`}</div></div>`;
+}
+function pickBar(extra){return `<div class="picks"><b class="small">You have</b>${picks.map(p=>{const n=byId[p];return `<button class="chip on" data-unpick="${esc(p)}">${p.startsWith("u:")?`<img class="ic" src="${ICON.unit(U[p.slice(2)].id)}" alt="">`:condIcon(n,"ic")}${esc(pickLabel(p))} &times;</button>`}).join("")||`<span class="mute small">nothing yet</span>`}${picks.length?`<button class="chip plain" data-clear>Clear</button>`:""}${extra||""}</div>`}
+function boardCard(st,n){const lk=look(st,n);
+  return `<div class="node ${lk.cls}" style="${lk.style}" data-node="${n.id}" role="button" tabindex="0" aria-pressed="${focus===n.id}">
+   <div class="top">${n.tier?`<span class="tier ${n.tier}">${n.tier}</span>`:""}<span class="nm">${esc(n.name)}</span>${n.stage==="comp"?matchBadge(st,n.id):""}<button class="det" data-open="${n.id}">Details</button></div>
+   <div class="units">${n.units.map(u=>unit(u)).join("")}</div>
+   <div class="items"><span class="kind">${esc(U[n.carry].name)}</span>${n.citems.map(item).join("")}</div></div>`}
+function condCard(st,n,ghost){const lk=look(st,n);
+  return `<div class="node ${lk.cls}${ghost?" ghost":""}" data-node="${n.id}" role="button" tabindex="0"><div class="cnode">${condIcon(n)}<div style="flex:1"><div class="nm" style="font-weight:600">${esc(n.name)}</div><div class="kind">${n.kind}${ghost?" (not picked)":""}</div></div>${ghost?`<button class="det" data-pick="${n.id}">Pick</button>`:`<button class="det" data-unpick="${n.id}" aria-label="Remove ${esc(n.name)}">&times;</button>`}</div></div>`}
 
-// =================== Variant A: full map ===================
-let aHover=null;
-function renderA(root){
-  const st=state();
-  const unitIds=Object.keys(U);
-  root.className="vA";
-  root.innerHTML=`<header><h1>TFT playbook</h1><span class="proto-note">Sample data. Tap a starting condition or a unit to pick it.</span>
-   <span style="display:flex;gap:6px;flex-wrap:wrap;margin-left:auto">${picks.map(p=>`<button class="chip on" data-unpick="${esc(p)}">${esc(pickLabel(p))} &times;</button>`).join("")}${picks.length?`<button class="chip" data-clear>Clear</button>`:""}</span></header>
-   <div class="unitbar"><span class="kind">Units</span><input type="search" id="aFind" placeholder="Filter units" aria-label="Filter units">${unitIds.map(u=>`<span role="button" tabindex="0" data-pick="u:${u}">${unit(u)}</span>`).join("")}</div>
-   <div class="scroller"><div class="chart"><svg class="links" aria-hidden="true"></svg><svg class="links notes" aria-hidden="true"></svg>${STAGES.map(([s,label])=>`<div class="col"><h2>${label} (${ofStage(s).length})</h2>${ofStage(s).map(n=>{const la=litAttrs(st,n.id);const picked=picks.includes(n.id);
-    return `<button class="node ${picked?"picked":n.stage==="cond"?(st.n&&!picked?"dim":""):la.cls}" style="${n.stage==="cond"?"":la.style}" data-node="${n.id}">
-     <div class="top">${n.tier?`<span class="tier ${n.tier}">${n.tier}</span>`:""}<span class="nm">${esc(n.name)}</span>${n.stage==="comp"?matchBadge(st,n.id):""}</div>
-     ${n.stage==="cond"?`<span class="kind">${n.kind}</span> ${n.item?item(n.item):""}`:`<div class="units">${n.units.map(unit).join("")}</div><div style="margin-top:4px;display:flex;gap:3px">${n.citems.map(item).join("")}</div>`}
-    </button>`}).join("")}</div>`).join("")}</div></div>`;
-  const [svg,notes]=root.querySelectorAll("svg");
-  const draw=()=>{let labels="";const near=aHover?new Set(L.filter(l=>l.from===aHover||l.to===aHover).map(l=>l.i)):null;
-    svg.innerHTML=L.map(l=>{const a=root.querySelector(`[data-node="${l.from}"]`),b=root.querySelector(`[data-node="${l.to}"]`);const c=curve(svg,a,b);
-      const cls=near?.has(l.i)?"hl":st.n?(st.edges.has(l.i)?"on":"off"):"";
-      const showNote=l.note&&(near?.has(l.i)||(st.n&&st.edges.has(l.i)));
-      if(showNote)labels+=`<text class="note" x="${c.mx}" y="${c.my-4}" text-anchor="middle">${esc(l.note)}</text>`;
-      return `<path class="${cls}" d="${c.d}"/>${l.note&&!showNote?`<circle class="nd" cx="${c.mx}" cy="${c.my}" r="3"/>`:""}`}).join("");notes.innerHTML=labels};
-  draw();aRO?.disconnect();aRO=new ResizeObserver(draw);aRO.observe(root.querySelector(".chart"));
-  root.querySelectorAll("[data-node]").forEach(el=>{el.addEventListener("pointerenter",()=>{aHover=el.dataset.node;draw()});el.addEventListener("pointerleave",()=>{aHover=null;draw()});el.addEventListener("focus",()=>{aHover=el.dataset.node;draw()})});
+function draw(root,st){
+  const [svg,notes]=root.querySelectorAll("svg");let labels="";
+  svg.innerHTML=L.map(l=>{const a=root.querySelector(`[data-node="${l.from}"]`),b=root.querySelector(`[data-node="${l.to}"]`);if(!a||!b)return"";
+    const s=svg.getBoundingClientRect(),r1=a.getBoundingClientRect(),r2=b.getBoundingClientRect();
+    const x1=r1.right-s.left,y1=r1.top+r1.height/2-s.top,x2=r2.left-s.left,y2=r2.top+r2.height/2-s.top,dx=(x2-x1)/2,mx=(x1+x2)/2,my=(y1+y2)/2;
+    const onPath=st.path?.edges.has(l.i),cls=st.path?(onPath?"hl":"off"):st.n?(st.edges.has(l.i)?"on":"off"):"";
+    const showNote=l.note&&(st.path?onPath:st.n&&st.edges.has(l.i));
+    if(showNote)labels+=`<text class="note" x="${mx}" y="${my-4}" text-anchor="middle">${esc(l.note)}</text>`;
+    return `<path class="${cls}" d="M${x1},${y1} C${x1+dx},${y1} ${x2-dx},${y2} ${x2},${y2}"/>${l.note&&!showNote&&!st.path?`<circle class="nd" cx="${mx}" cy="${my}" r="3"/>`:""}`}).join("");
+  notes.innerHTML=labels;
+}
+function chart(st,condCol){
+  return `<div class="scroller"><div class="chart"><svg class="links" aria-hidden="true"></svg><svg class="links notes" aria-hidden="true"></svg>
+   <div class="col"><h2>Starting conditions</h2>${condCol}</div>
+   ${STAGES.slice(1).map(([s,label])=>`<div class="col"><h2>${label} (${ofStage(s).length})</h2>${ofStage(s).map(n=>boardCard(st,n)).join("")}</div>`).join("")}</div></div>`;
+}
+function wire(root,st){
+  const redraw=()=>draw(root,st);redraw();ro?.disconnect();ro=new ResizeObserver(redraw);ro.observe(root.querySelector(".chart"));
   root.addEventListener("click",e=>{const t=e.target;
     if(t.closest("[data-clear]")){picks=[];render();return}
+    const tb=t.closest("[data-tab]");if(tb){tab=tb.dataset.tab;render();return}
+    if(t.closest("[data-togglepicker]")){pickerOpen=!pickerOpen;render();return}
+    const op=t.closest("[data-open]");if(op){openSheet(op.dataset.open);return}
     const up=t.closest("[data-unpick]");if(up){togglePick(up.dataset.unpick);return}
     const pk=t.closest("[data-pick]");if(pk){togglePick(pk.dataset.pick);return}
-    const nd=t.closest("[data-node]");if(nd){const n=byId[nd.dataset.node];n.stage==="cond"?togglePick(n.id):openSheet(n.id)}});
-  root.addEventListener("keydown",e=>{const pk=e.target.closest("[data-pick]");if(pk&&(e.key==="Enter"||e.key===" ")){e.preventDefault();togglePick(pk.dataset.pick)}});
-  root.querySelector("#aFind").addEventListener("input",e=>{const q=e.target.value.toLowerCase();root.querySelectorAll(".unitbar [data-pick]").forEach(el=>el.hidden=!!q&&!U[el.dataset.pick.slice(2)][0].toLowerCase().includes(q))});
+    const nd=t.closest("[data-node]");if(nd){focus=focus===nd.dataset.node?null:nd.dataset.node;render();return}
+    if(t.closest(".chart")&&focus){focus=null;render()}});
+  root.addEventListener("keydown",e=>{const nd=e.target.closest("[data-node]");if(nd&&e.target===nd&&(e.key==="Enter"||e.key===" ")){e.preventDefault();nd.click()}});
+  root.querySelector("#pfind")?.addEventListener("input",e=>{query=e.target.value;const pos=e.target.selectionStart;render();const f=document.getElementById("pfind");f.focus();f.setSelectionRange(pos,pos)});
 }
-let aRO=null;
+let ro=null;
 
-// =================== Variant B: lines on demand ===================
-let bFocus=null,bQuery="",bSheet=false;
-function renderB(root){
-  const st=state();
-  root.className="vB";
-  const kinds=["Item","Emblem","Augment","Hero augment","Artifact"];
-  const compsReached=p=>[...reach(p).nodes].filter(id=>byId[id].stage==="comp").length;
-  const q=bQuery.toLowerCase(),match=s=>!q||s.toLowerCase().includes(q);
-  const pk=(p,label,extra)=>match(label)?`<label class="pk"><input type="checkbox" data-pick="${esc(p)}" ${picks.includes(p)?"checked":""}>${extra||""}<span>${esc(label)}</span><span class="reach">${compsReached(p)} comps</span></label>`:"";
-  // focus path: everything upstream and downstream of the focused node
-  let path=null;
-  if(bFocus){path={nodes:new Set([bFocus]),edges:new Set()};
-    const walk=(id,dir)=>{for(const l of dir==="out"?out(id):inn(id)){path.edges.add(l.i);const nx=dir==="out"?l.to:l.from;if(!path.nodes.has(nx)){path.nodes.add(nx);walk(nx,dir)}}};
-    walk(bFocus,"out");walk(bFocus,"in")}
-  const conn=id=>{if(id!==bFocus)return"";const li=(l,d)=>`<div>${d==="in"?"&larr;":"&rarr;"} ${esc(byId[d==="in"?l.from:l.to].name)}${l.note?` <span class="mute">: ${esc(l.note)}</span>`:""}</div>`;return `<div class="conn">${inn(id).map(l=>li(l,"in")).join("")}${out(id).map(l=>li(l,"out")).join("")}</div>`};
-  root.innerHTML=`<aside class="${bSheet?"open":""}" aria-label="Picker"><h1 style="font-size:17px">What do you have?</h1><input type="search" id="bFind" placeholder="Search items, augments, units" value="${esc(bQuery)}" aria-label="Search picks">
-    ${picks.length?`<button class="chip" data-clear>Clear ${picks.length} picks</button>`:""}
-    ${kinds.map(k=>{const rows=ofStage("cond").filter(n=>n.kind===k).map(n=>pk(n.id,n.name,n.item?item(n.item):"")).join("");return rows?`<h3>${k}s</h3>${rows}`:""}).join("")}
-    ${(()=>{const rows=Object.keys(U).sort((a,b)=>U[a][1]-U[b][1]).map(u=>pk("u:"+u,U[u][0],unit(u))).join("");return rows?`<h3>Units</h3>${rows}`:""})()}
-    <button class="chip picksbtn" data-closesheet style="margin-top:12px">Done</button></aside>
-   <main><div style="display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap"><h1>TFT playbook</h1><span class="proto-note">Sample data. Tap a row to draw its paths.</span><button class="chip picksbtn" data-opensheet>Picks${picks.length?` (${picks.length})`:""}</button></div>
-   <div class="chart"><svg class="links" aria-hidden="true"></svg>${STAGES.map(([s,label])=>`<div class="col"><h2>${label}</h2>${ofStage(s).map(n=>{const la=litAttrs(st,n.id);const picked=picks.includes(n.id);const fade=path&&!path.nodes.has(n.id);
-     const out_=out(n.id).length,in_=inn(n.id).length;
-     return `<button class="row ${picked?"picked":n.stage==="cond"?(st.n&&!picked?"dim":""):la.cls} ${fade?"fade":""} ${bFocus===n.id?"focus":""}" style="${n.stage==="cond"?"":la.style}" data-node="${n.id}" aria-expanded="${bFocus===n.id}">
-      ${n.tier?`<span class="tier ${n.tier}">${n.tier}</span>`:""}<span class="nm">${esc(n.name)}</span>${n.stage==="comp"?`<span class="units">${n.units.slice(0,4).map(unit).join("")}</span>`:""}${n.stage==="comp"?matchBadge(st,n.id):`<span class="deg">${in_?in_+"&larr; ":""}&rarr;${out_}</span>`}</button>
-      ${conn(n.id)}${bFocus===n.id&&n.stage==="comp"?`<div class="inline">${detail(n)}</div>`:""}`}).join("")}</div>`).join("")}</div></main>`;
-  const svg=root.querySelector("svg");
-  const draw=()=>{if(!path){svg.innerHTML="";return}
-    svg.innerHTML=L.filter(l=>path.edges.has(l.i)).map(l=>{const c=curve(svg,root.querySelector(`[data-node="${l.from}"]`),root.querySelector(`[data-node="${l.to}"]`));return `<path d="${c.d}"/>${l.note?`<text class="note" x="${c.mx}" y="${c.my-4}" text-anchor="middle">${esc(l.note)}</text>`:""}`}).join("")};
-  draw();bRO?.disconnect();bRO=new ResizeObserver(draw);bRO.observe(root.querySelector(".chart"));
-  root.addEventListener("change",e=>{const p=e.target.dataset.pick;if(p)togglePick(p)});
-  root.querySelector("#bFind").addEventListener("input",e=>{bQuery=e.target.value;const pos=e.target.selectionStart;render();const f=document.getElementById("bFind");f.focus();f.setSelectionRange(pos,pos)});
-  root.addEventListener("click",e=>{const t=e.target;
-    if(t.closest("[data-clear]")){picks=[];render();return}
-    if(t.closest("[data-opensheet]")){bSheet=true;render();return}
-    if(t.closest("[data-closesheet]")){bSheet=false;render();return}
-    const nd=t.closest("[data-node]");if(nd){bFocus=bFocus===nd.dataset.node?null:nd.dataset.node;render()}});
+// =================== A1: picker, chart shows picked conditions only ===================
+function renderA1(root,st){
+  const shown=ofStage("cond").filter(n=>picks.includes(n.id)||st.path?.nodes.has(n.id));
+  const col=shown.map(n=>condCard(st,n,!picks.includes(n.id))).join("")||`<div class="empty">Pick what you have above, or click a card to see where its path comes from.</div>`;
+  root.innerHTML=`<header><h1>TFT playbook</h1><span class="mute small">Sample boards and links. Real Set 19 names, costs and icons. Click a card to trace its path.</span></header>
+   ${pickBar(`<button class="chip plain" data-togglepicker style="margin-left:auto">${pickerOpen?"Hide picker":"Add what you have"}</button>`)}${pickerOpen?pickerPanel([...KINDS,"Unit"]):""}${chart(st,col)}`;
 }
-let bRO=null;
-
-// =================== Variant C: routes ===================
-let cQuery="",cOpen=new Set(),cAll=new Set(),cSel=0;
-function routesTo(id){// every chain from a node with no inbound link to this comp
-  const res=[];const walk=(nid,tail)=>{const ins=inn(nid);if(!ins.length){res.push(tail);return}for(const l of ins)walk(l.from,[{id:l.from,note:l.note},...tail])};
-  walk(id,[{id}]);return res}
-function renderC(root){
-  const st=state();
-  root.className="vC";
-  const pool=[...ofStage("cond").map(n=>({p:n.id,label:n.name,kind:n.kind,ic:n.item?item(n.item):""})),...Object.keys(U).map(u=>({p:"u:"+u,label:U[u][0],kind:"Unit",ic:unit(u)}))];
-  const q=cQuery.trim().toLowerCase();
-  const sugg=q?pool.filter(o=>o.label.toLowerCase().includes(q)||o.kind.toLowerCase().includes(q)).slice(0,8):[];
-  cSel=Math.min(cSel,Math.max(0,sugg.length-1));
-  // a route is lit when one of its steps is a picked condition or holds a picked unit
-  const lit=r=>r.some(s=>picks.includes(s.id)||picks.some(p=>p.startsWith("u:")&&byId[s.id].units?.includes(p.slice(2))));
-  root.innerHTML=`<h1>TFT playbook</h1><div class="proto-note">Sample data. Type what you have: an item, emblem, augment, artifact or unit.</div>
-   <div class="finder"><input id="cFind" type="search" autocomplete="off" placeholder="I have…" value="${esc(cQuery)}" aria-label="Add a pick" role="combobox" aria-expanded="${!!sugg.length}" aria-controls="cSugg">
-   ${sugg.length?`<div class="sugg" id="cSugg" role="listbox">${sugg.map((o,i)=>`<button role="option" aria-selected="${i===cSel}" data-add="${esc(o.p)}">${o.ic}<span>${esc(o.label)}</span><span class="kind" style="margin-left:auto">${o.kind}${picks.includes(o.p)?" (picked)":""}</span></button>`).join("")}</div>`:""}</div>
-   <div class="quick">${picks.map(p=>`<button class="chip on" data-unpick="${esc(p)}">${esc(pickLabel(p))} &times;</button>`).join("")}${picks.length?`<button class="chip" data-clear>Clear</button>`:ofStage("cond").slice(0,8).map(n=>`<button class="chip" data-add="${n.id}">${n.item?item(n.item):""}${esc(n.name)}</button>`).join("")}</div>
-   ${TIERS.map(t=>{const comps=ofStage("comp").filter(c=>c.tier===t);return `<div class="tierhead">Tier ${t}</div>${comps.map(c=>{const la=litAttrs(st,c.id);const rs=routesTo(c.id);const litR=rs.filter(lit);
-     const open=cOpen.has(c.id)||(st.n&&litR.length&&!cOpen.has("x"+c.id));const shown=cAll.has(c.id)?rs:(st.n&&litR.length?litR:rs);
-     return `<div class="comp ${la.cls}" style="${la.style}"><div class="top"><span class="tier ${t}">${t}</span><span class="nm">${esc(c.name)}</span>${matchBadge(st,c.id)}<span class="units">${c.units.map(unit).join("")}</span>
-      <span class="acts"><button data-routes="${c.id}" aria-expanded="${!!open}">${rs.length} routes</button><button data-open="${c.id}">Board</button></span></div>
-      <div style="margin-top:6px;display:flex;gap:4px;align-items:center"><span class="kind">${esc(U[c.carry][0])}:</span>${c.citems.map(item).join("")}<span class="kind" style="margin-left:8px">${esc(U[c.tank][0])}:</span>${c.titems.map(item).join("")}</div>
-      ${open?`<div class="routes">${shown.map(r=>`<div class="route ${lit(r)?"on":""}">${r.map((s,i)=>{const n=byId[s.id];const step=n.stage==="comp"?`<b>${esc(n.name)}</b>`:`<button class="step ${picks.includes(n.id)?"picked":""}" data-open="${n.id}">${n.tier?n.tier+" ":""}${esc(n.name)}</button>`;
-        return step+(i<r.length-1?` <span class="arr">&rarr;</span>${s.note?` <span class="rn">${esc(s.note)}</span> <span class="arr">&rarr;</span>`:""} `:"")}).join("")}</div>`).join("")}
-        ${shown.length<rs.length?`<button class="chip" data-all="${c.id}">Show all ${rs.length} routes</button>`:""}</div>`:""}</div>`}).join("")}`}).join("")}`;
-  const f=root.querySelector("#cFind");
-  f.addEventListener("input",e=>{cQuery=e.target.value;cSel=0;const pos=e.target.selectionStart;render();const g=document.getElementById("cFind");g.focus();g.setSelectionRange(pos,pos)});
-  f.addEventListener("keydown",e=>{if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();cSel+=e.key==="ArrowDown"?1:-1;cSel=Math.max(0,cSel);const v=cQuery;render();const g=document.getElementById("cFind");g.focus();g.setSelectionRange(v.length,v.length)}
-    if(e.key==="Enter"&&sugg[cSel]){cQuery="";togglePick(sugg[cSel].p);document.getElementById("cFind").focus()}});
-  root.addEventListener("click",e=>{const t=e.target;
-    if(t.closest("[data-clear]")){picks=[];render();return}
-    const a=t.closest("[data-add]");if(a){cQuery="";togglePick(a.dataset.add);return}
-    const up=t.closest("[data-unpick]");if(up){togglePick(up.dataset.unpick);return}
-    const r=t.closest("[data-routes]");if(r){const id=r.dataset.routes;if(r.getAttribute("aria-expanded")==="true"){cOpen.delete(id);cOpen.add("x"+id)}else{cOpen.add(id);cOpen.delete("x"+id)}render();return}
-    const al=t.closest("[data-all]");if(al){cAll.add(al.dataset.all);render();return}
-    const o=t.closest("[data-open]");if(o)openSheet(o.dataset.open)});
+// =================== A2: conditions stay in the chart as an icon grid ===================
+function renderA2(root,st){
+  const col=`<div class="cgrid">${KINDS.map(k=>{const cs=ofStage("cond").filter(n=>n.kind===k);return `<h3>${k}s</h3><div class="g">${cs.map(n=>{const lk=look(st,n);return `<button class="ct ${lk.cls}${picks.includes(n.id)?" on":""}" data-node="${n.id}" data-pick="${n.id}" aria-pressed="${picks.includes(n.id)}">${condIcon(n)}<span>${esc(n.name)}</span></button>`}).join("")}</div>`}).join("")}</div>`;
+  root.innerHTML=`<header><h1>TFT playbook</h1><span class="mute small">Sample boards and links. Real Set 19 names, costs and icons. Tap a starting condition to pick it; click a card to trace its path.</span></header>
+   ${pickBar(`<button class="chip plain" data-togglepicker style="margin-left:auto">${pickerOpen?"Hide units":"Pick units"}</button>`)}${pickerOpen?pickerPanel(["Unit"]):""}${chart(st,col)}`;
 }
 
 // ---------- switcher and render loop ----------
-const V=[["columns","A","Full map",renderA],["on-demand","B","Lines on demand",renderB],["routes","C","Routes",renderC]];
+const V=[["picker","A1","Picker, picked conditions only",renderA1],["grid","A2","Icon grid in the chart",renderA2]];
 let vi=Math.max(0,V.findIndex(v=>v[0]===location.hash.slice(1)));
 function render(){
   const old=document.getElementById("app"),root=old.cloneNode(false);old.replaceWith(root);// drops old listeners
-  aRO?.disconnect();bRO?.disconnect();aRO=bRO=null;
-  V[vi][3](root);
+  const st=state();V[vi][3](root,st);wire(root,st);
   document.getElementById("swLbl").textContent=`${V[vi][1]} (${V[vi][2]})`;
   document.getElementById("swDemo").textContent=picks.length?"Clear picks":"3 sample picks";
   if(sheetFor)openSheet(sheetFor,false);
@@ -420,7 +379,7 @@ function render(){
 const go=d=>{vi=(vi+d+V.length)%V.length;history.replaceState(null,"","#"+V[vi][0]);closeSheet();render()};
 document.getElementById("swPrev").onclick=()=>go(-1);
 document.getElementById("swNext").onclick=()=>go(1);
-document.getElementById("swDemo").onclick=()=>{picks=picks.length?[]:["c-rageblade","c-jazz","u:missfortune"];render()};
+document.getElementById("swDemo").onclick=()=>{picks=picks.length?[]:["c-rageblade","c-jazzE","u:senna"];focus=null;render()};
 addEventListener("keydown",e=>{if(e.target.closest("input,textarea,[contenteditable]"))return;if(e.key==="ArrowLeft")go(-1);if(e.key==="ArrowRight")go(1)});
 addEventListener("hashchange",()=>{const i=V.findIndex(v=>v[0]===location.hash.slice(1));if(i>=0&&i!==vi){vi=i;render()}});
 render();
