@@ -41,3 +41,12 @@ Visual system for TFT Playbook. Audience, purpose and voice are in `PRODUCT.md`.
 - `break-ui`: no demo toggle built. Worst-case handling is in the CSS: names wrap anywhere, unit rows wrap, a missing icon renders an empty tile, an unknown id shows the raw id.
 - `npx impeccable detect` against the running build: one line-length finding, fixed. `audit` and `polish` were not run as separate passes.
 - Details view and tooltips (#15): checked by hand in headless Chrome at 1440 and 390 (side sheet, bottom sheet, hex board, hover tip, tap tip, focus return); `impeccable detect` on the dev server clean. `review-animations` and `break-ui` not run (one slide-in; no demo toggle).
+
+## Editor (app screen, Operate mode)
+
+The local editor is the site's chart and cards plus a side sheet; no new components or colours, one new token, `--sheet-w` (440px).
+
+- **Home:** same header with "editor", a bar of key chips (`O` Opener, `T` Transition, `C` Comp), a command input, and a "+ Add" button in each board column heading. Cards gain an **Edit** button (right of the title); Enter or double-click on a card also edits. Shortcuts are off while a sheet is open or an input has focus.
+- **Side sheet:** right of the chart, 440px, accent left border (full width below it on narrow screens). Header with Cancel (Esc), a numbered step list, the step, an error line, then Back, Next or Save, and Delete (two clicks) when editing. The board being built shows in the chart with its path lit and everything else faded; its card scrolls into view.
+- **Steps:** Units, Carries/tanks/items, Name and tier, Notes. Search input first (autofocused, 16px), icon tiles under it (mousedown does not take focus, so typing continues after a click). Carry and Tank are toggle buttons; item rows show 32px icons, click to remove. Tier is a radio group of the tier badge colours (S/A/B/C keys also work there).
+- **Gates:** driven by hand in headless Chrome (keyboard add, Esc, Back, browser Back, save, edit, delete). Taste `inspect`, `review-animations`, `break-ui` and impeccable `detect`/`polish` were not run on this surface; the editor adds no motion beyond a smooth scroll-into-view (instant under reduced motion).

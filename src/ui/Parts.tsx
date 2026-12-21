@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Resolved } from "../core/resolve";
 import type { Card as CardData, CardUnit } from "../core/columns";
 import type { Tier } from "../core/schema";
@@ -54,10 +55,12 @@ export function PlaybookCard({
   card,
   traced,
   onDetails,
+  action,
 }: {
   card: CardData;
   traced?: boolean;
   onDetails?: (id: string, opener: HTMLElement) => void;
+  action?: ReactNode;
 }) {
   const { condition } = card;
   return (
@@ -73,6 +76,7 @@ export function PlaybookCard({
             </button>
           )}
         </h3>
+        {action}
       </div>
       {condition && (
         <div className={`card-condition${condition.gone ? " gone" : ""}`}>
