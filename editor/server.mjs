@@ -33,7 +33,7 @@ vite.middlewares.stack.unshift({
     if (!api.isLocalRequest(req, PORT)) return send(403, { error: "forbidden" });
     if (url === "/") {
       res.statusCode = 302;
-      res.setHeader("location", "/editor/index.html");
+      res.setHeader("location", `/editor/index.html${query ? `?${query}` : ""}`); // keeps ?set=N
       return res.end();
     }
     try {
