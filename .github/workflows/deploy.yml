@@ -29,6 +29,8 @@ jobs:
       # Validates the committed data files against the schema (tests/dataset.test.ts) and runs the core tests.
       # A failure here stops the job before anything is built or deployed.
       - run: npm test
+      # The same publishCheck the editor's Publish button runs, on the committed files. Any blocker stops the deploy.
+      - run: npm run publish-check
       # Builds from committed files only; the build fetches nothing.
       - run: npm run build
       - uses: actions/configure-pages@v5
