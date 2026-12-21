@@ -1,0 +1,67 @@
+import { buildColumns } from "../core/columns";
+import { canLink, likelyLinks, type CardKind } from "../core/link";
+import { norm } from "../core/search";
+import type { Playbook, Snapshot } from "../core/schema";
+
+// Pure link helpers, shared by the board Links step, the L sheet and (later) suggestions.
+export type LinkCard = { id: string; name: string; kind: CardKind; units: string[]; likely?: boolean };
+
+export function cardsOf(pb: Playbook, snapshot: Snapshot): LinkCard[] {
+  const c = buildColumns(pb, snapshot);
+  const col = (cards: typeof c.openers.cards, kind: CardKind): LinkCard[] =>
+    cards.map((x) => ({ id: x.id, name: x.name, kind, units: x.units.map((u) => u.unit.name) }));
+  return [
+    ...col(c.startingConditions.cards, "starting"),
+    ...col(c.openers.cards, "opener"),
+    ...col(c.transitions.cards, "transition"),
+    ...col(c.comps.cards, "comp"),
+  ];
+}
+
+/** The link between two cards in whichever direction is allowed, or null (wrong way, same card, already linked). */
+export function orient(pb: Playbook, kinds: Map<string, CardKind>, a: string, b: string): { from: string; to: string } | null {
+  const ka = kinds.get(a);
+  const kb = kinds.get(b);
+  if (!ka || !kb || a === b) return null;
+  const pair = canLink(ka, kb) ? { from: a, to: b } : canLink(kb, ka) ? { from: b, to: a } : null;
+  return pair && !pb.links.some((l) => l.from === pair.from && l.to === pair.to) ? pair : null;
+}
+
+export function addLink(pb: Playbook, from: string, to: string, note?: string): Playbook {
+  if (pb.links.some((l) => l.from === from && l.to === to)) return pb;
+  return { ...pb, links: [...pb.links, { from, to, ...(note ? { note } : {}) }] };
+}
+
+/** An empty note removes it. */
+export const setNote = (pb: Playbook, index: number, note: string): Playbook => ({
+  ...pb,
+  links: pb.links.map((l, i) => {
+    if (i !== index) return l;
+    const { note: _old, ...rest } = l;
+    return note ? { ...rest, note } : rest;
+  }),
+});
+
+export const removeLink = (pb: Playbook, index: number): Playbook => ({ ...pb, links: pb.links.filter((_, i) => i !== index) });
+
+/** Cards that can be linked with `cardId` (either direction), likely ones first, then by name. */
+export function candidates(pb: Playbook, snapshot: Snapshot, cardId: string): LinkCard[] {
+  const cards = cardsOf(pb, snapshot);
+  const kinds = new Map(cards.map((c) => [c.id, c.kind]));
+  const me = pb.boards.find((b) => b.id === cardId);
+  const likely = new Set<string>();
+  if (me) {
+    likelyLinks(me, pb.boards).forEach((id) => likely.add(id));
+    pb.boards.forEach((b) => likelyLinks(b, pb.boards).includes(me.id) && likely.add(b.id));
+  }
+  return cards
+    .filter((c) => orient(pb, kinds, cardId, c.id))
+    .sort((a, b) => Number(likely.has(b.id)) - Number(likely.has(a.id)) || a.name.localeCompare(b.name))
+    .map((c) => ({ ...c, ...(likely.has(c.id) ? { likely: true } : {}) }));
+}
+
+/** Matches a card by its name or any of its units' names, ignoring case and punctuation. */
+export const matches = (c: LinkCard, query: string) => {
+  const q = norm(query);
+  return !q || [c.name, ...c.units].some((n) => norm(n).includes(q));
+};

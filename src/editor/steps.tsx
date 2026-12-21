@@ -4,6 +4,7 @@ import { resolve, type RefKind } from "../core/resolve";
 import { search } from "../core/search";
 import { tiers, type Board, type Playbook, type Snapshot } from "../core/schema";
 import { addItem, addUnit, MAX_ITEMS, openRow, removeItem, removeUnit, rowsOf, toggleRole } from "./boardEdit";
+import { LinkPanel } from "./LinkPanel";
 import { placeholderName, type StepRules } from "./session";
 
 // Board entry steps. To add a step (positioning, links), append an entry in `boardSteps`:
@@ -14,6 +15,8 @@ export type StepContext = {
   snapshot: Snapshot;
   aliases: Record<string, string>;
   edit: (f: (b: Board) => Board) => void;
+  /** Change the whole working playbook (links). Undone by Back like everything else. */
+  editPb: (f: (pb: Playbook) => Playbook) => void;
   /** Leave the step (Enter on an empty box). Does nothing while the step is blocked. */
   next: () => void;
 };
@@ -283,5 +286,11 @@ const notesStep: Step = {
   },
 };
 
-// Later tickets: positioning for comps goes after the name step, links after that.
-export const boardSteps = (_kind: Board["kind"]): Step[] => [unitsStep, itemsStep, nameStep, notesStep];
+const linksStep: Step = {
+  id: "links",
+  title: "Links",
+  View: (ctx) => <LinkPanel pb={ctx.pb} snapshot={ctx.snapshot} cardId={ctx.board.id} editPb={ctx.editPb} />,
+};
+
+// Later tickets: positioning for comps goes after the name step. Links stay last.
+export const boardSteps = (_kind: Board["kind"]): Step[] => [unitsStep, itemsStep, nameStep, notesStep, linksStep];
