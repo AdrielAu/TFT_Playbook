@@ -130,7 +130,7 @@ function Editor({ initial }: { initial: Dataset }) {
   }, [raised]);
   const dismiss = async (f: Flag) => {
     try {
-      const next = dismissFlag(playbook, f, snapshot);
+      const next = dismissFlag(playbook, f);
       await save(next);
       setPlaybook(next);
     } catch (e) {

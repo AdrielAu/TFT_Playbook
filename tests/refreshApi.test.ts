@@ -1,8 +1,10 @@
-import { cpSync, mkdtempSync, readFileSync } from "node:fs";
+import { cpSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { flags } from "../src/core/flags";
 import { parseSnapshot } from "../src/core/schema";
+import { loadData } from "../src/editor/api";
 import { createRefresh } from "../src/editor/refreshApi";
 
 const fixture = (n: string): unknown => JSON.parse(readFileSync(`tests/fixtures/ddragon/${n}.json`, "utf8"));
@@ -88,5 +90,32 @@ describe("refresh accept keeps what flags need", () => {
     const pb = JSON.parse(readFileSync(join(dir, "sets/19/playbook.json"), "utf8"));
     const used = pb.boards.flatMap((b: any) => b.units);
     if (used.length) expect(pb.lastKnown[used[0]]).toBeTruthy();
+  });
+});
+
+describe("flags across refreshes", () => {
+  const to = (version: string) => async (url: string): Promise<unknown> => {
+    if (url.endsWith("versions.json")) return [version, "16.24.1"];
+    const j = fixture(`16.24.1-tft-${/tft-(\w+)\.json$/.exec(url)![1]}`) as any;
+    j.version = version;
+    return j;
+  };
+  it("an unhandled Worth a look flag survives a later refresh until it is handled", async () => {
+    const { dir, file } = setup();
+    // Make the seed data disagree with the saved real data about one used unit, so refresh A changes it.
+    const seed = JSON.parse(readFileSync(file, "utf8"));
+    const unit = JSON.parse(readFileSync(join(dir, "sets/19/playbook.json"), "utf8")).boards[0].units[0] as string;
+    seed.units[unit].cost += 1;
+    writeFileSync(file, JSON.stringify(seed));
+    const refresh = async (version: string) => {
+      const r = createRefresh(dir, to(version), wikiFiles);
+      await r.start();
+      r.accept("19.3");
+      const d = loadData(dir);
+      return flags(d.playbook, d.snapshot, d.previous).filter((f) => f.level === "look" && f.key.startsWith(`look:unit:${unit}@`));
+    };
+    expect((await refresh("16.25.1")).length).toBeGreaterThan(0);
+    const afterB = await refresh("16.26.1"); // nothing about this unit changes in B
+    expect(afterB.length).toBeGreaterThan(0);
   });
 });

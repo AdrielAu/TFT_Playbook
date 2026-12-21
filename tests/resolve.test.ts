@@ -41,6 +41,11 @@ describe("resolve", () => {
     });
   });
 
+  it("builds a gone thing's icon from the version it was last seen in, when stored", () => {
+    const p = parsePlaybook({ ...playbookFixture, lastKnown: { DA_Old: { name: "Old Unit", icon: "DA_Old.png", version: "16.20.1" } } });
+    expect(resolve("unit", "DA_Old", p, snapshot).iconUrl).toBe("https://ddragon.leagueoflegends.com/cdn/16.20.1/img/tft-champion/DA_Old.png");
+  });
+
   it("prefers current data over the stored last known entry", () => {
     const r = resolve("unit", "DA_Sett19", playbook, snapshot);
     expect(r.gone).toBe(false);

@@ -11,11 +11,31 @@ export type Flag = {
   /** The board or starting condition card it belongs to. */
   target: string;
   message: string;
+  /** Worth a look only: the state the flag was raised against; dismissing records it as reviewed. */
+  seen?: string;
 };
 
 const sameSet = (a: string[], b: string[]) => [...a].sort().join("\n") === [...b].sort().join("\n");
 const itemsOf = (b: Board) => [...new Set([...b.carries, ...b.tanks].flatMap((h) => h.items))];
 const table = (kind: RefKind, s: Snapshot): Record<string, unknown> => ({ unit: s.units, item: s.items, augment: s.augments, trait: s.traits })[kind];
+
+type Watch = { key: string; target: string; fp: string; message: string };
+
+// Everything on a board whose change deserves a look, with a fingerprint of its current state.
+function watched(playbook: Playbook, s: Snapshot): Watch[] {
+  const out: Watch[] = [];
+  for (const b of playbook.boards) {
+    for (const u of b.units) {
+      const now = s.units[u];
+      if (now) out.push({ key: `look:unit:${u}@${b.id}`, target: b.id, fp: `${now.cost}|${[...now.traits].sort().join(",")}`, message: `${now.name} changed its cost or traits (${b.name})` });
+    }
+    for (const i of itemsOf(b)) {
+      const recipe = s.items[i]?.recipe;
+      if (recipe) out.push({ key: `look:recipe:${i}@${b.id}`, target: b.id, fp: [...recipe].sort().join(","), message: `${s.items[i]!.name} changed its recipe (${b.name})` });
+    }
+  }
+  return out;
+}
 
 export function flags(playbook: Playbook, snapshot: Snapshot, previous: Snapshot | null): Flag[] {
   const out: Flag[] = [];
@@ -36,55 +56,45 @@ export function flags(playbook: Playbook, snapshot: Snapshot, previous: Snapshot
   }
   for (const c of playbook.startingConditions) gone(conditionKind(c), c.ref, c.id, "starting condition");
 
-  if (previous) {
-    for (const b of playbook.boards) {
-      for (const u of b.units) {
-        const was = previous.units[u];
-        const now = snapshot.units[u];
-        if (was && now && (was.cost !== now.cost || !sameSet(was.traits, now.traits))) {
-          out.push({ key: `look:unit:${u}@${b.id}`, level: "look", target: b.id, message: `${now.name} changed its ${was.cost !== now.cost ? "cost" : "traits"} (${b.name})` });
-        }
-      }
-      for (const i of itemsOf(b)) {
-        const was = previous.items[i]?.recipe;
-        const now = snapshot.items[i]?.recipe;
-        if (was && now && !sameSet(was, now)) {
-          out.push({ key: `look:recipe:${i}@${b.id}`, level: "look", target: b.id, message: `${snapshot.items[i]!.name} changed its recipe (${b.name})` });
-        }
-      }
-    }
+  // Worth a look: the current data differs from what was last reviewed. The review baseline is
+  // stored per flag (accept records it, dismissing and editing a board move it to now); where
+  // none is stored yet, the previous snapshot stands in for it.
+  const before = new Map((previous ? watched(playbook, previous) : []).map((w) => [w.key, w.fp]));
+  for (const w of watched(playbook, snapshot)) {
+    const base = playbook.reviewed[w.key] ?? before.get(w.key);
+    if (base !== undefined && base !== w.fp) out.push({ key: w.key, level: "look", target: w.target, message: w.message, seen: w.fp });
   }
-
-  // A Worth a look flag stays quiet only for the snapshot it was dismissed against.
-  const quiet = new Set(playbook.dismissedFlags.filter((d) => d.snapshotVersion === snapshot.ddragonVersion).map((d) => d.flagKey));
-  return out.filter((f) => f.level === "must" || !quiet.has(f.key));
+  return out;
 }
 
-const dismissing = (p: Playbook, fs: Flag[], snapshot: Snapshot): Playbook => {
-  const add = fs.filter((f) => f.level === "look").map((f) => ({ flagKey: f.key, snapshotVersion: snapshot.ddragonVersion }));
-  const keep = p.dismissedFlags.filter((d) => !add.some((a) => a.flagKey === d.flagKey));
-  return { ...p, dismissedFlags: [...keep, ...add] };
-};
+const settle = (p: Playbook, fs: Flag[]): Playbook => ({
+  ...p,
+  reviewed: { ...p.reviewed, ...Object.fromEntries(fs.flatMap((f) => (f.seen === undefined ? [] : [[f.key, f.seen]]))) },
+});
 
 /** Dismiss one Worth a look flag. Must fix flags can't be dismissed, so this leaves them be. */
-export const dismissFlag = (p: Playbook, flag: Flag, snapshot: Snapshot): Playbook => dismissing(p, [flag], snapshot);
+export const dismissFlag = (p: Playbook, flag: Flag): Playbook => settle(p, [flag]);
 
 /** Editing a board settles its Worth a look flags. */
 export const acknowledgeBoard = (p: Playbook, snapshot: Snapshot, previous: Snapshot | null, boardId: string): Playbook =>
-  dismissing(p, flags(p, snapshot, previous).filter((f) => f.target === boardId), snapshot);
+  settle(p, flags(p, snapshot, previous).filter((f) => f.target === boardId));
 
-/** Copies the name and icon of everything the playbook uses from `snapshot` into lastKnown,
- *  so it can still show greyed out once a later refresh drops it. Run on the old snapshot at accept. */
+/** Run on the old snapshot when a refresh is accepted. Records the review baseline for anything
+ *  that has none yet, so flags raised by this refresh survive the next ones, and copies the name,
+ *  icon and version of everything used into lastKnown so it can show greyed out once it leaves. */
 export function rememberUsed(p: Playbook, snapshot: Snapshot): Playbook {
   const lastKnown = { ...p.lastKnown };
   const note = (kind: RefKind, id: string) => {
     const row = table(kind, snapshot)[id] as { name: string; icon: string } | undefined;
-    if (row) lastKnown[id] = { name: row.name, icon: row.icon };
+    if (row) lastKnown[id] = { name: row.name, icon: row.icon, version: snapshot.ddragonVersion };
   };
   for (const b of p.boards) {
     b.units.forEach((u) => note("unit", u));
     itemsOf(b).forEach((i) => note("item", i));
   }
   for (const c of p.startingConditions) note(conditionKind(c), c.ref);
-  return { ...p, lastKnown };
+  // shortcut: baselines of removed boards are never pruned; harmless, revisit if files grow.
+  const reviewed = { ...p.reviewed };
+  for (const w of watched(p, snapshot)) reviewed[w.key] ??= w.fp;
+  return { ...p, lastKnown, reviewed };
 }

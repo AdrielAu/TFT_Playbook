@@ -69,7 +69,12 @@ export const PlaybookSchema = z
     links: z.array(LinkSchema),
     skippedSuggestions: z.array(z.object({ condition: id, board: id })),
     dismissedFlags: z.array(z.object({ flagKey: id, snapshotVersion: id })),
-    lastKnown: z.record(id, z.object({ name: z.string(), icon: z.string() })),
+    // `version` is the Data Dragon version the icon was last seen in; older files lack it.
+    lastKnown: z.record(id, z.object({ name: z.string(), icon: z.string(), version: z.string().optional() })),
+    // What the maintainer last reviewed, per Worth a look flag key (see flags.ts). A flag is raised
+    // while the current data differs from this, so it survives refreshes until handled.
+    // dismissedFlags above is no longer used; kept so existing files still parse.
+    reviewed: z.record(id, z.string()).default({}),
   })
   .superRefine((p, ctx) => {
     const seen = new Set<string>();

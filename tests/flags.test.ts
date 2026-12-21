@@ -46,7 +46,7 @@ describe("flags", () => {
     it("cannot be dismissed, and clears only when its cause is gone", () => {
       const now = snap((s) => delete s.units.DA_Sett19);
       const [f] = flags(pb(), now, snap());
-      const dismissed = dismissFlag(pb(), f!, now);
+      const dismissed = dismissFlag(pb(), f!);
       expect(flags(dismissed, now, snap())).toHaveLength(1);
       expect(flags(dismissed, snap(), snap())).toEqual([]);
     });
@@ -83,13 +83,31 @@ describe("flags", () => {
       });
       expect(flags(pb(), now, snap())).toEqual([]);
     });
-    it("a dismissal lasts until a later refresh raises it again", () => {
-      const now = snap((s) => (s.units.DA_Yone19.cost = 5), "16.25.1");
-      const [f] = flags(pb(), now, snap());
-      const dismissed = dismissFlag(pb(), f!, now);
-      expect(flags(dismissed, now, snap())).toEqual([]);
-      const later = snap((s) => (s.units.DA_Yone19.cost = 3), "16.26.1");
-      expect(levels(flags(dismissed, later, now))).toEqual(["look:comp-a"]);
+    it("a dismissal lasts until a later refresh changes that thing again, not just any refresh", () => {
+      const a = snap((s) => (s.units.DA_Yone19.cost = 5), "16.25.1");
+      const [f] = flags(pb(), a, snap());
+      const dismissed = dismissFlag(pb(), f!);
+      expect(flags(dismissed, a, snap())).toEqual([]);
+      const unrelated = snap((s) => ((s.units.DA_Yone19.cost = 5), (s.units.DA_Sett19.name = "Sett II")), "16.26.1");
+      expect(flags(dismissed, unrelated, a)).toEqual([]);
+      const again = snap((s) => (s.units.DA_Yone19.cost = 3), "16.26.1");
+      expect(levels(flags(dismissed, again, a))).toEqual(["look:comp-a"]);
+    });
+    it("an unhandled flag survives later refreshes that do not touch it", () => {
+      const a = snap((s) => (s.units.DA_Yone19.cost = 5), "16.25.1");
+      const kept = rememberUsed(pb(), snap()); // what accepting refresh A does to the playbook
+      expect(levels(flags(kept, a, snap()))).toEqual(["look:comp-a"]);
+      const b = snap((s) => ((s.units.DA_Yone19.cost = 5), (s.units.DA_Sett19.name = "Sett II")), "16.26.1");
+      const keptB = rememberUsed(kept, a); // accepting refresh B
+      expect(levels(flags(keptB, b, a))).toEqual(["look:comp-a"]);
+    });
+    it("a flag settled by a board edit comes back only if that thing changes again", () => {
+      const a = snap((s) => (s.units.DA_Yone19.cost = 5), "16.25.1");
+      const edited = acknowledgeBoard(rememberUsed(pb(), snap()), a, snap(), "comp-a");
+      const b = snap((s) => (s.units.DA_Yone19.cost = 5), "16.26.1");
+      expect(flags(rememberUsed(edited, a), b, a)).toEqual([]);
+      const c = snap((s) => (s.units.DA_Yone19.cost = 2), "16.27.1");
+      expect(levels(flags(rememberUsed(edited, b), c, b))).toEqual(["look:comp-a"]);
     });
     it("editing the board clears its Worth a look flags only", () => {
       const now = snap((s) => (s.units.DA_Yone19.cost = 5, s.items.DA_Component_BFSword.name = "x"));
@@ -103,9 +121,9 @@ describe("flags", () => {
 describe("rememberUsed", () => {
   it("keeps the old name and icon of what the playbook uses, so it can show greyed out", () => {
     const p = rememberUsed(pb((p) => p.startingConditions.push({ id: "sc-aug", kind: "augment", ref: "DA_19_AimHigh" })), snap());
-    expect(p.lastKnown.DA_Sett19).toEqual({ name: "Sett", icon: "DA_Sett19.png" });
-    expect(p.lastKnown.DA_InfinityEdge).toEqual({ name: "Infinity Edge", icon: "DA_InfinityEdge.png" });
-    expect(p.lastKnown.DA_19_AimHigh).toEqual({ name: "Aim High", icon: "DA_19_AimHigh.png" });
+    expect(p.lastKnown.DA_Sett19).toEqual({ name: "Sett", icon: "DA_Sett19.png", version: "16.24.1" });
+    expect(p.lastKnown.DA_InfinityEdge).toEqual({ name: "Infinity Edge", icon: "DA_InfinityEdge.png", version: "16.24.1" });
+    expect(p.lastKnown.DA_19_AimHigh).toEqual({ name: "Aim High", icon: "DA_19_AimHigh.png", version: "16.24.1" });
   });
   it("keeps what it knew about things already gone", () => {
     const p = rememberUsed(pb((p) => (p.lastKnown.DA_Gone = { name: "Gone", icon: "g.png" })), snap());
