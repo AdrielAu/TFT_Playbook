@@ -30,3 +30,10 @@ describe("board edits", () => {
     expect(openRow(b, 0)).toBe(0); // everything full: stay put
   });
 });
+
+describe("positioning and unit removal", () => {
+  it("removing a unit drops its hex", () => {
+    const b = { ...addUnit(addUnit(empty, "a"), "b"), positioning: [{ unit: "a", row: 0, col: 0 }, { unit: "b", row: 1, col: 1 }] };
+    expect(removeUnit(b, "a").positioning).toEqual([{ unit: "b", row: 1, col: 1 }]);
+  });
+});
