@@ -1,0 +1,92 @@
+import { describe, expect, it } from "vitest";
+import { parsePlaybook, parseSnapshot } from "../src/core/schema";
+import { pendingSuggestions, skipSuggestion, suggestLinks } from "../src/core/suggest";
+import { snapshotFixture } from "./fixtures";
+
+const snapshot = parseSnapshot({
+  ...snapshotFixture,
+  units: {
+    A: { name: "A", cost: 1, icon: "a", traits: ["DA_Rock19"] },
+    B: { name: "B", cost: 1, icon: "b", traits: ["DA_Rock19"] },
+    C: { name: "C", cost: 1, icon: "c", traits: ["DA_Rock19"] },
+    D: { name: "D", cost: 1, icon: "d", traits: ["DA_Other19"] },
+    DA_Olaf19: { name: "Olaf", cost: 1, icon: "o", traits: ["DA_Other19"] },
+  },
+  traits: {
+    DA_Rock19: { name: "Rock", icon: "r", kind: "origin" },
+    DA_Other19: { name: "Other", icon: "x", kind: "class" },
+  },
+  items: {
+    ...snapshotFixture.items,
+    DA_Rock19_Emblem: { name: "Rock Emblem", icon: "e", kind: "emblem" },
+    DA_Artifact_Fishbones: { name: "Fishbones", icon: "f", kind: "artifact" },
+  },
+  augments: {
+    DA_Rock_Crown: { name: "Rock Crown", icon: "c", description: "", kind: "augment" },
+    DA_Olaf19_HeroAugment: { name: "Axe", icon: "a", description: "", kind: "hero" },
+  },
+});
+
+const board = (id: string, units: string[], items: string[] = [], over: object = {}) => ({
+  id,
+  kind: "comp",
+  name: id,
+  tier: "A",
+  units,
+  carries: [{ unit: units[0]!, items }],
+  tanks: [],
+  ...over,
+});
+const make = (conditions: object[], extra: object = {}) =>
+  parsePlaybook({
+    set: 19,
+    boards: [
+      board("ie", ["D"], ["DA_InfinityEdge"]),
+      board("rock3", ["A", "B", "C"]),
+      board("rock2", ["A", "B", "D"]),
+      board("olaf", ["DA_Olaf19"]),
+    ],
+    startingConditions: conditions,
+    links: [],
+    skippedSuggestions: [],
+    dismissedFlags: [],
+    lastKnown: {},
+    ...extra,
+  });
+const sc = (id: string, kind: string, ref: string) => ({ id, kind, ref });
+
+describe("suggestLinks", () => {
+  it("an item suggests boards that list it on a carry or tank", () => {
+    const pb = make([sc("c", "item", "DA_InfinityEdge")]);
+    expect(suggestLinks(pb.startingConditions[0]!, pb, snapshot)).toEqual(["ie"]);
+    const tank = make([sc("c", "item", "DA_InfinityEdge")]);
+    tank.boards[3]!.tanks = [{ unit: "DA_Olaf19", items: ["DA_InfinityEdge"] }];
+    expect(suggestLinks(tank.startingConditions[0]!, tank, snapshot)).toEqual(["ie", "olaf"]);
+  });
+  it("an emblem or trait augment suggests boards with 3 or more units of the trait", () => {
+    const pb = make([sc("e", "emblem", "DA_Rock19_Emblem"), sc("a", "augment", "DA_Rock_Crown")]);
+    expect(suggestLinks(pb.startingConditions[0]!, pb, snapshot)).toEqual(["rock3"]);
+    expect(suggestLinks(pb.startingConditions[1]!, pb, snapshot)).toEqual(["rock3"]);
+  });
+  it("a hero augment suggests boards with its unit", () => {
+    const pb = make([sc("h", "heroAugment", "DA_Olaf19_HeroAugment")]);
+    expect(suggestLinks(pb.startingConditions[0]!, pb, snapshot)).toEqual(["olaf"]);
+  });
+  it("an artifact suggests nothing", () => {
+    const pb = make([sc("f", "artifact", "DA_Artifact_Fishbones")]);
+    expect(suggestLinks(pb.startingConditions[0]!, pb, snapshot)).toEqual([]);
+  });
+  it("leaves out existing links and skipped suggestions", () => {
+    const pb = make([sc("h", "heroAugment", "DA_Olaf19_HeroAugment"), sc("c", "item", "DA_InfinityEdge")], {
+      links: [{ from: "h", to: "olaf" }],
+      skippedSuggestions: [{ condition: "c", board: "ie" }],
+    });
+    expect(pendingSuggestions(pb, snapshot)).toEqual([]);
+  });
+  it("skipping saves the pair once", () => {
+    const pb = make([sc("c", "item", "DA_InfinityEdge")]);
+    expect(pendingSuggestions(pb, snapshot)).toEqual([{ condition: "c", board: "ie" }]);
+    const skipped = skipSuggestion(skipSuggestion(pb, "c", "ie"), "c", "ie");
+    expect(skipped.skippedSuggestions).toEqual([{ condition: "c", board: "ie" }]);
+  });
+});

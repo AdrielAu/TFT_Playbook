@@ -21,3 +21,10 @@ describe("shortcuts", () => {
     expect(commandFor("")).toBeUndefined();
   });
 });
+
+describe("starting condition shortcuts", () => {
+  it("S adds a condition and I opens the inbox", () => {
+    expect(shortcutFor(key("s"), false)?.command).toBe("starting");
+    expect(shortcutFor(key("i"), false)?.command).toBe("inbox");
+  });
+});
