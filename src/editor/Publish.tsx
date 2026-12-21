@@ -1,19 +1,22 @@
 import { useRef, useState } from "react";
 import type { PublishCheck } from "../core/publishCheck";
-import type { PublishResult } from "./publishApi";
+import type { PublishResult, previewPublish } from "./publishApi";
+
+type Preview = ReturnType<typeof previewPublish>;
 
 // Publish button and its dialog. The dialog shows what blocks a publish and any warnings; the
 // server runs the check again when the button is pressed, so this view is only for the maintainer.
 
-const call = async <T,>(path: string, method: "GET" | "POST"): Promise<T> => {
-  const res = await fetch(path, { method, headers: { "content-type": "application/json" }, body: method === "POST" ? "{}" : undefined });
+const call = async <T,>(path: string, method: "GET" | "POST", body: unknown = {}): Promise<T> => {
+  const res = await fetch(path, { method, headers: { "content-type": "application/json" }, body: method === "POST" ? JSON.stringify(body) : undefined });
   const json = (await res.json().catch(() => null)) as (T & { error?: string }) | null;
   if (!res.ok || !json) throw new Error(json?.error ?? `request failed (${res.status})`);
   return json;
 };
 
 export function Publish({ disabled, onJump, onBusy }: { disabled: boolean; onJump: (target: string) => void; onBusy: (busy: boolean) => void }) {
-  const [check, setCheck] = useState<PublishCheck | null>(null);
+  const [check, setCheck] = useState<Preview | null>(null);
+  const [switching, setSwitching] = useState(false); // the explicit yes to changing the published set
   const [working, setWorking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
@@ -25,13 +28,14 @@ export function Publish({ disabled, onJump, onBusy }: { disabled: boolean; onJum
     setCheck(null);
     setDone(null);
     setError(null);
+    setSwitching(false);
   };
   const begin = async () => {
     setError(null);
     setDone(null);
     setWorking(true);
     try {
-      setCheck(await call<PublishCheck>("/api/publish/check", "GET"));
+      setCheck(await call<Preview>("/api/publish/check", "GET"));
       dialog.current?.showModal();
       onBusy(true);
     } catch (e) {
@@ -40,14 +44,23 @@ export function Publish({ disabled, onJump, onBusy }: { disabled: boolean; onJum
       setWorking(false);
     }
   };
+  const toggleSwitch = async (on: boolean) => {
+    setError(null);
+    setSwitching(on);
+    try {
+      setCheck(await call<Preview>(`/api/publish/check${on ? "?switch=1" : ""}`, "GET"));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
+  };
   const confirm = async () => {
     setError(null);
     setWorking(true);
     try {
-      const r = await call<PublishResult>("/api/publish", "POST");
+      const r = await call<PublishResult>("/api/publish", "POST", switching ? { switchTo: check?.editedSet } : {});
       if (r.ok) setDone(`Published (${r.commit.slice(0, 7)}). The site updates when the deploy finishes.`);
       else {
-        if (r.blockers) setCheck({ blockers: r.blockers, warnings: check?.warnings ?? [] });
+        if (r.blockers && check) setCheck({ ...check, blockers: r.blockers });
         setError(r.message);
       }
     } catch (e) {
@@ -90,7 +103,19 @@ export function Publish({ disabled, onJump, onBusy }: { disabled: boolean; onJum
                 {rows("Blocking", "must", check.blockers)}
                 {rows("Worth a look (does not block)", "look", check.warnings)}
                 {!blocked && check.warnings.length === 0 && <p>Nothing blocks this and nothing needs a look.</p>}
-                {/* #25: ask here before this publish changes the published set. */}
+                {check.editedSet !== check.publishedSet && (
+                  <label className="ed-label">
+                    <span>
+                      <input type="checkbox" checked={switching} disabled={working} onChange={(e) => void toggleSwitch(e.target.checked)} />{" "}
+                      Also make set {check.editedSet} the published set
+                    </span>
+                    <span>
+                      {switching
+                        ? `The site will switch from set ${check.publishedSet} to set ${check.editedSet} for everyone.`
+                        : `Left unticked, set ${check.editedSet} is committed but not live; the site stays on set ${check.publishedSet}.`}
+                    </span>
+                  </label>
+                )}
                 {!blocked && <p>This commits the data files and pushes to main. Nothing else is touched.</p>}
               </>
             )}
@@ -99,7 +124,7 @@ export function Publish({ disabled, onJump, onBusy }: { disabled: boolean; onJum
               <button type="button" className="ed-btn" onClick={close}>{done ? "Close" : "Cancel"}</button>
               {!done && (
                 <button type="button" className="ed-btn ed-primary" disabled={blocked || working} onClick={() => void confirm()}>
-                  {working ? "Publishing…" : "Publish"}
+                  {working ? "Publishing…" : switching ? `Publish and switch to set ${check.editedSet}` : "Publish"}
                 </button>
               )}
             </div>

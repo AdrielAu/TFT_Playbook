@@ -1,4 +1,4 @@
-import { cpSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -117,5 +117,76 @@ describe("flags across refreshes", () => {
     expect((await refresh("16.25.1")).length).toBeGreaterThan(0);
     const afterB = await refresh("16.26.1"); // nothing about this unit changes in B
     expect(afterB.length).toBeGreaterThan(0);
+  });
+});
+
+describe("a new set", () => {
+  // Data Dragon where every unit id has moved from set 19 to set 20.
+  const set20 = async (url: string): Promise<unknown> => {
+    if (url.endsWith("versions.json")) return ["17.1.1", "16.24.1"];
+    const j = fixture(`16.24.1-tft-${/tft-(\w+)\.json$/.exec(url)![1]}`) as any;
+    j.version = "17.1.1";
+    if (j.data && "DA_Ashe19" in j.data) {
+      for (const [k, v] of Object.entries<any>(j.data)) {
+        delete j.data[k];
+        j.data[k.replace("19", "20")] = { ...v, id: k.replace("19", "20") };
+      }
+    }
+    return j;
+  };
+  // Every file under dir with its bytes, to prove the old set was not touched.
+  const tree = (dir: string, base = dir): Record<string, string> =>
+    Object.fromEntries(readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+      e.isDirectory() ? Object.entries(tree(join(dir, e.name), base)) : [[join(dir, e.name).slice(base.length).replaceAll("\\", "/"), readFileSync(join(dir, e.name), "utf8")]]));
+
+  it("refuses to accept it as an ordinary refresh", async () => {
+    const { dir } = setup();
+    const r = createRefresh(dir, set20, wikiFiles);
+    expect((await r.start()).newSet).toBe(true);
+    expect(() => r.accept("20.1")).toThrow(/new set/i);
+  });
+  it("starts a fresh playbook in its own folder and leaves set 19 byte for byte as it was", async () => {
+    const { dir } = setup();
+    const before = tree(dir);
+    const r = createRefresh(dir, set20, wikiFiles);
+    await r.start();
+    r.startNewSet("20.1");
+    const after = tree(dir);
+    for (const [path, text] of Object.entries(before)) expect(after[path]).toBe(text);
+    expect(Object.keys(after).filter((p) => p.includes("sets/20")).sort()).toEqual(["/sets/20/playbook.json", "/sets/20/snapshot.json"]);
+    expect(JSON.parse(after["/sets/20/snapshot.json"]!)).toMatchObject({ set: 20, patch: "20.1" });
+    expect(JSON.parse(after["/sets/20/playbook.json"]!)).toMatchObject({ set: 20, boards: [], links: [] });
+    expect(JSON.parse(after["/setting.json"]!)).toEqual({ publishedSet: 19 });
+  });
+  it("the editor then works on the new set while the old one stays published", async () => {
+    const { dir } = setup();
+    const r = createRefresh(dir, set20, wikiFiles);
+    await r.start();
+    r.startNewSet("20.1");
+    expect(loadData(dir).snapshot.set).toBe(20);
+    expect(loadData(dir, 19).snapshot.set).toBe(19);
+    expect(loadData(dir).setting.publishedSet).toBe(19);
+  });
+  it("never overwrites a folder that already exists for that set", async () => {
+    const { dir } = setup();
+    mkdirSync(join(dir, "sets/20"));
+    writeFileSync(join(dir, "sets/20/notes.txt"), "mine");
+    const before = tree(dir);
+    const r = createRefresh(dir, set20, wikiFiles);
+    await r.start();
+    expect(() => r.startNewSet("20.1")).toThrow(/already/i);
+    expect(tree(dir)).toEqual(before);
+  });
+  it("a bad label or a refresh that is not a new set writes nothing", async () => {
+    const { dir } = setup();
+    const before = tree(dir);
+    const r = createRefresh(dir, set20, wikiFiles);
+    await r.start();
+    expect(() => r.startNewSet("nope")).toThrow();
+    expect(existsSync(join(dir, "sets/20"))).toBe(false);
+    const same = createRefresh(dir, ahead, wikiFiles);
+    await same.start();
+    expect(() => same.startNewSet("19.3")).toThrow(/not a new set/i);
+    expect(tree(dir)).toEqual(before);
   });
 });

@@ -16,27 +16,30 @@ export type RawData = { setting: unknown; aliases: unknown; files: Record<string
 // so flags can be worked out from committed files alone. Null until a refresh has been accepted.
 export type Dataset = { setting: Setting; aliases: Aliases; playbook: Playbook; snapshot: Snapshot; previous: Snapshot | null };
 
-// Only the published set is loaded, so a broken draft of a new set cannot take the site down.
-export function loadPublished(raw: RawData): Dataset {
+// The site loads only the published set, so a broken draft of a new set cannot take it down.
+// The editor passes the set it is working on, which may be a newer, unpublished one.
+export function loadPublished(raw: RawData, set?: number): Dataset {
   const setting = parseSetting(raw.setting, "setting.json");
   const aliases = parseAliases(raw.aliases, "aliases.json");
-  const dir = `sets/${setting.publishedSet}`;
+  const set_ = set ?? setting.publishedSet;
+  const label = set_ === setting.publishedSet ? "published set" : "set";
+  const dir = `sets/${set_}`;
   const playbookPath = `${dir}/playbook.json`;
   const snapshotPath = `${dir}/snapshot.json`;
   const rawPlaybook = raw.files[playbookPath];
   const rawSnapshot = raw.files[snapshotPath];
-  if (rawPlaybook === undefined) throw new Error(`no playbook for published set ${setting.publishedSet} (${playbookPath})`);
-  if (rawSnapshot === undefined) throw new Error(`no snapshot for published set ${setting.publishedSet} (${snapshotPath})`);
+  if (rawPlaybook === undefined) throw new Error(`no playbook for ${label} ${set_} (${playbookPath})`);
+  if (rawSnapshot === undefined) throw new Error(`no snapshot for ${label} ${set_} (${snapshotPath})`);
 
   const playbook = parsePlaybook(rawPlaybook, playbookPath);
   const snapshot = parseSnapshot(rawSnapshot, snapshotPath);
   for (const [path, set] of [[playbookPath, playbook.set], [snapshotPath, snapshot.set]] as const) {
-    if (set !== setting.publishedSet) {
-      throw new Error(`${path} is for set ${set} but sits in the folder for set ${setting.publishedSet}`);
+    if (set !== set_) {
+      throw new Error(`${path} is for set ${set} but sits in the folder for set ${set_}`);
     }
   }
   const previousPath = `${dir}/previous.json`;
   const previous = raw.files[previousPath] === undefined ? null : parseSnapshot(raw.files[previousPath], previousPath);
-  if (previous && previous.set !== setting.publishedSet) throw new Error(`${previousPath} is for set ${previous.set}`);
+  if (previous && previous.set !== set_) throw new Error(`${previousPath} is for set ${previous.set}`);
   return { setting, aliases, playbook, snapshot, previous };
 }

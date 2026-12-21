@@ -202,7 +202,7 @@ function Editor({ initial }: { initial: Dataset }) {
           TFT <span>Playbook</span> editor
         </h1>
         <span className="patch">
-          Set {setting.publishedSet} · Patch {snapshot.patch}
+          Set {snapshot.set}{snapshot.set !== setting.publishedSet && ` (not live; site shows set ${setting.publishedSet})`} · Patch {snapshot.patch}
         </span>
         <div className="ed-bar">
           {actions.map((a) => (

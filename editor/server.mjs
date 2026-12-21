@@ -23,7 +23,7 @@ const refresh = (await vite.ssrLoadModule("/src/editor/refreshApi.ts")).createRe
 vite.middlewares.stack.unshift({
   route: "",
   handle: async (req, res, next) => {
-    const url = (req.url ?? "").split("?")[0];
+    const [url, query = ""] = (req.url ?? "").split("?");
     const send = (code, body) => {
       res.statusCode = code;
       res.setHeader("content-type", "application/json");
@@ -40,18 +40,20 @@ vite.middlewares.stack.unshift({
       if (url === "/api/refresh/status" && req.method === "GET") return send(200, await refresh.status());
       if (url === "/api/refresh/start" && req.method === "POST") return send(200, await refresh.start());
       if (url === "/api/refresh/cancel" && req.method === "POST") return (refresh.cancel(), send(200, { ok: true }));
-      if (url === "/api/refresh/accept" && req.method === "POST") {
+      if ((url === "/api/refresh/accept" || url === "/api/refresh/new-set" || url === "/api/publish") && req.method === "POST") {
         let body = "";
         for await (const chunk of req) {
           body += chunk;
           if (body.length > 1000) return send(413, { error: "body too large" });
         }
-        refresh.accept(String(JSON.parse(body).patch ?? ""));
+        const json = JSON.parse(body || "{}");
+        if (url === "/api/publish") return send(200, publishApi.publish(dataDir, "switchTo" in json ? { switchTo: json.switchTo } : {}));
+        if (url === "/api/refresh/new-set") return send(200, { ok: true, ...refresh.startNewSet(String(json.patch ?? "")) });
+        refresh.accept(String(json.patch ?? ""));
         return send(200, { ok: true });
       }
       // Publish: the check is re-run here from the files on disk; the browser's view is not trusted.
-      if (url === "/api/publish/check" && req.method === "GET") return send(200, publishApi.checkData(dataDir));
-      if (url === "/api/publish" && req.method === "POST") return send(200, publishApi.publish(dataDir));
+      if (url === "/api/publish/check" && req.method === "GET") return send(200, publishApi.previewPublish(dataDir, query === "switch=1"));
       if (url === "/api/data" && req.method === "GET") return send(200, api.loadData(dataDir));
       if (url === "/api/playbook" && req.method === "PUT") {
         let body = "";

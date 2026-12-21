@@ -1,13 +1,13 @@
-import { mkdirSync, renameSync, writeFileSync } from "node:fs";
+import { mkdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { accept, buildProposal, fetchDdragon, latestVersion, newerVersion, type FetchJson, type Proposal, type Summary } from "../core/refresh";
+import { accept, buildProposal, freshPlaybook, fetchDdragon, latestVersion, newerVersion, type FetchJson, type Proposal, type Summary } from "../core/refresh";
 import { rememberUsed } from "../core/flags";
 import { serializePlaybook, serializeSnapshot } from "../core/serialize";
 import { fetchWiki, type FetchText } from "../core/wiki";
 import { loadData } from "./api";
 
 // Server side of the refresh. The proposal lives in memory until the maintainer accepts or
-// cancels; only accept writes a file (the published set's snapshot).
+// cancels; only accept and startNewSet write files.
 
 export type RefreshStatus = { current: string; latest: string | null; newer: string | null; error?: string };
 export type RefreshSummary = { ddragonVersion: string; detectedSet: number | null; newSet: boolean; summary: Summary };
@@ -66,7 +66,7 @@ export function createRefresh(dataDir: string, fetcher: FetchJson = fetchJson, w
     },
     accept(patch: string): void {
       if (!proposal) throw new Error("no refresh is waiting");
-      if (proposal.newSet) throw new Error(`Data Dragon is on set ${proposal.detectedSet}; starting a new set is not built yet`);
+      if (proposal.newSet) throw new Error(`Data Dragon is on set ${proposal.detectedSet}, a new set: start a fresh playbook instead of accepting`);
       const { snapshot: old, playbook } = current();
       const snapshot = accept(proposal, patch);
       const dir = join(dataDir, "sets", String(snapshot.set));
@@ -78,6 +78,30 @@ export function createRefresh(dataDir: string, fetcher: FetchJson = fetchJson, w
       write(join(dir, "playbook.json"), serializePlaybook(rememberUsed(playbook, old)));
       write(join(dir, "snapshot.json"), serializeSnapshot(snapshot));
       proposal = null;
+    },
+    // A new set gets its own folder with a fresh playbook. Set files that already exist are never
+    // touched, and the published-set setting is not changed (Publish does that, when asked).
+    startNewSet(patch: string): { set: number; carried: number } {
+      if (!proposal?.newSet) throw new Error("the waiting refresh is not a new set");
+      const { playbook } = current();
+      const snapshot = accept(proposal, patch);
+      const fresh = freshPlaybook(playbook, snapshot);
+      const dir = join(dataDir, "sets", String(snapshot.set));
+      mkdirSync(join(dataDir, "sets"), { recursive: true });
+      try {
+        mkdirSync(dir); // fails if the folder is already there: an existing set is never overwritten
+      } catch {
+        throw new Error(`set ${snapshot.set} already has a folder; it was not touched`);
+      }
+      try {
+        write(join(dir, "playbook.json"), serializePlaybook(fresh));
+        write(join(dir, "snapshot.json"), serializeSnapshot(snapshot));
+      } catch (e) {
+        rmSync(dir, { recursive: true, force: true }); // the folder was created just above
+        throw e;
+      }
+      proposal = null;
+      return { set: snapshot.set, carried: fresh.startingConditions.length };
     },
   };
 }

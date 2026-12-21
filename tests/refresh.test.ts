@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { accept, buildProposal, fetchDdragon, latestVersion, newerVersion, type DdragonRaw } from "../src/core/refresh";
-import { parseAliases, parseSnapshot, type Snapshot } from "../src/core/schema";
+import { accept, buildProposal, freshPlaybook, fetchDdragon, latestVersion, newerVersion, type DdragonRaw } from "../src/core/refresh";
+import { parseAliases, parsePlaybook, parseSnapshot, type Snapshot } from "../src/core/schema";
 
 const fixture = (name: string): unknown => JSON.parse(readFileSync(`tests/fixtures/ddragon/${name}.json`, "utf8"));
 const raw = (v: string): DdragonRaw => ({
@@ -188,5 +188,37 @@ describe("fetching is passed in", () => {
   });
   it("rejects a malformed version list", async () => {
     await expect(latestVersion(async () => ({ oops: 1 }))).rejects.toThrow(/version list/);
+  });
+});
+
+describe("fresh playbook for a new set", () => {
+  const cond = (id: string, kind: string, ref: string) => ({ id, kind, ref });
+  const old = parsePlaybook({
+    set: 19,
+    boards: [{ id: "b1", kind: "opener", name: "B", tier: "S", units: ["DA_Ashe19"], carries: [], tanks: [] }],
+    startingConditions: [
+      cond("c-kept", "item", "DA_Item_Kept"),
+      cond("c-gone", "item", "DA_Item_Gone"),
+      cond("c-emblem", "emblem", "DA_Item_Kept"),
+      cond("c-aug", "augment", "DA_Aug"),
+    ],
+    links: [{ from: "c-kept", to: "b1" }],
+    skippedSuggestions: [{ condition: "c-kept", board: "b1" }],
+    dismissedFlags: [],
+    lastKnown: { DA_Ashe19: { name: "Ashe", icon: "a.png" } },
+    reviewed: { x: "y" },
+  });
+  const next = { ...seed(), set: 20, items: { DA_Item_Kept: { name: "K", icon: "k.png", kind: "completed" as const, recipe: undefined } } };
+
+  it("keeps only item starting conditions whose ids still exist, and nothing else", () => {
+    const fresh = freshPlaybook(old, next);
+    expect(fresh.set).toBe(20);
+    expect(fresh.startingConditions).toEqual([cond("c-kept", "item", "DA_Item_Kept")]);
+    expect(fresh).toMatchObject({ boards: [], links: [], skippedSuggestions: [], dismissedFlags: [], lastKnown: {}, reviewed: {} });
+  });
+  it("does not change the old playbook", () => {
+    const before = JSON.stringify(old);
+    freshPlaybook(old, next);
+    expect(JSON.stringify(old)).toBe(before);
   });
 });
