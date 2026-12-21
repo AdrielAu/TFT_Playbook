@@ -100,6 +100,8 @@ export function Chart({
   useEffect(() => {
     const ro = new ResizeObserver(measure);
     ro.observe(chart.current!);
+    // A card can change height (wrapping, a late image) without the chart's own box changing.
+    chart.current!.querySelectorAll("[data-card]").forEach((c) => ro.observe(c, { box: "border-box" }));
     document.fonts?.ready.then(measure);
     return () => ro.disconnect();
   }, [measure]);

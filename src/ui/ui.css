@@ -222,11 +222,12 @@ button.hex-edit:focus-visible .icon { opacity: 0.8; }
 
 /* Compact cards: one head row, one row of small unit icons (names on hover and focus), Carries first. */
 .card.compact { --pad-y: var(--space-2); --pad-x: var(--space-3); gap: var(--space-2); }
-.card.compact .card-head { flex-wrap: wrap; row-gap: var(--space-1); }
+.card.compact .card-head { flex-wrap: wrap; row-gap: var(--space-2); }
 .card.compact .card-title { flex: 1 1 5ch; min-width: 0; }
 .card.compact .ed-btn { padding-inline: var(--space-2); }
+.card.compact .gone-note { flex-basis: 100%; } /* "left the game" on its own line so a long name keeps its width */
 .card.compact .card-details { align-self: auto; min-height: 28px; padding: var(--space-1) var(--space-2); }
-.card.compact .card-units { gap: var(--space-1) var(--compact-gap); }
+.card.compact .card-units { gap: var(--space-2) var(--compact-gap); }
 .card.compact .unit { min-width: 0; gap: 2px; }
 .card.compact .unit .icon { width: var(--icon-unit-compact); height: var(--icon-unit-compact); }
 .card.compact .item .icon { width: var(--icon-item-compact); height: var(--icon-item-compact); }
@@ -234,7 +235,10 @@ button.hex-edit:focus-visible .icon { opacity: 0.8; }
 .card.compact .card-head > .tip-target .icon { width: var(--icon-condition-compact); height: var(--icon-condition-compact); }
 @media (pointer: coarse) {
   .card.compact .card-details { min-height: var(--icon-touch); }
-  .card.compact .unit .icon, .card.compact .item .icon { width: var(--icon-touch); height: var(--icon-touch); }
+  .card.compact .unit .icon { width: var(--icon-touch); height: var(--icon-touch); }
+  /* Items keep a 44px target but their art stays smaller than the unit's, so they don't read as more units. */
+  .card.compact .item .tip-target { display: grid; place-items: center; width: var(--icon-touch); height: var(--icon-touch); }
+  .card.compact .item .icon { width: var(--icon-item-touch); height: var(--icon-item-touch); }
   .card.compact .card-head > .tip-target .icon { width: var(--icon-touch); height: var(--icon-touch); }
   .card.compact .ed-btn { min-height: var(--icon-touch); min-width: var(--icon-touch); }
   .card.compact .card-trace { display: inline-flex; align-items: center; min-height: var(--icon-touch); min-width: var(--icon-touch); }

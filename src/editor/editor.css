@@ -26,7 +26,7 @@ kbd {
 .ed-danger { margin-left: auto; }
 .ed-add { margin-left: var(--space-2); min-height: 28px; vertical-align: middle; }
 .ed-edit { margin-left: auto; min-height: 28px; }
-@media (pointer: coarse) { .ed-add { min-height: var(--icon-touch); min-width: var(--icon-touch); } }
+@media (pointer: coarse) { .chart[data-view="compact"] .ed-add { min-height: var(--icon-touch); min-width: var(--icon-touch); } }
 .ed-card-actions { display: flex; flex: none; gap: var(--space-1); margin-left: auto; }
 .ed-card-actions .ed-btn { min-height: 28px; }
 
