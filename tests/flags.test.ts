@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { acknowledgeBoard, dismissFlag, flags, rememberUsed } from "../src/core/flags";
+import { publishCheck } from "../src/core/publishCheck";
 import { parsePlaybook, parseSnapshot, type Playbook, type Snapshot } from "../src/core/schema";
 import { playbookFixture, snapshotFixture } from "./fixtures";
 
@@ -20,6 +21,30 @@ const levels = (fl: ReturnType<typeof flags>) => fl.map((f) => `${f.level}:${f.t
 describe("flags", () => {
   it("raises nothing when nothing the playbook uses changed", () => {
     expect(flags(pb(), snap(), snap())).toEqual([]);
+  });
+
+  describe("units the wiki has not matched", () => {
+    const unmatched = snap((s) => (s.units.DA_Sett19.unmatched = true));
+    it("are named in a dismissible Worth a look on each board that uses them, not a blocker", () => {
+      const fl = flags(pb(), unmatched, null);
+      expect(fl).toHaveLength(1);
+      expect(fl[0]).toMatchObject({ level: "look", target: "opener-a" });
+      expect(fl[0]!.message).toContain("Sett");
+    });
+    it("stay quiet once dismissed, and come back on a later Data Dragon version", () => {
+      const p = pb();
+      const dismissed = dismissFlag(p, flags(p, unmatched, null)[0]!);
+      expect(flags(dismissed, unmatched, null)).toEqual([]);
+      const later = snap((s) => (s.units.DA_Sett19.unmatched = true), "16.25.1");
+      expect(flags(dismissed, later, null)).toHaveLength(1);
+    });
+    it("do not stop a publish", () => {
+      expect(publishCheck(pb(), unmatched, null).blockers).toEqual([]);
+      expect(publishCheck(pb(), unmatched, null).warnings.map((w) => w.message).join()).toContain("Sett");
+    });
+    it("are not raised for a unit no board uses", () => {
+      expect(flags(pb(), snap((s) => (s.units.Other = { name: "Other", cost: 1, icon: "o", traits: [], unmatched: true })), null)).toEqual([]);
+    });
   });
 
   describe("Must fix", () => {

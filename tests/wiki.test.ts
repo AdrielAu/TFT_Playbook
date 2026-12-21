@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { fetchWiki, parseWiki, runLua, stripMarkup, wikiItemsUrl, wikiUnitsUrl } from "../src/core/wiki";
+import { fetchWiki, LUA_LIMITS, parseWiki, runLua, stripMarkup, wikiItemsUrl, wikiUnitsUrl } from "../src/core/wiki";
 
 const lua = (n: string) => readFileSync(`tests/fixtures/wiki/${n}.lua`, "utf8");
 
@@ -18,6 +18,20 @@ describe("the Lua sandbox", () => {
     ["loading a file", 'return loadfile("x.lua")'],
   ])("rejects %s", async (_what, code) => {
     await expect(runLua(code)).rejects.toThrow(/nil value|attempt to/);
+  });
+});
+
+describe("the Lua limits", () => {
+  it("stops an endless loop quickly and says why", async () => {
+    const t0 = Date.now();
+    await expect(runLua("while true do end", { ms: 300, bytes: LUA_LIMITS.bytes })).rejects.toThrow(/longer than 0\.3s/);
+    expect(Date.now() - t0).toBeLessThan(3000);
+  });
+  it("stops a script that grows without end", async () => {
+    await expect(runLua("local s = 'x' local t = {} while true do s = s .. s t[#t + 1] = s end", { ms: 5000, bytes: 16 * 1024 * 1024 })).rejects.toThrow(/more than 16 MB/);
+  });
+  it("still reads the real modules inside the default limits", async () => {
+    await expect(runLua(lua("TFTItemData"))).resolves.toBeTypeOf("object");
   });
 });
 

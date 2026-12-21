@@ -1,17 +1,14 @@
 import { useEffect, useRef, useState } from "react";
+import { errorMessage, request } from "./http";
 import type { RefreshStatus, RefreshSummary } from "./refreshApi";
 
 // The patch refresh in the editor: a "newer data" notice, a Refresh button, and a summary
 // dialog with Accept (needs a typed patch label) and Cancel. Types only come from the server module.
 
-const post = async (path: string, body: unknown = {}) => {
-  const res = await fetch(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
-  const json = (await res.json().catch(() => null)) as { error?: string } | null;
-  if (!res.ok) throw new Error(json?.error ?? `request failed (${res.status})`);
-  return json;
-};
-
-export function Refresh({ disabled, onBusy }: { disabled: boolean; onBusy: (busy: boolean) => void }) {
+// `disabled` is true while any sheet is open (accepting reloads the page, which would lose unsaved work)
+// and while the page shows an older set (a refresh works on the newest one). `revision` is what the
+// page was built from; the server refuses an accept if the files have changed since.
+export function Refresh({ disabled, revision, onBusy }: { disabled: boolean; revision: string; onBusy: (busy: boolean) => void }) {
   const [status, setStatus] = useState<RefreshStatus | null>(null);
   const [summary, setSummary] = useState<RefreshSummary | null>(null);
   const [working, setWorking] = useState(false);
@@ -20,7 +17,7 @@ export function Refresh({ disabled, onBusy }: { disabled: boolean; onBusy: (busy
   const dialog = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
-    fetch("/api/refresh/status").then((r) => r.json()).then(setStatus, () => setStatus(null));
+    request<RefreshStatus>("/api/refresh/status").then(setStatus, () => setStatus(null));
   }, []);
   useEffect(() => {
     if (summary) dialog.current?.showModal();
@@ -31,16 +28,16 @@ export function Refresh({ disabled, onBusy }: { disabled: boolean; onBusy: (busy
     setWorking(true);
     onBusy(true);
     try {
-      setSummary((await post("/api/refresh/start")) as unknown as RefreshSummary);
+      setSummary(await request<RefreshSummary>("/api/refresh/start", "POST", {}));
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(errorMessage(e));
       onBusy(false);
     } finally {
       setWorking(false);
     }
   };
   const cancel = () => {
-    void post("/api/refresh/cancel").catch(() => undefined);
+    void request("/api/refresh/cancel", "POST", {}).catch(() => undefined);
     dialog.current?.close();
     setSummary(null);
     setPatch("");
@@ -49,20 +46,20 @@ export function Refresh({ disabled, onBusy }: { disabled: boolean; onBusy: (busy
   const startNewSet = async () => {
     setError(null);
     try {
-      await post("/api/refresh/new-set", { patch });
-      location.reload();
+      await request("/api/refresh/new-set", "POST", { patch, revision });
+      location.assign(location.pathname); // open on the new set
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(errorMessage(e));
     }
   };
   const accept = async () => {
     setError(null);
     try {
-      await post("/api/refresh/accept", { patch });
-      // shortcut: reload to pick up the new snapshot; revisit if the editor ever holds unsaved work here.
+      await request("/api/refresh/accept", "POST", { patch, revision });
+      // The button is off while a sheet is open, so there is no unsaved work for this reload to lose.
       location.reload();
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(errorMessage(e));
     }
   };
 
@@ -97,6 +94,7 @@ export function Refresh({ disabled, onBusy }: { disabled: boolean; onBusy: (busy
                 stays on the published set until you switch it in Publish.
               </p>
             )}
+            {summary.carryOver && <CarryOverNote c={summary.carryOver} newSet={summary.detectedSet} />}
             {s.added.length + s.removed.length + s.renamed.length + s.costChanges.length + s.traitChanges.length + s.recipeChanges.length === 0 && <p>Nothing changed.</p>}
             {list("Added", s.added.map((x) => `${x.category}: ${x.name} (${x.id})`))}
             {list("Removed", s.removed.map((x) => `${x.category}: ${x.name} (${x.id})`))}
@@ -120,5 +118,29 @@ export function Refresh({ disabled, onBusy }: { disabled: boolean; onBusy: (busy
         )}
       </dialog>
     </>
+  );
+}
+
+// Shown for a new set only, before it is started: whether the item ids survived and what would carry over.
+function CarryOverNote({ c, newSet }: { c: NonNullable<RefreshSummary["carryOver"]>; newSet: number | null }) {
+  const { kept, total } = c.completedItems;
+  return (
+    <section aria-label={`What carries over to set ${newSet}`}>
+      <h3>What carries over to set {newSet}</h3>
+      <p>
+        Item ids: {kept} of {total} completed items from the old set have the same id in the new one
+        {total > 0 && kept === 0 ? ", so no item conditions will carry over" : kept === total ? ", so every item id survived" : ""}.
+      </p>
+      <p>
+        Starting conditions kept: {c.kept.length === 0 ? "none" : c.kept.join(", ")}. Boards are not copied
+        ({c.boardsLeftBehind} stay in the old set, still on disk).
+      </p>
+      {c.dropped.length > 0 && (
+        <>
+          <p>Left behind ({c.dropped.length}):</p>
+          <ul>{c.dropped.map((d, i) => <li key={i}>{d.name}: {d.why}</li>)}</ul>
+        </>
+      )}
+    </section>
   );
 }

@@ -5,7 +5,7 @@ export type Entry = { id: string; name: string };
 
 // Names starting with the query come first, then names containing it, then
 // aliases (name -> id, from aliases.json). Empty query returns everything by name.
-export function search(query: string, entries: Entry[], aliases: Record<string, string> = {}): Entry[] {
+export function search<T extends Entry>(query: string, entries: T[], aliases: Record<string, string> = {}): T[] {
   const q = norm(query);
   const byName = [...entries].sort((a, b) => a.name.localeCompare(b.name));
   if (!q) return byName;

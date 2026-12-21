@@ -115,7 +115,7 @@
   background: var(--surface-raised);
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.5);
+  box-shadow: var(--shadow-pop);
   pointer-events: none;
   font-size: var(--text-sm);
   line-height: 1.4;

@@ -3,7 +3,9 @@ import { buildColumns } from "../core/columns";
 import type { Dataset } from "../core/dataset";
 import { acknowledgeBoard, dismissFlag, flags as flagsOf, type Flag } from "../core/flags";
 import { parsePlaybook, type Board, type Playbook } from "../core/schema";
+import { keepSkips } from "../core/suggest";
 import { Chart } from "../site/Chart";
+import { errorMessage, request } from "./http";
 import { actions, commandFor, shortcutFor } from "./actions";
 import { ConditionSheet } from "./ConditionSheet";
 import { Attention } from "./Attention";
@@ -17,31 +19,37 @@ import {
 } from "./session";
 import { boardSteps } from "./steps";
 
-async function save(playbook: Playbook): Promise<void> {
-  const res = await fetch("/api/playbook", {
-    method: "PUT",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(playbook),
-  });
-  if (!res.ok) throw new Error(((await res.json().catch(() => null)) as { error?: string } | null)?.error ?? `save failed (${res.status})`);
-}
+// The server sends the revision of the files the page was built from and the sets that exist;
+// the page sends the revision back with every write, so a stale page can't overwrite newer edits.
+type Loaded = Dataset & { revision: string; sets: number[] };
+
+// Which set the page edits is in the address (?set=19); without it, the newest.
+const wantedSet = () => new URLSearchParams(location.search).get("set");
 
 export function App() {
-  const [data, setData] = useState<Dataset | null>(null);
+  const [data, setData] = useState<Loaded | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   useEffect(() => {
-    fetch("/api/data")
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`load failed (${r.status})`))))
-      .then(setData, (e: Error) => setLoadError(e.message));
+    const set = wantedSet();
+    request<Loaded>(set ? `/api/data?set=${encodeURIComponent(set)}` : "/api/data").then(setData, (e) => setLoadError(errorMessage(e)));
   }, []);
   if (loadError) return <p className="ed-fatal" role="alert">Could not load the data: {loadError}</p>;
   if (!data) return <p className="ed-fatal">Loading…</p>;
   return <Editor initial={data} />;
 }
 
-function Editor({ initial }: { initial: Dataset }) {
-  const { snapshot, aliases, setting, previous } = initial;
+function Editor({ initial }: { initial: Loaded }) {
+  const { snapshot, aliases, setting, previous, sets } = initial;
   const [playbook, setPlaybook] = useState(initial.playbook);
+  const [revision, setRevision] = useState(initial.revision);
+  const [published, setPublished] = useState(setting.publishedSet); // changes when Publish switches the set
+  const skipSaveFailed = useRef(false);
+
+  // Writes the playbook if the files are still as this page loaded them, and keeps the new revision.
+  const save = async (pb: Playbook) => {
+    const res = await request<{ revision: string }>(`/api/playbook?set=${snapshot.set}`, "PUT", pb, { "if-match": revision });
+    setRevision(res.revision);
+  };
   const [session, setSession] = useState<Session | null>(null);
   const [linkSheet, setLinkSheet] = useState<{ pb: Playbook; card: string | null } | null>(null);
   const [condSheet, setCondSheet] = useState<{ inbox: boolean } | null>(null);
@@ -119,7 +127,25 @@ function Editor({ initial }: { initial: Dataset }) {
       setCondSheet(null);
       close();
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(errorMessage(e));
+    }
+  };
+
+  // Cancelling the inbox or the condition sheet drops its links and conditions but keeps its skips (story 75).
+  // If that save fails, the next Cancel just closes (so a stale page can still be left).
+  const cancelCondSheet = async (skips: Playbook["skippedSuggestions"]) => {
+    const kept = keepSkips(playbook, skips);
+    if (kept === playbook || skipSaveFailed.current) {
+      skipSaveFailed.current = false;
+      return setCondSheet(null);
+    }
+    try {
+      await save(kept);
+      setPlaybook(kept);
+      setCondSheet(null);
+    } catch (e) {
+      skipSaveFailed.current = true;
+      setError(`${errorMessage(e)} Your skips were not kept; Cancel again to close anyway.`);
     }
   };
 
@@ -135,7 +161,7 @@ function Editor({ initial }: { initial: Dataset }) {
       await save(next);
       setPlaybook(next);
     } catch (e) {
-      setStatus(e instanceof Error ? e.message : String(e));
+      setStatus(errorMessage(e));
     }
   };
   const jump = (target: string) => {
@@ -202,8 +228,25 @@ function Editor({ initial }: { initial: Dataset }) {
           TFT <span>Playbook</span> editor
         </h1>
         <span className="patch">
-          Set {snapshot.set}{snapshot.set !== setting.publishedSet && ` (not live; site shows set ${setting.publishedSet})`} · Patch {snapshot.patch}
+          Set {snapshot.set}{snapshot.set !== published && ` (not live; site shows set ${published})`} · Patch {snapshot.patch}
         </span>
+        {sets.length > 1 && (
+          <label className="ed-set">
+            Editing set{" "}
+            <select
+              className="ed-input"
+              value={snapshot.set}
+              disabled={busy || refreshing}
+              onChange={(e) => location.assign(`${location.pathname}?set=${e.target.value}`)}
+            >
+              {sets.map((n) => (
+                <option key={n} value={n}>
+                  {n}{n === published ? " (live)" : ""}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <div className="ed-bar">
           {actions.map((a) => (
             <button key={a.key} type="button" className="ed-btn" disabled={busy} onClick={() => a.run(api)}>
@@ -233,8 +276,12 @@ function Editor({ initial }: { initial: Dataset }) {
             </datalist>
           </form>
           <Attention flags={raised} onJump={jump} onDismiss={(f) => void dismiss(f)} />
-          <Refresh disabled={!!session} onBusy={setRefreshing} />
-          <Publish disabled={busy || refreshing} onJump={jump} onBusy={setRefreshing} />
+          <Refresh
+            disabled={busy || snapshot.set !== sets[sets.length - 1]}
+            revision={revision}
+            onBusy={setRefreshing}
+          />
+          <Publish disabled={busy || refreshing} set={snapshot.set} revision={revision} onJump={jump} onBusy={setRefreshing} onPublished={setPublished} />
           <span className="ed-status" role="status">
             {status}
           </span>
@@ -290,7 +337,7 @@ function Editor({ initial }: { initial: Dataset }) {
             inbox={condSheet.inbox}
             error={error}
             onSave={(pb) => void finish(pb)}
-            onCancel={() => setCondSheet(null)}
+            onCancel={(skips) => void cancelCondSheet(skips)}
           />
         )}
         {linkSheet && (

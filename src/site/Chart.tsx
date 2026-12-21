@@ -25,6 +25,9 @@ export type ChartExtras = {
   linking?: { faded: Set<string>; onPick: (cardId: string) => void };
 };
 
+// Things on a card that handle their own click or Enter: its buttons (but not the title that traces) and tooltip targets.
+const OWN_CLICK = "button:not(.card-trace), .tip-target";
+
 export function Chart({
   columns,
   playbook,
@@ -56,7 +59,8 @@ export function Chart({
   const shownKey = [...visible].join("|");
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setFocus(null);
+    // A sheet or tooltip that used Esc has already marked it handled: it closes, the trace stays.
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && !e.defaultPrevented && setFocus(null);
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
@@ -150,14 +154,15 @@ export function Chart({
                   onKeyDown={
                     onOpen &&
                     ((e) => {
-                      if (e.key !== "Enter" || (e.target as Element).closest("button:not(.card-trace)")) return;
+                      if (e.key !== "Enter" || (e.target as Element).closest(OWN_CLICK)) return;
                       e.preventDefault();
                       onOpen(card.id);
                     })
                   }
                   onClick={(e) => {
-                    // Other buttons on the card (Details) do their own thing and leave the trace alone.
-                    if ((e.target as Element).closest("button:not(.card-trace)")) return;
+                    // Other buttons on the card (Details) and item tooltips do their own thing and leave the trace alone.
+                    // A click inside a tooltip bubbles here through React's tree but sits outside the card in the page.
+                    if (!e.currentTarget.contains(e.target as Node) || (e.target as Element).closest(OWN_CLICK)) return;
                     if (linking) return linking.faded.has(card.id) || linking.onPick(card.id);
                     toggle(card.id);
                   }}
@@ -176,7 +181,7 @@ export function Chart({
                       {badges.get(card.id) === "must" ? "Must fix" : "Worth a look"}
                     </span>
                   )}
-                  {hl.n > 1 && k > 0 && <span className="k-of-n">{k} of {hl.n}</span>}
+                  {hl.n > 1 && k > 0 && col === columns.comps && <span className="k-of-n">{k} of {hl.n}</span>}
                 </li>
                 );
               })}

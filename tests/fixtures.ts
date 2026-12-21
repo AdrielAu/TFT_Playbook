@@ -24,7 +24,6 @@ export const playbookFixture = {
   startingConditions: [{ id: "sc-ie", kind: "item", ref: "DA_InfinityEdge" }],
   links: [{ from: "opener-a", to: "comp-a", note: "scale up" }],
   skippedSuggestions: [],
-  dismissedFlags: [],
   lastKnown: { DA_Sett19: { name: "Sett", icon: "DA_Sett19.png" } },
 };
 

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { accept, buildProposal, freshPlaybook, fetchDdragon, latestVersion, newerVersion, type DdragonRaw } from "../src/core/refresh";
+import { accept, buildProposal, carryOver, freshPlaybook, fetchDdragon, latestVersion, newerVersion, type DdragonRaw } from "../src/core/refresh";
 import { parseAliases, parsePlaybook, parseSnapshot, type Snapshot } from "../src/core/schema";
 
 const fixture = (name: string): unknown => JSON.parse(readFileSync(`tests/fixtures/ddragon/${name}.json`, "utf8"));
@@ -204,7 +204,6 @@ describe("fresh playbook for a new set", () => {
     ],
     links: [{ from: "c-kept", to: "b1" }],
     skippedSuggestions: [{ condition: "c-kept", board: "b1" }],
-    dismissedFlags: [],
     lastKnown: { DA_Ashe19: { name: "Ashe", icon: "a.png" } },
     reviewed: { x: "y" },
   });
@@ -214,7 +213,21 @@ describe("fresh playbook for a new set", () => {
     const fresh = freshPlaybook(old, next);
     expect(fresh.set).toBe(20);
     expect(fresh.startingConditions).toEqual([cond("c-kept", "item", "DA_Item_Kept")]);
-    expect(fresh).toMatchObject({ boards: [], links: [], skippedSuggestions: [], dismissedFlags: [], lastKnown: {}, reviewed: {} });
+    expect(fresh).toMatchObject({ boards: [], links: [], skippedSuggestions: [], lastKnown: {}, reviewed: {} });
+  });
+  it("reports before the start what carries over, what does not and why, and whether item ids survived", () => {
+    const oldSnap = { ...seed(), items: {
+      DA_Item_Kept: { name: "Kept Blade", icon: "k.png", kind: "completed" as const },
+      DA_Item_Gone: { name: "Gone Blade", icon: "g.png", kind: "completed" as const },
+      DA_Comp: { name: "Comp", icon: "c.png", kind: "component" as const },
+    }, augments: { DA_Aug: { name: "Big Aug", icon: "a.png", description: "", kind: "augment" as const } } };
+    const r = carryOver(old, oldSnap, next);
+    expect(r.completedItems).toEqual({ kept: 1, total: 2 });
+    expect(r.kept).toEqual(["Kept Blade"]);
+    expect(r.dropped.map((d) => d.name)).toEqual(["Gone Blade", "Kept Blade", "Big Aug"]);
+    expect(r.dropped[0]!.why).toMatch(/id is not in the new set/);
+    expect(r.dropped[1]!.why).toMatch(/only plain items/);
+    expect(r.boardsLeftBehind).toBe(1);
   });
   it("does not change the old playbook", () => {
     const before = JSON.stringify(old);

@@ -1,5 +1,6 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { PublishCheck } from "../core/publishCheck";
+import { errorMessage, request } from "./http";
 import type { PublishResult, previewPublish } from "./publishApi";
 
 type Preview = ReturnType<typeof previewPublish>;
@@ -7,23 +8,36 @@ type Preview = ReturnType<typeof previewPublish>;
 // Publish button and its dialog. The dialog shows what blocks a publish and any warnings; the
 // server runs the check again when the button is pressed, so this view is only for the maintainer.
 
-const call = async <T,>(path: string, method: "GET" | "POST", body: unknown = {}): Promise<T> => {
-  const res = await fetch(path, { method, headers: { "content-type": "application/json" }, body: method === "POST" ? JSON.stringify(body) : undefined });
-  const json = (await res.json().catch(() => null)) as (T & { error?: string }) | null;
-  if (!res.ok || !json) throw new Error(json?.error ?? `request failed (${res.status})`);
-  return json;
-};
-
-export function Publish({ disabled, onJump, onBusy }: { disabled: boolean; onJump: (target: string) => void; onBusy: (busy: boolean) => void }) {
+export function Publish({ disabled, set, revision, onJump, onBusy, onPublished }: {
+  disabled: boolean;
+  /** The set the page is editing, and the revision of its files that the page loaded. */
+  set: number;
+  revision: string;
+  onJump: (target: string) => void;
+  onBusy: (busy: boolean) => void;
+  /** The set that is live after a publish, so the header stops saying "not live" without a reload. */
+  onPublished: (publishedSet: number) => void;
+}) {
   const [check, setCheck] = useState<Preview | null>(null);
   const [switching, setSwitching] = useState(false); // the explicit yes to changing the published set
   const [working, setWorking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const restoreFocus = useRef(false);
+
+  // The button is disabled while the dialog is open, so focus can only go back once it is enabled again.
+  useEffect(() => {
+    if (restoreFocus.current && !disabled && !working) {
+      restoreFocus.current = false;
+      button.current?.focus();
+    }
+  });
 
   const close = () => {
     dialog.current?.close();
+    restoreFocus.current = true;
     onBusy(false);
     setCheck(null);
     setDone(null);
@@ -35,11 +49,11 @@ export function Publish({ disabled, onJump, onBusy }: { disabled: boolean; onJum
     setDone(null);
     setWorking(true);
     try {
-      setCheck(await call<Preview>("/api/publish/check", "GET"));
+      setCheck(await request<Preview>(`/api/publish/check?set=${set}`));
       dialog.current?.showModal();
       onBusy(true);
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(errorMessage(e));
     } finally {
       setWorking(false);
     }
@@ -48,23 +62,25 @@ export function Publish({ disabled, onJump, onBusy }: { disabled: boolean; onJum
     setError(null);
     setSwitching(on);
     try {
-      setCheck(await call<Preview>(`/api/publish/check${on ? "?switch=1" : ""}`, "GET"));
+      setCheck(await request<Preview>(`/api/publish/check?set=${set}${on ? "&switch=1" : ""}`));
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(errorMessage(e));
     }
   };
   const confirm = async () => {
     setError(null);
     setWorking(true);
     try {
-      const r = await call<PublishResult>("/api/publish", "POST", switching ? { switchTo: check?.editedSet } : {});
-      if (r.ok) setDone(`Published (${r.commit.slice(0, 7)}). The site updates when the deploy finishes.`);
-      else {
+      const r = await request<PublishResult>("/api/publish", "POST", { set, revision, ...(switching ? { switchTo: check?.editedSet } : {}) });
+      if (r.ok) {
+        onPublished(r.publishedSet);
+        setDone(`Published (${r.commit.slice(0, 7)}). The site updates when the deploy finishes.`);
+      } else {
         if (r.blockers && check) setCheck({ ...check, blockers: r.blockers });
         setError(r.message);
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(errorMessage(e));
     } finally {
       setWorking(false);
     }
@@ -77,6 +93,7 @@ export function Publish({ disabled, onJump, onBusy }: { disabled: boolean; onJum
         <ul>
           {list.map((f, i) => (
             <li key={i} data-level={level}>
+              <strong className="ed-row-tag">{level === "must" ? "Blocks publish" : "Warning"}</strong>
               <button type="button" className="ed-attn-jump" onClick={() => (close(), onJump(f.target))}>{f.message}</button>
             </li>
           ))}
@@ -87,7 +104,7 @@ export function Publish({ disabled, onJump, onBusy }: { disabled: boolean; onJum
   const blocked = (check?.blockers.length ?? 0) > 0;
   return (
     <>
-      <button type="button" className="ed-btn" disabled={disabled || working} onClick={() => void begin()}>
+      <button ref={button} type="button" className="ed-btn" disabled={disabled || working} onClick={() => void begin()}>
         {working && !check ? "Checking…" : "Publish"}
       </button>
       {error && !check && <span className="ed-error" role="alert">{error}</span>}

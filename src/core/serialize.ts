@@ -28,7 +28,6 @@ export function serializePlaybook(p: Playbook): string {
     startingConditions: [...p.startingConditions].sort(by((c) => c.id)),
     links: [...p.links].sort(by((l) => `${l.from}>${l.to}`)),
     skippedSuggestions: [...p.skippedSuggestions].sort(by((s) => `${s.condition}>${s.board}`)),
-    dismissedFlags: [...p.dismissedFlags].sort(by((d) => d.flagKey)),
   });
 }
 

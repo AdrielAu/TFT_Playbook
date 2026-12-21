@@ -73,7 +73,7 @@ a { color: var(--accent); text-underline-offset: 3px; }
   overscroll-behavior: contain;
   background: var(--surface);
   border-left: 1px solid var(--line);
-  box-shadow: -8px 0 30px rgb(0 0 0 / 0.4);
+  box-shadow: var(--shadow-sheet);
   animation: sheet-in var(--dur-sheet) var(--ease-out);
 }
 .sheet-close { position: absolute; top: var(--space-3); right: var(--space-3); width: 44px; height: 44px; font-size: 24px; line-height: 1; padding: 0; }
@@ -88,7 +88,7 @@ a { color: var(--accent); text-underline-offset: 3px; }
     border-left: 0;
     border-top: 1px solid var(--line);
     border-radius: 14px 14px 0 0;
-    box-shadow: 0 -8px 30px rgb(0 0 0 / 0.4);
+    box-shadow: var(--shadow-sheet-bottom);
     animation-name: sheet-up;
   }
 }

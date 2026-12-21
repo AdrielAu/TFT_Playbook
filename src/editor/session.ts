@@ -29,7 +29,7 @@ export function startNew(playbook: Playbook, kind: Board["kind"], id: string): S
     id,
     kind,
     name: placeholderName(kind),
-    ...(kind === "transition" ? {} : { tier: "B" as const }),
+    // A tier is chosen by the maintainer on the Name step (it blocks Next until then).
     units: [],
     carries: [],
     tanks: [],

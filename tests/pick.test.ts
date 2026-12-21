@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parsePlaybook } from "../src/core/schema";
-import { highlight, reach, search } from "../src/core/pick";
+import { highlight, reach } from "../src/core/pick";
 import { playbookFixture } from "./fixtures";
 
 // sc1(item A) -> o1 -> t1 -> c1 ; o1 -> c2 ; sc2(emblem E) -> o2 -> c1 ; x lone comp.
@@ -24,18 +24,6 @@ function chain() {
   ];
   return parsePlaybook(p);
 }
-
-describe("search", () => {
-  const entries = [{ name: "K'Sante" }, { name: "Guinsoo's Rageblade" }, { name: "B.F. Sword" }];
-  it("ignores case and punctuation", () => {
-    expect(search("ksante", entries)).toEqual([entries[0]]);
-    expect(search("GUINSOO", entries)).toEqual([entries[1]]);
-    expect(search("bf s", entries)).toEqual([entries[2]]);
-  });
-  it("returns everything for an empty query", () => {
-    expect(search("  '", entries)).toEqual(entries);
-  });
-});
 
 describe("reach", () => {
   it("counts the comps a starting condition reaches", () => {

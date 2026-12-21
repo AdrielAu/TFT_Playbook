@@ -7,7 +7,8 @@ import { Picker } from "../ui/Picker";
 import { addCondition, addLink, cardsOf } from "./linkEdit";
 
 // The S key (pick a starting condition, then answer its suggestions) and the I key (the inbox of
-// every pending suggestion). Works on a copy of the playbook; Done saves it, Cancel or Esc drops it.
+// every pending suggestion). Works on a copy of the playbook; Done saves it, Cancel or Esc drops it
+// except for the suggestions skipped, which stay skipped.
 // `scope`: null = still picking, a condition id = that condition's suggestions, "inbox" = all of them.
 export function ConditionSheet({ initial, snapshot, inbox, error, onSave, onCancel }: {
   initial: Playbook;
@@ -15,7 +16,8 @@ export function ConditionSheet({ initial, snapshot, inbox, error, onSave, onCanc
   inbox: boolean;
   error: string | null;
   onSave: (pb: Playbook) => void;
-  onCancel: () => void;
+  /** The skips made in this sheet, which are kept even though everything else is dropped. */
+  onCancel: (skips: Playbook["skippedSuggestions"]) => void;
 }) {
   const [pb, setPb] = useState(initial);
   const [scope, setScope] = useState<string | null>(inbox ? "inbox" : null);
@@ -40,7 +42,7 @@ export function ConditionSheet({ initial, snapshot, inbox, error, onSave, onCanc
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") return onCancel();
+      if (e.key === "Escape") return onCancel(pb.skippedSuggestions);
       if (e.ctrlKey || e.metaKey || e.altKey || (e.target as Element | null)?.closest("input, textarea, select")) return;
       if (e.key.toLowerCase() === "y") yes();
       if (e.key.toLowerCase() === "n") no();
@@ -57,7 +59,7 @@ export function ConditionSheet({ initial, snapshot, inbox, error, onSave, onCanc
     <aside className="ed-sheet" aria-label={inbox ? "Suggestion inbox" : "Add starting condition"}>
       <header className="ed-sheet-head">
         <h2>{inbox ? "Inbox" : "Starting condition"}</h2>
-        <button type="button" className="ed-btn" onClick={onCancel}>
+        <button type="button" className="ed-btn" onClick={() => onCancel(pb.skippedSuggestions)}>
           Cancel <kbd>Esc</kbd>
         </button>
       </header>

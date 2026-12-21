@@ -16,9 +16,9 @@ export type RawData = { setting: unknown; aliases: unknown; files: Record<string
 // so flags can be worked out from committed files alone. Null until a refresh has been accepted.
 export type Dataset = { setting: Setting; aliases: Aliases; playbook: Playbook; snapshot: Snapshot; previous: Snapshot | null };
 
-// The site loads only the published set, so a broken draft of a new set cannot take it down.
-// The editor passes the set it is working on, which may be a newer, unpublished one.
-export function loadPublished(raw: RawData, set?: number): Dataset {
+// Loads one set. The site passes none (the published set only, so a broken draft of a new set cannot
+// take it down); the editor passes the set it is working on, which may be an unpublished one.
+export function loadSet(raw: RawData, set?: number): Dataset {
   const setting = parseSetting(raw.setting, "setting.json");
   const aliases = parseAliases(raw.aliases, "aliases.json");
   const set_ = set ?? setting.publishedSet;

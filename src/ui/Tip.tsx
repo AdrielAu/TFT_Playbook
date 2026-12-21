@@ -16,7 +16,11 @@ export function Tip({ tip, children }: { tip: Resolved; children: ReactNode }) {
   useEffect(() => {
     if (!at) return;
     const away = (e: PointerEvent) => !el.current?.contains(e.target as Node) && close();
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && close();
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault(); // used up: closes the tip only, not the chart's trace
+      close();
+    };
     document.addEventListener("pointerdown", away);
     document.addEventListener("keydown", esc);
     window.addEventListener("scroll", close, true);

@@ -49,6 +49,30 @@ describe("parsePlaybook", () => {
     expect(() => parsePlaybook(bad)).toThrow(/links\.0\.to.*"ghost"/);
   });
 
+  it("refuses a link that does not run rightwards", () => {
+    const back = clone(playbookFixture) as any;
+    back.links = [{ from: "comp-a", to: "opener-a" }];
+    expect(() => parsePlaybook(back)).toThrow(/links\.0.*rightwards/);
+    const same = clone(playbookFixture) as any;
+    same.boards.push({ ...same.boards[0], id: "opener-b" });
+    same.links = [{ from: "opener-a", to: "opener-b" }];
+    expect(() => parsePlaybook(same)).toThrow(/links\.0.*rightwards/);
+    const toCondition = clone(playbookFixture) as any;
+    toCondition.links = [{ from: "comp-a", to: "sc-ie" }];
+    expect(() => parsePlaybook(toCondition)).toThrow(/rightwards/);
+  });
+
+  it("accepts rightward links that skip columns, and an opener of any cost", () => {
+    const ok = clone(playbookFixture) as any;
+    ok.links = [{ from: "sc-ie", to: "comp-a" }, { from: "sc-ie", to: "opener-a" }];
+    expect(parsePlaybook(ok).links).toHaveLength(2);
+  });
+
+  it("still reads an old file that carries the removed dismissedFlags list", () => {
+    const old = { ...clone(playbookFixture), dismissedFlags: [{ flagKey: "x", snapshotVersion: "1" }] };
+    expect(parsePlaybook(old)).not.toHaveProperty("dismissedFlags");
+  });
+
   it("refuses positioning outside the 4 by 7 board", () => {
     const bad = clone(playbookFixture) as any;
     bad.boards[1].positioning = [{ unit: "DA_Yone19", row: 4, col: 0 }];
