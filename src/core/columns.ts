@@ -2,7 +2,7 @@ import { conditionKind, resolve, type Resolved } from "./resolve";
 import { tiers, type Playbook, type Snapshot, type Tier } from "./schema";
 
 // A unit on a card; `items` are its Carry items (empty for units that are not a carry).
-export type CardUnit = { unit: Resolved; items: Resolved[] };
+export type CardUnit = { unit: Resolved; carry: boolean; items: Resolved[] };
 export type Card = { id: string; name: string; tier?: Tier; units: CardUnit[]; condition?: Resolved };
 export type Column = { title: string; cards: Card[] };
 export type Columns = {
@@ -25,10 +25,16 @@ function boardCards(playbook: Playbook, snapshot: Snapshot, kind: "opener" | "tr
       ...(b.tier ? { tier: b.tier } : {}),
       units: b.units.map((u) => ({
         unit: resolve("unit", u, playbook, snapshot),
+        carry: b.carries.some((c) => c.unit === u),
         items: (b.carries.find((c) => c.unit === u)?.items ?? []).map((i) => resolve("item", i, playbook, snapshot)),
       })),
     }))
     .sort((a, b) => rank(a.tier) - rank(b.tier));
+}
+
+// The Compact card's order: Carries first, each group in file order. Returns a new array; the card keeps file order.
+export function compactUnits(units: CardUnit[]): CardUnit[] {
+  return [...units.filter((u) => u.carry), ...units.filter((u) => !u.carry)];
 }
 
 export function buildColumns(playbook: Playbook, snapshot: Snapshot): Columns {

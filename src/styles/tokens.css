@@ -52,6 +52,12 @@
   --icon-item: 40px;
   --icon-detail-unit: 48px;
   --icon-trait: 30px;
+  /* Compact cards: 9 units with a Carry's items must fit one row at 1920px; 44px targets on touch */
+  --icon-unit-compact: 34px;
+  --icon-item-compact: 18px;
+  --icon-condition-compact: 28px;
+  --icon-touch: 44px;
+  --compact-gap: 2px;
   --hex-w: 64px;
   --hex-h: 74px;
   --sheet-w: min(560px, 100%);
@@ -72,6 +78,7 @@
   /* chart */
   --col-gap: 128px; /* wide enough to hold a link note between two columns */
   --chart-min: 1800px;
+  --col-cond-compact: 270px;
   --link: #8a90a2;
   --link-w: 2px;
   --fade: 0.2;

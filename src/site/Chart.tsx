@@ -4,6 +4,7 @@ import type { Columns } from "../core/columns";
 import type { Playbook } from "../core/schema";
 import { highlight } from "../core/pick";
 import { neighbours, trace } from "../core/trace";
+import type { CardView } from "../ui/cardView";
 import { PlaybookCard } from "../ui/Parts";
 import { curve, type Curve } from "./links";
 
@@ -30,6 +31,8 @@ export type ChartExtras = {
   };
   /** A click on a visible line; gets the link's index in playbook.links. */
   onRemoveLink?: (index: number) => void;
+  /** Compact (default) or Full cards. */
+  view?: CardView;
 };
 
 // Things on a card that handle their own click or Enter: its buttons (but not the title that traces) and tooltip targets.
@@ -49,6 +52,7 @@ export function Chart({
   badges,
   linking,
   onRemoveLink,
+  view = "compact",
 }: {
   columns: Columns;
   playbook: Playbook;
@@ -90,7 +94,7 @@ export function Chart({
         return a && b ? curve(a, b, gap) : null;
       }),
     );
-  }, [playbook, shownKey]);
+  }, [playbook, shownKey, view]);
 
   useLayoutEffect(measure, [measure]);
   useEffect(() => {
@@ -105,6 +109,7 @@ export function Chart({
   return (
     <div
       className="chart"
+      data-view={view}
       ref={chart}
       onClick={(e) => e.target === e.currentTarget && setFocus(null)}
     >
@@ -181,7 +186,7 @@ export function Chart({
                     toggle(card.id);
                   }}
                 >
-                  <PlaybookCard card={card} traced={focus === card.id} action={cardAction?.(card.id)} {...(card.condition || !onDetails ? {} : { onDetails })} />
+                  <PlaybookCard view={view} card={card} traced={focus === card.id} action={cardAction?.(card.id)} {...(card.condition || !onDetails ? {} : { onDetails })} />
                   {ghost && (
                     <div className="ghost-bar">
                       <span>(not picked)</span>

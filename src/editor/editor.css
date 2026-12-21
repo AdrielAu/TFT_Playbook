@@ -26,6 +26,7 @@ kbd {
 .ed-danger { margin-left: auto; }
 .ed-add { margin-left: var(--space-2); min-height: 28px; vertical-align: middle; }
 .ed-edit { margin-left: auto; min-height: 28px; }
+@media (pointer: coarse) { .ed-add { min-height: var(--icon-touch); min-width: var(--icon-touch); } }
 .ed-card-actions { display: flex; flex: none; gap: var(--space-1); margin-left: auto; }
 .ed-card-actions .ed-btn { min-height: 28px; }
 
@@ -106,7 +107,7 @@ kbd {
 .ed-tier:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 
 @media (max-width: 900px) {
-  .ed-body { flex-direction: column; }
+  .ed-body { flex-direction: column; align-items: stretch; } /* else the chart sizes to its content and the page scrolls sideways */
   .ed-sheet { width: 100%; position: static; max-height: none; border-left: 0; border-top: 2px solid var(--accent); }
 }
 
