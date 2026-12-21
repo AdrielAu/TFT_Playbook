@@ -1,30 +1,16 @@
 import { useState } from "react";
 import "./ui.css";
+import { readCardView, saveCardView } from "./viewStore";
 
 export type CardView = "compact" | "full";
 
-const KEY = "tft-playbook-card-view";
-
-// Storage can be blocked (private mode, policy): reading or writing then throws, and the page stays on Compact.
-function read(): CardView {
-  try {
-    return localStorage.getItem(KEY) === "full" ? "full" : "compact";
-  } catch {
-    return "compact";
-  }
-}
-
 export function useCardView(): [CardView, (v: CardView) => void] {
-  const [view, setView] = useState<CardView>(read);
+  const [view, setView] = useState<CardView>(readCardView);
   return [
     view,
     (v) => {
       setView(v);
-      try {
-        localStorage.setItem(KEY, v);
-      } catch {
-        // Not remembered; the switch still works for this visit.
-      }
+      saveCardView(v);
     },
   ];
 }

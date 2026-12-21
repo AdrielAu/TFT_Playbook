@@ -1,5 +1,6 @@
 // DOM side of "bring a route together": where cards rest, the slide to a new order, and the scroll.
-// The order itself is a pure function in src/core/route.ts.
+// The order itself is a pure function in src/core/route.ts, the scroll maths in scrollPlan.ts.
+import { frameScroll } from "./scrollPlan";
 
 export type Spot = { x: number; y: number; w: number; h: number };
 
@@ -7,8 +8,9 @@ const SLIDE = "slide";
 
 // Where a card sits in the chart once any slide has finished. A slide is a transform, and
 // getBoundingClientRect includes transforms, so the slide's own offset is taken back out.
+// The box is the card itself, not its list item: a dashed card has a Pick row under it, and links meet the card.
 export function restingBox(li: HTMLElement, chart: HTMLElement): Spot {
-  const r = li.getBoundingClientRect();
+  const r = (li.querySelector(".card") ?? li).getBoundingClientRect();
   const o = chart.getBoundingClientRect();
   const t = new DOMMatrixReadOnly(getComputedStyle(li).transform);
   return { x: r.left - t.m41 - o.left, y: r.top - t.m42 - o.top, w: r.width, h: r.height };
@@ -41,23 +43,21 @@ export function slideCards(chart: HTMLElement, before: Map<string, Spot>) {
   });
 }
 
-const MARGIN = 8;
-
-// Scrolls the page the least that keeps the traced card and the first linked card of every column
-// (they now sit at the top of the chart) in view together; if both cannot fit, the traced card wins.
+// Scrolls the page the least that keeps the traced card and the first linked card of every column in view together.
 export function frameRoute(chart: HTMLElement, cardId: string) {
   const li = chart.querySelector<HTMLElement>(`[data-card="${CSS.escape(cardId)}"]`);
   if (!li) return;
-  const top = chart.getBoundingClientRect().top + scrollY;
-  const bottomOf = (el: HTMLElement) => {
-    const box = restingBox(el, chart);
-    return top + box.y + box.h + MARGIN - innerHeight; // the scroll at which this card's bottom just fits
+  const box = (el: HTMLElement) => {
+    const { y, h } = restingBox(el, chart);
+    return { y, h };
   };
   const firsts = [...chart.querySelectorAll<HTMLElement>("section.col > ul > li:first-child")].filter((f) => f.dataset.trace === "on" || f.dataset.trace === "focus");
-  const high = top - MARGIN; // scrolling above this hides the column headings
-  const lowCard = bottomOf(li);
-  const lowAll = Math.max(lowCard, ...firsts.map(bottomOf));
-  const low = lowAll <= high ? lowAll : lowCard;
-  const want = low > high ? low : Math.min(Math.max(scrollY, low), high);
-  scrollTo({ top: Math.max(0, want), behavior: "instant" });
+  const want = frameScroll({
+    scroll: scrollY,
+    innerHeight,
+    chartTop: chart.getBoundingClientRect().top + scrollY,
+    card: box(li),
+    firsts: firsts.map(box),
+  });
+  scrollTo({ top: want, behavior: "instant" });
 }
