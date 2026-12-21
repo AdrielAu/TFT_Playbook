@@ -4,6 +4,7 @@ import type { Dataset } from "../core/dataset";
 import { parsePlaybook, type Board, type Playbook } from "../core/schema";
 import { Chart } from "../site/Chart";
 import { actions, commandFor, shortcutFor } from "./actions";
+import { Refresh } from "./Refresh";
 import { Sheet } from "./Sheet";
 import {
   advance, boardOf, deleteBoard, goBack, mapBoard, startEdit, startNew, type Session,
@@ -40,6 +41,7 @@ function Editor({ initial }: { initial: Dataset }) {
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [command, setCommand] = useState("");
   const [status, setStatus] = useState("");
+  const [refreshing, setRefreshing] = useState(false);
   const depth = useRef(0); // history entries pushed for the open sheet
   const closing = useRef(false);
 
@@ -83,14 +85,14 @@ function Editor({ initial }: { initial: Dataset }) {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const a = shortcutFor(e, session !== null);
+      const a = shortcutFor(e, session !== null || refreshing);
       if (!a) return;
       e.preventDefault();
       a.run(api);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [session, api]);
+  }, [session, refreshing, api]);
 
   const finish = async (pb: Playbook) => {
     try {
@@ -169,6 +171,7 @@ function Editor({ initial }: { initial: Dataset }) {
               ))}
             </datalist>
           </form>
+          <Refresh disabled={!!session} onBusy={setRefreshing} />
           <span className="ed-status" role="status">
             {status}
           </span>
