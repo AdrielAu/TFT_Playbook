@@ -65,3 +65,12 @@ export const matches = (c: LinkCard, query: string) => {
   const q = norm(query);
   return !q || [c.name, ...c.units].some((n) => norm(n).includes(q));
 };
+
+/** Adds a starting condition for a game-data id, kind taken from the data. Returns the playbook and the condition's id (the existing one if already added). */
+export function addCondition(pb: Playbook, snapshot: Snapshot, ref: string, newId: string): { pb: Playbook; id: string } {
+  const have = pb.startingConditions.find((c) => c.ref === ref);
+  if (have) return { pb, id: have.id };
+  const item = snapshot.items[ref];
+  const kind = item ? (item.kind === "emblem" ? "emblem" : item.kind === "artifact" ? "artifact" : "item") : snapshot.augments[ref]?.kind === "hero" ? "heroAugment" : "augment";
+  return { pb: { ...pb, startingConditions: [...pb.startingConditions, { id: newId, kind, ref }] }, id: newId };
+}

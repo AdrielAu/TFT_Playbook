@@ -4,6 +4,7 @@ import type { Dataset } from "../core/dataset";
 import { parsePlaybook, type Board, type Playbook } from "../core/schema";
 import { Chart } from "../site/Chart";
 import { actions, commandFor, shortcutFor } from "./actions";
+import { ConditionSheet } from "./ConditionSheet";
 import { LinkSheet } from "./LinkSheet";
 import { addLink, candidates, cardsOf, orient } from "./linkEdit";
 import { Sheet } from "./Sheet";
@@ -39,6 +40,7 @@ function Editor({ initial }: { initial: Dataset }) {
   const [playbook, setPlaybook] = useState(initial.playbook);
   const [session, setSession] = useState<Session | null>(null);
   const [linkSheet, setLinkSheet] = useState<{ pb: Playbook; card: string | null } | null>(null);
+  const [condSheet, setCondSheet] = useState<{ inbox: boolean } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [command, setCommand] = useState("");
@@ -70,7 +72,9 @@ function Editor({ initial }: { initial: Dataset }) {
     setError(null);
     setLinkSheet({ pb: playbook, card: null });
   }, [playbook]);
-  const api = useMemo(() => ({ addBoard, startLink }), [addBoard, startLink]);
+  const addCondition = useCallback(() => (setError(null), setCondSheet({ inbox: false })), []);
+  const openInbox = useCallback(() => (setError(null), setCondSheet({ inbox: true })), []);
+  const api = useMemo(() => ({ addBoard, startLink, addCondition, openInbox }), [addBoard, startLink, addCondition, openInbox]);
 
   // The browser's Back goes back a step (or closes the sheet from the first step).
   useEffect(() => {
@@ -90,14 +94,14 @@ function Editor({ initial }: { initial: Dataset }) {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const a = shortcutFor(e, session !== null || linkSheet !== null);
+      const a = shortcutFor(e, session !== null || linkSheet !== null || condSheet !== null);
       if (!a) return;
       e.preventDefault();
       a.run(api);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [session, linkSheet, api]);
+  }, [session, linkSheet, condSheet, api]);
 
   const finish = async (pb: Playbook) => {
     try {
@@ -106,6 +110,7 @@ function Editor({ initial }: { initial: Dataset }) {
       setPlaybook(valid);
       setStatus(`Saved ${new Date().toLocaleTimeString()}`);
       setLinkSheet(null);
+      setCondSheet(null);
       close();
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -136,7 +141,7 @@ function Editor({ initial }: { initial: Dataset }) {
   }, [building, unitCount]);
 
   const shown = session ? session.pb : (linkSheet?.pb ?? playbook);
-  const busy = session !== null || linkSheet !== null;
+  const busy = session !== null || linkSheet !== null || condSheet !== null;
   // Linking mode: the board's Links step, or the L sheet once a card is chosen.
   const linkCard = session ? (boardSteps(boardOf(session).kind)[session.step]?.id === "links" ? session.boardId : null) : linkSheet?.card ?? null;
   const editLinks = (f: (pb: Playbook) => Playbook) =>
@@ -243,6 +248,16 @@ function Editor({ initial }: { initial: Dataset }) {
             onCancel={close}
             onSave={(pb) => void finish(pb)}
             onDelete={onDelete}
+          />
+        )}
+        {condSheet && (
+          <ConditionSheet
+            initial={playbook}
+            snapshot={snapshot}
+            inbox={condSheet.inbox}
+            error={error}
+            onSave={(pb) => void finish(pb)}
+            onCancel={() => setCondSheet(null)}
           />
         )}
         {linkSheet && (

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parsePlaybook, parseSnapshot } from "../src/core/schema";
-import { addLink, candidates, orient, removeLink, setNote } from "../src/editor/linkEdit";
+import { addCondition, addLink, candidates, orient, removeLink, setNote } from "../src/editor/linkEdit";
 import { playbookFixture, snapshotFixture } from "./fixtures";
 
 const snapshot = parseSnapshot(snapshotFixture);
@@ -23,5 +23,15 @@ describe("link edits", () => {
   it("candidates for a comp are the cards left of it, minus linked ones", () => {
     expect(candidates(pb, snapshot, "comp-a").map((c) => c.id).sort()).toEqual(["opener-a", "sc-ie"]);
     expect(candidates(addLink(pb, "sc-ie", "comp-a"), snapshot, "comp-a").map((c) => c.id)).toEqual(["opener-a"]);
+  });
+});
+
+describe("addCondition", () => {
+  it("takes the kind from game data and adds a ref once", () => {
+    const a = addCondition(pb, snapshot, "DA_19_AimHigh", "sc-new");
+    expect(a.pb.startingConditions.at(-1)).toEqual({ id: "sc-new", kind: "augment", ref: "DA_19_AimHigh" });
+    const again = addCondition(a.pb, snapshot, "DA_19_AimHigh", "sc-other");
+    expect(again.id).toBe("sc-new");
+    expect(again.pb.startingConditions).toHaveLength(2);
   });
 });
