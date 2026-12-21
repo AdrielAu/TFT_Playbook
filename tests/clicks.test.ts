@@ -24,6 +24,12 @@ describe("tracesClick: does a click on a card trace it", () => {
     expect(tracesClick(A, click({ id: "b", detail: 1, x: 900 }), false)).toBe(true);
   });
 
+  it("quick presses of Enter or Space always count: they report detail 0 and may share a position", () => {
+    const at0 = { ...A, x: 0, y: 0 };
+    for (const canOpen of [true, false])
+      for (const id of ["a", "b"]) expect(tracesClick(at0, click({ id, detail: 0, x: 0, y: 0 }), canOpen)).toBe(true);
+  });
+
   it("a touch double tap whose taps both say detail 1 is still a second click when close in time and place", () => {
     expect(tracesClick(A, click({ id: "b", detail: 1, x: 110, y: 110 }), true)).toBe(false);
     expect(tracesClick(A, click({ id: "a", detail: 1, x: 110, y: 110 }), false)).toBe(false);

@@ -8,6 +8,7 @@ const DOUBLE_PX = 24;
 // The second click of a double-click: soon after the last card click and, on a mouse, flagged as the second
 // (`detail`), or, on a touch screen where both taps may say 1, close to it.
 function isSecond(prev: Click | null, now: Click & { detail: number }): prev is Click {
+  if (now.detail === 0) return false; // Enter or Space on a title: every press counts, and all report the same position
   if (!prev || now.at - prev.at >= DOUBLE_MS) return false;
   return now.detail >= 2 || Math.hypot(now.x - prev.x, now.y - prev.y) <= DOUBLE_PX;
 }
