@@ -50,13 +50,29 @@ export function TierBadge({ tier }: { tier: Tier }) {
   );
 }
 
-export function PlaybookCard({ card, onDetails }: { card: CardData; onDetails?: (id: string, opener: HTMLElement) => void }) {
+export function PlaybookCard({
+  card,
+  traced,
+  onDetails,
+}: {
+  card: CardData;
+  traced?: boolean;
+  onDetails?: (id: string, opener: HTMLElement) => void;
+}) {
   const { condition } = card;
   return (
     <article className="card">
       <div className="card-head">
         {card.tier && <TierBadge tier={card.tier} />}
-        <h3 className="card-title">{card.name}</h3>
+        <h3 className="card-title">
+          {traced === undefined ? (
+            card.name
+          ) : (
+            <button type="button" className="card-trace" aria-pressed={traced}>
+              {card.name}
+            </button>
+          )}
+        </h3>
       </div>
       {condition && (
         <div className={`card-condition${condition.gone ? " gone" : ""}`}>

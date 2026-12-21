@@ -1,20 +1,36 @@
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import { buildCatalog } from "../core/catalog";
 import { buildColumns } from "../core/columns";
 import { buildDetails } from "../core/details";
-import { PlaybookCard } from "../ui/Parts";
+import { reach } from "../core/pick";
+import { resolve } from "../core/resolve";
+import { Picker } from "../ui/Picker";
+import { Chart } from "./Chart";
 import { dataset } from "./data";
 import { DetailsSheet } from "./DetailsSheet";
 import { Footer } from "./Footer";
 
 export function App() {
   const { playbook, snapshot } = dataset;
-  const columns = Object.values(buildColumns(playbook, snapshot));
+  const columns = buildColumns(playbook, snapshot);
+  const tabs = useMemo(() => buildCatalog(playbook, snapshot), [playbook, snapshot]);
+  const [picks, setPicks] = useState<string[]>([]);
+  const toggle = (id: string) => setPicks((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
+  const pickAdd = (id: string) => setPicks((p) => (p.includes(id) ? p : [...p, id]));
   const [detailsId, setDetailsId] = useState<string | null>(null);
   const opener = useRef<HTMLElement | null>(null);
   const details = detailsId ? buildDetails(playbook, snapshot, detailsId) : undefined;
   const closeDetails = () => {
     setDetailsId(null);
     opener.current?.focus();
+  };
+  const openDetails = (id: string, el: HTMLElement) => {
+    opener.current = el;
+    setDetailsId(id);
+  };
+  const names = (id: string) => {
+    const e = tabs.flatMap((t) => t.entries).find((x) => x.id === id);
+    return e ?? resolve("item", id, playbook, snapshot);
   };
   return (
     <>
@@ -27,37 +43,18 @@ export function App() {
         </span>
         <p className="tagline">Hand-drawn routes from your starting board to a late-game comp.</p>
       </header>
+      <div className="picker-wrap">
+        <Picker
+          tabs={tabs}
+          picks={picks}
+          onToggle={toggle}
+          onClear={() => setPicks([])}
+          reachOf={(id) => reach(playbook, id)}
+          names={names}
+        />
+      </div>
       <main className="scroller" tabIndex={0} aria-label="Playbook chart, scrolls sideways">
-        <div className="chart">
-          {columns.map((col) => (
-            <section key={col.title} className="col" aria-labelledby={`h-${col.title}`}>
-              <h2 id={`h-${col.title}`}>
-                {col.title} <small>{col.cards.length}</small>
-              </h2>
-              {col.cards.length === 0 ? (
-                <p className="empty">Nothing here yet.</p>
-              ) : (
-                <ul>
-                  {col.cards.map((card) => (
-                    <li key={card.id}>
-                      <PlaybookCard
-                        card={card}
-                        {...(card.condition
-                          ? {}
-                          : {
-                              onDetails: (id: string, el: HTMLElement) => {
-                                opener.current = el;
-                                setDetailsId(id);
-                              },
-                            })}
-                      />
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
-          ))}
-        </div>
+        <Chart columns={columns} playbook={playbook} picks={picks} onPick={pickAdd} onDetails={openDetails} />
       </main>
       {details && <DetailsSheet details={details} onClose={closeDetails} onOpenCard={setDetailsId} />}
       <Footer />

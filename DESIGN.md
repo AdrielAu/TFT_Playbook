@@ -8,7 +8,7 @@ Visual system for TFT Playbook. Audience, purpose and voice are in `PRODUCT.md`.
 
 - **Path:** full path, app-screen route (a chart, not a landing page). Decided without asking the user, from `PRODUCT.md`, spec #11 and the flowchart prototype.
 - **Idea:** a coach's whiteboard on a game night: a dark board, the four columns of the route laid out left to right, big readable icons.
-- **Layout:** copied from the prototype: four columns (`minmax(270px,.8fr) repeat(3,minmax(380px,1fr))`, gap 52px, min-width 1560px) in a sideways-scrolling container. On a phone the chart scrolls sideways.
+- **Layout:** copied from the prototype: four columns (`minmax(270px,.8fr) repeat(3,minmax(380px,1fr))`, gap 128px, min-width 1800px; the gap is wide enough to hold a link note) in a sideways-scrolling container. On a phone the chart scrolls sideways.
 - **Palette:** near-black blue-grey board, warm off-white ink, one marker-yellow accent for column rules and links. Game colours (cost borders, tier badges) carry meaning and are the only other hues.
 - **Type:** system fonts only, so the page loads fast. Display: Bahnschrift / Arial Narrow condensed, bold, uppercase, for the title and column headings. Body: system-ui.
 - **Imagery:** none beyond Riot's icons from the Data Dragon CDN (versioned URLs, never copied into the repo). No taste archive photos: they would compete with the game icons.
@@ -24,7 +24,9 @@ Visual system for TFT Playbook. Audience, purpose and voice are in `PRODUCT.md`.
 - **Tier badge:** 28px square, letter on a `--tier-*` fill with dark ink (S red-pink, A orange, B yellow, C green). `role="img"` with `aria-label="Tier S"`.
 - **Icons:** unit 60px, carry item 40px (from the prototype's final sizes). Unit names sit under the icon at 12px; items sit under their unit and only a Carry's items are shown on a card.
 - **Left the game:** the whole unit, item or condition drops to 60% opacity, icon in greyscale with a dashed border, last known name and icon kept, and a screen-reader "(left the game)". A starting condition also shows "left the game" as text.
-- **States:** a card has a Details button (36px, 44px on touch); trace comes in a later ticket. The scroller is focusable so a keyboard user can scroll sideways. Motion: none in this ticket.
+- **Links and path:** each link is a 2px `--link` curve from a card's right edge to the next card's left edge, drawn behind the cards. A note shows as an accent dot; its text appears in a bordered label centred in the gutter just left of the target column, so it never covers a card title. Clicking a card (its title is a toggle button, `aria-pressed`) traces the path: path links turn `--accent` and 3px, path cards get an accent border, everything else drops to `--fade` (0.2) opacity. Click again, click empty chart or press Esc to clear. Tokens `--link`, `--link-w`, `--fade`; fades are 150ms and off under reduced motion.
+- **Picker and highlight:** one picker above the chart (shared `src/ui/Picker.tsx`, `picker.css`): pill tabs (Items, Emblems, Augments, Hero augments, Artifacts, Units), a 16px search field, 104px-min tiles with a 60px icon, name and "N comps", and a "You have" bar of removable 44px chips. Picked cards get an accent border (several picks: 2px and raised surface for cards reached by more than one) and a "k of n" pill; unmatched cards drop to 0.35 opacity, never hidden, and column order never changes. A traced path focus wins over picks. The Starting condition column lists only picked conditions; unpicked ones on a traced path are dashed cards with "(not picked)" and a Pick button.
+- **States:** a card has a Details button (36px, 44px on touch). The scroller is focusable so a keyboard user can scroll sideways. Motion: none in this ticket.
 - **Type scale:** 12 / 14 / 16 / 20px, title clamp(28px, 3vw, 40px). Space scale 4 / 8 / 12 / 16 / 24 / 40px.
 - **Footer:** Riot's two notices and the wiki credit (CC BY-SA 3.0, with links), at 68ch width.
 
