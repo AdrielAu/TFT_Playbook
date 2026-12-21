@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { parseSnapshot, ValidationError, type Aliases, type Snapshot } from "./schema";
+import type { WikiData } from "./wiki";
 
 // The patch refresh as a pure pipeline: raw source data in, a proposed snapshot and a change
 // summary out. Nothing here fetches or writes; the editor server does that around it.
@@ -37,8 +38,13 @@ export type Summary = {
   removed: { category: Category; id: string; name: string }[];
   renamed: { category: Category; id: string; from: string; to: string }[];
   costChanges: { id: string; name: string; from: number; to: number }[];
-  // New units have no traits until the wiki fills them in (#22); they are flagged unmatched.
+  // Units the wiki did not match this time (new units have no traits until it does). They keep their last good traits.
   unmatchedUnits: string[];
+  // Trait and recipe changes against the last good data, as display names.
+  traitChanges: { id: string; name: string; from: string[]; to: string[] }[];
+  recipeChanges: { id: string; name: string; from: [string, string]; to: [string, string] }[];
+  // Completed items and emblems with no recipe after the refresh (radiants are skipped).
+  itemsWithoutRecipe: string[];
   // Id habits that stopped holding, and Data Dragon items that were left out. Shown to the maintainer.
   habitWarnings: string[];
 };
@@ -51,7 +57,8 @@ export type Proposal = {
   newSet: boolean;
 };
 
-export type RefreshInput = { snapshot: Snapshot; aliases: Aliases; ddragon: DdragonRaw };
+// wiki is absent only in tests of the Data Dragon stage; the editor always supplies it.
+export type RefreshInput = { snapshot: Snapshot; aliases: Aliases; ddragon: DdragonRaw; wiki?: WikiData };
 
 export async function fetchDdragon(fetchJson: FetchJson, version: string): Promise<DdragonRaw> {
   const [champion, item, augments, trait] = await Promise.all(ddragonFiles.map((f) => fetchJson(ddragonUrl(version, f))));
@@ -82,7 +89,32 @@ const setOf = (unitId: string): number | null => {
 const cleanText = (s: string) =>
   s.replace(/<[^>]*>/g, "").replace(/[\s\u00a0]+/g, " ").trim();
 
-export function buildProposal({ snapshot: old, ddragon }: RefreshInput): Proposal {
+// Finds the Data Dragon id for a wiki display name: the alias list first, then an exact name, then
+// a name that differs only in case. A name that several Data Dragon entries share is not guessed.
+function nameLookup(aliases: Aliases, entries: [id: string, name: string][]) {
+  const exact = new Map<string, string[]>();
+  const lower = new Map<string, string[]>();
+  for (const [id, name] of entries) {
+    exact.set(name, [...(exact.get(name) ?? []), id]);
+    lower.set(name.toLowerCase(), [...(lower.get(name.toLowerCase()) ?? []), id]);
+  }
+  const ids = new Set(entries.map(([id]) => id));
+  const only = (l: string[] | undefined) => (l?.length === 1 ? l[0] : undefined);
+  return {
+    idFor: (wikiName: string) => {
+      const a = aliases.aliases[wikiName];
+      if (a !== undefined && ids.has(a)) return a;
+      return only(exact.get(wikiName)) ?? only(lower.get(wikiName.toLowerCase()));
+    },
+    // Wiki names to try for a Data Dragon entry: its aliases, then its own name when that name is unique.
+    wikiNamesFor: (id: string, name: string) => [
+      ...Object.entries(aliases.aliases).filter(([, v]) => v === id).map(([k]) => k),
+      ...(exact.get(name)?.length === 1 ? [name] : []),
+    ],
+  };
+}
+
+export function buildProposal({ snapshot: old, ddragon, aliases, wiki }: RefreshInput): Proposal {
   const champion = check(ChampionEnvelope, ddragon.champion, "tft-champion.json");
   const item = check(NamedEnvelope, ddragon.item, "tft-item.json");
   const augments = check(AugmentEnvelope, ddragon.augments, "tft-augments.json");
@@ -97,32 +129,85 @@ export function buildProposal({ snapshot: old, ddragon }: RefreshInput): Proposa
   const unnumbered: string[] = [];
   const unmatchedUnits: string[] = [];
 
-  const units: Snapshot["units"] = {};
-  for (const [id, c] of Object.entries(champion.data)) {
+  for (const id of Object.keys(champion.data)) {
     const n = setOf(id);
     if (n === null) unnumbered.push(id);
     else sets.set(n, (sets.get(n) ?? 0) + 1);
+  }
+  const detectedSet = [...sets].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+
+  // seam (#22): wiki unit traits. A unit the wiki does not match keeps its last good traits.
+  const traitLookup = nameLookup(aliases, Object.entries(trait.data).map(([id, t]) => [id, t.name]));
+  const unitLookup = nameLookup(aliases, Object.entries(champion.data).map(([id, c]) => [id, c.name]));
+  const wikiTraitKinds = new Map<string, "origin" | "class">();
+  const wikiTraitsFor = (id: string, name: string): string[] | null => {
+    if (!wiki) return null;
+    const set = String(setOf(id) ?? detectedSet);
+    for (const wikiName of unitLookup.wikiNamesFor(id, name)) {
+      const entry = wiki.units[wikiName]?.[set];
+      if (!entry) continue;
+      const found: string[] = [];
+      for (const [kind, names] of [["origin", entry.origin], ["class", entry.class]] as const) {
+        for (const traitName of names) {
+          const traitId = traitLookup.idFor(traitName);
+          if (!traitId) {
+            habitWarnings.push(`Wiki trait "${traitName}" on ${name} (${id}) matches no Data Dragon trait; add an alias`);
+            return null;
+          }
+          found.push(traitId);
+          if (!wikiTraitKinds.has(traitId)) wikiTraitKinds.set(traitId, kind);
+        }
+      }
+      return found;
+    }
+    return null;
+  };
+
+  const units: Snapshot["units"] = {};
+  for (const [id, c] of Object.entries(champion.data)) {
     const was = old.units[id];
-    if (!was) unmatchedUnits.push(id);
+    const fromWiki = wikiTraitsFor(id, c.name);
+    const unmatched = wiki ? fromWiki === null : !was || was.unmatched === true;
+    if (unmatched && (wiki || !was)) unmatchedUnits.push(id);
     units[id] = {
       name: c.name,
       cost: c.cost,
       icon: c.image.icon ?? c.image.full,
-      traits: was?.traits ?? [],
-      ...(was ? (was.unmatched ? { unmatched: true } : {}) : { unmatched: true }),
+      traits: fromWiki ?? was?.traits ?? [],
+      ...(unmatched ? { unmatched: true } : {}),
     };
   }
-  const detectedSet = [...sets].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
   if (unnumbered.length) habitWarnings.push(`Unit ids with no set number: ${unnumbered.join(", ")}`);
   if (sets.size > 1) habitWarnings.push(`Unit ids carry more than one set number: ${[...sets.keys()].join(", ")}`);
 
   const ignored = Object.keys(item.data).filter((id) => !id.startsWith("DA_"));
   if (ignored.length) habitWarnings.push(`Items left out because their id does not start with DA_: ${ignored.join(", ")}`);
   const items: Snapshot["items"] = {};
-  for (const [id, i] of Object.entries(item.data)) {
-    if (!id.startsWith("DA_")) continue;
+  const daItems = Object.entries(item.data).filter(([id]) => id.startsWith("DA_"));
+  const componentLookup = nameLookup(aliases, daItems.filter(([id]) => itemKind(id) === "component").map(([id, i]) => [id, i.name]));
+  const itemLookup = nameLookup(aliases, daItems.map(([id, i]) => [id, i.name]));
+  // seam (#22): wiki recipes. Only completed items and emblems have one; no wiki recipe keeps the last good one.
+  const wikiRecipeFor = (id: string, name: string): [string, string] | undefined => {
+    if (!wiki) return undefined;
+    for (const wikiName of itemLookup.wikiNamesFor(id, name)) {
+      const names = wiki.items[wikiName];
+      if (!names) continue;
+      const ids = names.map((n) => componentLookup.idFor(n));
+      const missing = names.filter((_, k) => !ids[k]);
+      if (missing.length) {
+        habitWarnings.push(`Wiki recipe for ${name} (${id}) uses ${missing.map((m) => `"${m}"`).join(", ")}, which matches no Data Dragon component; add an alias`);
+        return undefined;
+      }
+      return ids as [string, string];
+    }
+    return undefined;
+  };
+  const itemsWithoutRecipe: string[] = [];
+  for (const [id, i] of daItems) {
     const kind = itemKind(id);
-    const recipe = kind === "completed" ? old.items[id]?.recipe : undefined; // seam (#22): wiki recipes
+    const hasRecipe = kind === "completed" || kind === "emblem";
+    const recipe = hasRecipe ? (wikiRecipeFor(id, i.name) ?? old.items[id]?.recipe) : undefined;
+    if (wiki && hasRecipe && !recipe && !/radiant/i.test(id + i.name)) itemsWithoutRecipe.push(id);
     items[id] = { name: i.name, icon: i.image.full, kind, ...(recipe ? { recipe } : {}) };
   }
   const kinds = Object.values(items).map((i) => i.kind);
@@ -141,13 +226,12 @@ export function buildProposal({ snapshot: old, ddragon }: RefreshInput): Proposa
   const traits: Snapshot["traits"] = {};
   for (const [id, t] of Object.entries(trait.data)) {
     // shortcut: a new trait is called an origin until the wiki unit data (#22) says which it is.
-    traits[id] = { name: t.name, icon: t.image.full, kind: old.traits[id]?.kind ?? "origin" };
+    traits[id] = { name: t.name, icon: t.image.full, kind: old.traits[id]?.kind ?? wikiTraitKinds.get(id) ?? "origin" };
   }
 
-  // seam (#22): wiki unit traits, item recipes and the alias list apply to units/items here.
   const proposed = parseSnapshot({ ...old, ddragonVersion: version, units, items, augments: newAugments, traits }, "proposed snapshot");
 
-  const summary: Summary = { ...diff(old, proposed), unmatchedUnits, habitWarnings };
+  const summary: Summary = { ...diff(old, proposed), unmatchedUnits, itemsWithoutRecipe, habitWarnings };
   return { snapshot: proposed, summary, detectedSet, newSet: detectedSet !== null && detectedSet !== old.set };
 }
 
@@ -158,8 +242,10 @@ const groups = [
   ["trait", "traits"],
 ] as const;
 
-function diff(a: Snapshot, b: Snapshot): Pick<Summary, "added" | "removed" | "renamed" | "costChanges"> {
-  const out: ReturnType<typeof diff> = { added: [], removed: [], renamed: [], costChanges: [] };
+function diff(a: Snapshot, b: Snapshot): Pick<Summary, "added" | "removed" | "renamed" | "costChanges" | "traitChanges" | "recipeChanges"> {
+  const out: ReturnType<typeof diff> = { added: [], removed: [], renamed: [], costChanges: [], traitChanges: [], recipeChanges: [] };
+  const traitName = (id: string) => b.traits[id]?.name ?? a.traits[id]?.name ?? id;
+  const itemName = (id: string) => b.items[id]?.name ?? a.items[id]?.name ?? id;
   for (const [category, key] of groups) {
     const before: Record<string, { name: string }> = a[key];
     const after: Record<string, { name: string }> = b[key];
@@ -175,6 +261,18 @@ function diff(a: Snapshot, b: Snapshot): Pick<Summary, "added" | "removed" | "re
   for (const id of Object.keys(b.units).sort()) {
     const was = a.units[id];
     if (was && was.cost !== b.units[id]!.cost) out.costChanges.push({ id, name: b.units[id]!.name, from: was.cost, to: b.units[id]!.cost });
+    // A unit that had no traits yet is being filled in, not changed.
+    const now = b.units[id]!.traits;
+    if (was && was.traits.length > 0 && [...was.traits].sort().join() !== [...now].sort().join()) {
+      out.traitChanges.push({ id, name: b.units[id]!.name, from: was.traits.map(traitName), to: now.map(traitName) });
+    }
+  }
+  for (const id of Object.keys(b.items).sort()) {
+    const was = a.items[id]?.recipe;
+    const now = b.items[id]!.recipe;
+    if (was && now && [...was].sort().join() !== [...now].sort().join()) {
+      out.recipeChanges.push({ id, name: b.items[id]!.name, from: [itemName(was[0]), itemName(was[1])], to: [itemName(now[0]), itemName(now[1])] });
+    }
   }
   return out;
 }

@@ -14,6 +14,8 @@ const ahead = async (url: string): Promise<unknown> => {
   j.version = "16.25.1";
   return j;
 };
+const wikiFiles = async (url: string): Promise<string> =>
+  readFileSync(`tests/fixtures/wiki/${url.includes("TFTUnitData") ? "TFTUnitData" : "TFTItemData"}.lua`, "utf8");
 const setup = () => {
   const dir = mkdtempSync(join(tmpdir(), "tft-"));
   cpSync("data", dir, { recursive: true });
@@ -30,7 +32,7 @@ describe("refresh flow", () => {
   it("cancel leaves the files untouched", async () => {
     const { dir, file } = setup();
     const before = readFileSync(file, "utf8");
-    const r = createRefresh(dir, ahead);
+    const r = createRefresh(dir, ahead, wikiFiles);
     expect((await r.start()).ddragonVersion).toBe("16.25.1");
     r.cancel();
     expect(readFileSync(file, "utf8")).toBe(before);
@@ -39,7 +41,7 @@ describe("refresh flow", () => {
   it("starting changes nothing, and accept writes a valid snapshot with the label", async () => {
     const { dir, file } = setup();
     const before = readFileSync(file, "utf8");
-    const r = createRefresh(dir, ahead);
+    const r = createRefresh(dir, ahead, wikiFiles);
     await r.start();
     expect(readFileSync(file, "utf8")).toBe(before);
     r.accept("19.3");
@@ -49,9 +51,28 @@ describe("refresh flow", () => {
   it("a bad label writes nothing", async () => {
     const { dir, file } = setup();
     const before = readFileSync(file, "utf8");
-    const r = createRefresh(dir, ahead);
+    const r = createRefresh(dir, ahead, wikiFiles);
     await r.start();
     expect(() => r.accept("nope")).toThrow();
     expect(readFileSync(file, "utf8")).toBe(before);
+  });
+  it("a blocked wiki fails the refresh clearly and loses nothing", async () => {
+    const { dir, file } = setup();
+    const before = readFileSync(file, "utf8");
+    const blocked = async (url: string): Promise<string> => { throw new Error(`${url} answered 403`); };
+    const r = createRefresh(dir, ahead, blocked);
+    await expect(r.start()).rejects.toThrow(/League wiki.*403.*nothing was changed/s);
+    expect(readFileSync(file, "utf8")).toBe(before);
+    expect(() => r.accept("19.3")).toThrow(/no refresh/);
+  });
+  it("fills traits and recipes from the wiki when accepted", async () => {
+    const { dir, file } = setup();
+    const r = createRefresh(dir, ahead, wikiFiles);
+    const summary = await r.start();
+    expect(summary.summary.unmatchedUnits).toContain("DA_Seraphine19_Indie");
+    r.accept("19.3");
+    const s = parseSnapshot(JSON.parse(readFileSync(file, "utf8")));
+    expect(s.units["DA_Kayle19"]!.traits).toEqual(["DA_Pentakill19", "DA_Swiftstriker19"]);
+    expect(s.license).toMatch(/CC BY-SA/);
   });
 });

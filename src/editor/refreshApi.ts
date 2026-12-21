@@ -2,6 +2,7 @@ import { mkdirSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { accept, buildProposal, fetchDdragon, latestVersion, newerVersion, type FetchJson, type Proposal, type Summary } from "../core/refresh";
 import { serializeSnapshot } from "../core/serialize";
+import { fetchWiki, type FetchText } from "../core/wiki";
 import { loadData } from "./api";
 
 // Server side of the refresh. The proposal lives in memory until the maintainer accepts or
@@ -13,6 +14,7 @@ export type RefreshSummary = { ddragonVersion: string; detectedSet: number | nul
 // Descriptive, with no personal details.
 export const USER_AGENT = "tft-playbook-editor/1.0 (hobby project; local editor tool, refresh on demand)";
 const MAX_RESPONSE = 5_000_000;
+const MAX_WIKI_RESPONSE = 20_000_000; // the unit module is about 1.7 MB
 
 export const fetchJson: FetchJson = async (url) => {
   const res = await fetch(url, { headers: { "user-agent": USER_AGENT }, signal: AbortSignal.timeout(20_000) });
@@ -22,7 +24,15 @@ export const fetchJson: FetchJson = async (url) => {
   return JSON.parse(text);
 };
 
-export function createRefresh(dataDir: string, fetcher: FetchJson = fetchJson) {
+export const fetchText: FetchText = async (url) => {
+  const res = await fetch(url, { headers: { "user-agent": USER_AGENT }, signal: AbortSignal.timeout(30_000) });
+  if (!res.ok) throw new Error(`${url} answered ${res.status}`);
+  const text = await res.text();
+  if (text.length > MAX_WIKI_RESPONSE) throw new Error(`${url} is too large`);
+  return text;
+};
+
+export function createRefresh(dataDir: string, fetcher: FetchJson = fetchJson, wikiFetcher: FetchText = fetchText) {
   let proposal: Proposal | null = null;
   const current = () => loadData(dataDir);
 
@@ -40,7 +50,9 @@ export function createRefresh(dataDir: string, fetcher: FetchJson = fetchJson) {
     async start(): Promise<RefreshSummary> {
       const { snapshot, aliases } = current();
       const ddragon = await fetchDdragon(fetcher, await latestVersion(fetcher));
-      proposal = buildProposal({ snapshot, aliases, ddragon });
+      // A blocked or broken wiki fails the whole refresh before anything is proposed; no file is touched.
+      const wiki = await fetchWiki(wikiFetcher);
+      proposal = buildProposal({ snapshot, aliases, ddragon, wiki });
       return { ddragonVersion: proposal.snapshot.ddragonVersion, detectedSet: proposal.detectedSet, newSet: proposal.newSet, summary: proposal.summary };
     },
     cancel(): void {
