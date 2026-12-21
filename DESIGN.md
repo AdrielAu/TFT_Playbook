@@ -1,0 +1,36 @@
+# Design
+
+Visual system for TFT Playbook. Audience, purpose and voice are in `PRODUCT.md`.
+
+**Design tokens live in exactly one file: `src/styles/tokens.css`.** Components read tokens and never hard-code colours, fonts or spacing. Shared card parts live in `src/ui/` (`Parts.tsx`, `ui.css`) so the editor reuses them; the public site layout is in `src/site/`.
+
+## Direction
+
+- **Path:** full path, app-screen route (a chart, not a landing page). Decided without asking the user, from `PRODUCT.md`, spec #11 and the flowchart prototype.
+- **Idea:** a coach's whiteboard on a game night: a dark board, the four columns of the route laid out left to right, big readable icons.
+- **Layout:** copied from the prototype: four columns (`minmax(270px,.8fr) repeat(3,minmax(380px,1fr))`, gap 52px, min-width 1560px) in a sideways-scrolling container. On a phone the chart scrolls sideways.
+- **Palette:** near-black blue-grey board, warm off-white ink, one marker-yellow accent for column rules and links. Game colours (cost borders, tier badges) carry meaning and are the only other hues.
+- **Type:** system fonts only, so the page loads fast. Display: Bahnschrift / Arial Narrow condensed, bold, uppercase, for the title and column headings. Body: system-ui.
+- **Imagery:** none beyond Riot's icons from the Data Dragon CDN (versioned URLs, never copied into the repo). No taste archive photos: they would compete with the game icons.
+- **Images generated:** `imagegen-frontend-web` not used.
+- **Avoid:** gradients, glow, decorative cards-in-cards, serif, icon fonts, anything that hides the chart (filtering dims, never hides).
+- **Voice:** gamer tone per `PRODUCT.md`; the tagline is one short line.
+
+## System
+
+- **Surfaces:** `--bg` board, `--surface` cards, `--surface-raised` icon backing, `--line` borders. Ink `--ink`, secondary `--ink-soft` (4.5:1 or better on `--surface`). Focus ring `--focus`, 3px.
+- **Dark only.** One theme; a light theme can wait.
+- **Cost border (unit icon, 60px, 2px):** `--cost-1` grey, `--cost-2` green, `--cost-3` blue, `--cost-4` purple, `--cost-5` gold, `--cost-7` orange. Colours are lightened from the prototype so each is 3:1 against `--surface`. The cost is not the only cue: the unit name is always shown.
+- **Tier badge:** 28px square, letter on a `--tier-*` fill with dark ink (S red-pink, A orange, B yellow, C green). `role="img"` with `aria-label="Tier S"`.
+- **Icons:** unit 60px, carry item 40px (from the prototype's final sizes). Unit names sit under the icon at 12px; items sit under their unit and only a Carry's items are shown on a card.
+- **Left the game:** the whole unit, item or condition drops to 60% opacity, icon in greyscale with a dashed border, last known name and icon kept, and a screen-reader "(left the game)". A starting condition also shows "left the game" as text.
+- **States:** cards are not interactive yet (trace and details come in later tickets). The scroller is focusable so a keyboard user can scroll sideways. Motion: none in this ticket.
+- **Type scale:** 12 / 14 / 16 / 20px, title clamp(28px, 3vw, 40px). Space scale 4 / 8 / 12 / 16 / 24 / 40px.
+- **Footer:** Riot's two notices and the wiki credit (CC BY-SA 3.0, with links), at 68ch width.
+
+## Gates
+
+- Taste `inspect.mjs --app` run on the production build at 1440 and 390; one defect found and fixed (item icons stacked vertically because a column rule leaked into the item row). The tool's `lint.mjs`, `scenes.mjs` and critique rounds were not run (no scroll scenes or marketing page).
+- `review-animations`: skipped, there is no motion.
+- `break-ui`: no demo toggle built. Worst-case handling is in the CSS: names wrap anywhere, unit rows wrap, a missing icon renders an empty tile, an unknown id shows the raw id.
+- `npx impeccable detect` against the running build: one line-length finding, fixed. `audit` and `polish` were not run as separate passes.
