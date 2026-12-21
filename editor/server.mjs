@@ -12,6 +12,8 @@ const vite = await createServer({
   configFile: false,
   plugins: [react()],
   server: { host: "127.0.0.1", port: PORT, strictPort: true },
+  // Scan only the editor page: the site page imports virtual:published-data, which this server has no plugin for.
+  optimizeDeps: { entries: ["editor/index.html"] },
   appType: "mpa",
 });
 
