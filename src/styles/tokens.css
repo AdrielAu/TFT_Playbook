@@ -75,6 +75,7 @@
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --dur-fast: 150ms;
   --dur-sheet: 220ms;
+  --dur-move: 240ms;
 
   /* chart */
   --col-gap: 128px; /* wide enough to hold a link note between two columns */
