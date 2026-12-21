@@ -76,3 +76,17 @@ describe("refresh flow", () => {
     expect(s.license).toMatch(/CC BY-SA/);
   });
 });
+
+describe("refresh accept keeps what flags need", () => {
+  it("writes the old snapshot as previous.json and remembers used names in the playbook", async () => {
+    const { dir, file } = setup();
+    const before = readFileSync(file, "utf8");
+    const r = createRefresh(dir, ahead, wikiFiles);
+    await r.start();
+    r.accept("19.3");
+    expect(JSON.parse(readFileSync(join(dir, "sets/19/previous.json"), "utf8"))).toEqual(JSON.parse(before));
+    const pb = JSON.parse(readFileSync(join(dir, "sets/19/playbook.json"), "utf8"));
+    const used = pb.boards.flatMap((b: any) => b.units);
+    if (used.length) expect(pb.lastKnown[used[0]]).toBeTruthy();
+  });
+});

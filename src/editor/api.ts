@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { loadPublished, type Dataset } from "../core/dataset";
 import { parsePlaybook, parseSetting } from "../core/schema";
@@ -16,7 +16,11 @@ export function loadData(dataDir: string): Dataset {
   return loadPublished({
     setting,
     aliases: read(join(dataDir, "aliases.json")),
-    files: { [`${dir}/playbook.json`]: read(join(dataDir, dir, "playbook.json")), [`${dir}/snapshot.json`]: read(join(dataDir, dir, "snapshot.json")) },
+    files: {
+      [`${dir}/playbook.json`]: read(join(dataDir, dir, "playbook.json")),
+      [`${dir}/snapshot.json`]: read(join(dataDir, dir, "snapshot.json")),
+      ...(existsSync(join(dataDir, dir, "previous.json")) ? { [`${dir}/previous.json`]: read(join(dataDir, dir, "previous.json")) } : {}),
+    },
   });
 }
 
