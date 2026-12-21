@@ -1,6 +1,5 @@
-// DOM side of "bring a route together": where cards rest, the slide to a new order, and the scroll.
-// The order itself is a pure function in src/core/route.ts, the scroll maths in scrollPlan.ts.
-import { frameScroll } from "./scrollPlan";
+// DOM side of gathering picked cards: where cards rest and the slide to a new order.
+// The order itself is a pure function in src/core/route.ts.
 
 export type Spot = { x: number; y: number; w: number; h: number };
 
@@ -41,23 +40,4 @@ export function slideCards(chart: HTMLElement, before: Map<string, Spot>) {
     );
     a.id = SLIDE;
   });
-}
-
-// Scrolls the page the least that keeps the traced card and the first linked card of every column in view together.
-export function frameRoute(chart: HTMLElement, cardId: string) {
-  const li = chart.querySelector<HTMLElement>(`[data-card="${CSS.escape(cardId)}"]`);
-  if (!li) return;
-  const box = (el: HTMLElement) => {
-    const { y, h } = restingBox(el, chart);
-    return { y, h };
-  };
-  const firsts = [...chart.querySelectorAll<HTMLElement>("section.col > ul > li:first-child")].filter((f) => f.dataset.trace === "on" || f.dataset.trace === "focus");
-  const want = frameScroll({
-    scroll: scrollY,
-    innerHeight,
-    chartTop: chart.getBoundingClientRect().top + scrollY,
-    card: box(li),
-    firsts: firsts.map(box),
-  });
-  scrollTo({ top: want, behavior: "instant" });
 }

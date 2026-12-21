@@ -13,8 +13,7 @@ function isSecond(prev: Click | null, now: Click & { detail: number }): prev is 
   return now.detail >= 2 || Math.hypot(now.x - prev.x, now.y - prev.y) <= DOUBLE_PX;
 }
 
-// A click on a card traces it, except the second click of a double-click that will open a card (the editor: it
-// may land on another card because the first click moved the cards) or lands on the same card again (the site).
+// A click on a card traces it, except the second click of a double-click that will open a card (the editor) or lands on the same card again (the site).
 // On the site two clicks on two different cards both count.
 export function tracesClick(prev: Click | null, now: Click & { detail: number }, canOpen: boolean): boolean {
   return !isSecond(prev, now) || (!canOpen && prev.id !== now.id);
