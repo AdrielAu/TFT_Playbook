@@ -3,7 +3,10 @@ import { defaultName, guessRoles } from "../core/name";
 import { resolve, type RefKind } from "../core/resolve";
 import { search } from "../core/search";
 import { tiers, type Board, type Playbook, type Snapshot } from "../core/schema";
+import { autoPosition, moveUnit } from "../core/position";
+import { HexBoard } from "../ui/HexBoard";
 import { addItem, addUnit, MAX_ITEMS, openRow, removeItem, removeUnit, rowsOf, toggleRole } from "./boardEdit";
+import { LinkPanel } from "./LinkPanel";
 import { placeholderName, type StepRules } from "./session";
 
 // Board entry steps. To add a step (positioning, links), append an entry in `boardSteps`:
@@ -14,6 +17,8 @@ export type StepContext = {
   snapshot: Snapshot;
   aliases: Record<string, string>;
   edit: (f: (b: Board) => Board) => void;
+  /** Change the whole working playbook (links). Undone by Back like everything else. */
+  editPb: (f: (pb: Playbook) => Playbook) => void;
   /** Leave the step (Enter on an empty box). Does nothing while the step is blocked. */
   next: () => void;
 };
@@ -283,5 +288,39 @@ const notesStep: Step = {
   },
 };
 
-// Later tickets: positioning for comps goes after the name step, links after that.
-export const boardSteps = (_kind: Board["kind"]): Step[] => [unitsStep, itemsStep, nameStep, notesStep];
+// Comps only. Starts from autoPosition; units already placed keep their hex when the board is re-entered.
+const positionStep: Step = {
+  id: "position",
+  title: "Positioning",
+  enter(b) {
+    const have = b.positioning ?? [];
+    if (b.units.length === have.length && b.units.every((u) => have.some((p) => p.unit === u))) return b;
+    return { ...b, positioning: autoPosition(b) };
+  },
+  View(ctx) {
+    const pos = ctx.board.positioning ?? [];
+    return (
+      <>
+        <p className="ed-help">
+          Tanks start in front, everyone else behind. Click a unit, then a hex, or drag a unit onto a hex. Dropping on another unit swaps them.
+        </p>
+        <HexBoard
+          placements={pos.map((p) => ({ ...p, unit: resolve("unit", p.unit, ctx.pb, ctx.snapshot) }))}
+          onMove={(unit, row, col) => ctx.edit((b) => ({ ...b, positioning: moveUnit(b.positioning ?? [], unit, row, col) }))}
+        />
+      </>
+    );
+  },
+};
+
+const linksStep: Step = {
+  id: "links",
+  title: "Links",
+  View: (ctx) => <LinkPanel pb={ctx.pb} snapshot={ctx.snapshot} cardId={ctx.board.id} editPb={ctx.editPb} />,
+};
+
+// Links stay last.
+export const boardSteps = (kind: Board["kind"]): Step[] =>
+  kind === "comp"
+    ? [unitsStep, itemsStep, nameStep, positionStep, notesStep, linksStep]
+    : [unitsStep, itemsStep, nameStep, notesStep, linksStep];
