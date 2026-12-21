@@ -7,15 +7,11 @@ The language of a playbook that shows Teamfight Tactics players how an early boa
 ### Boards
 
 **Opener**:
-An early-game board a player can start from, made of an **Opener core** and the filler units a player has. Units sharing an **Origin** with the core fit best, then units sharing a **Class**, then strong units sharing neither.
-_Avoid_: Starting units, early comp
-
-**Opener core**:
-A small group of 1 to 3 cost units that work well together, usually a **Main tank** and a **Carry** with a shared **Trait**.
-_Avoid_: Pairing, duo
+An early-game board of 1 to 3 cost units that a player can start from, usually built around a **Main tank** and a **Carry** with a shared **Trait**.
+_Avoid_: Opener core, starting units, early comp
 
 **Transition**:
-The mid-game stretch in which a player collects and swaps units to move from an **Opener** to a **Late-game comp**.
+An optional mid-game board, usually adding 3 cost units, that sits between **Openers** and **Late-game comps**. Several openers can lead into one transition, and one transition can lead to several comps.
 _Avoid_: Midgame, bridge
 
 **Late-game comp**:
@@ -42,28 +38,20 @@ _Avoid_: Role, job
 The unit on a board that deals most of its damage and takes the best offensive items.
 _Avoid_: Main unit, damage dealer
 
-**Carry profile**:
-The kind of **Carry** a unit is, described by damage type (AD or AP), range (melee or ranged) and what it scales with (attack speed, mana or crit). A unit can fit several profiles, or none.
-_Avoid_: Carry type, archetype
-
 **Main tank**:
 The unit on a board that holds the front line and takes the best defensive items.
 _Avoid_: Frontline, primary tank
 
-**Item pool**:
-The recommended items shared by every **Carry** with the same **Carry profile**. A **Late-game comp** starts from it and adjusts it for its own carry.
-_Avoid_: Best in slot, BIS, build
-
 ### Paths
 
 **Path**:
-A route through the playbook from an **Opener** to a **Late-game comp**.
+A route through the playbook from an **Opener** or **Starting condition** to a **Late-game comp**, optionally through a **Transition**. The maintainer draws every link in it.
 _Avoid_: Line, branch, decision path
 
-**Force path**:
-A **Path** that commits to one **Late-game comp** early because the player has an unusually strong augment, hero augment or artifact.
-_Avoid_: Hard force, reroll branch
+**Starting condition**:
+Something other than units that a player has early, such as an item, emblem, augment, hero augment or artifact, and that points toward **Openers**, **Transitions** or **Late-game comps**. A strong augment or artifact may point straight to one comp.
+_Avoid_: Force path, exception, hard force
 
 **Tier**:
-The strength rating, from S down to C, that the maintainer gives an **Opener core**, unit or **Late-game comp** for one patch. A unit's tier covers the early game only, and counts whether it can pass its items on or stay in a late-game comp. It does not depend on what the player owns.
+The strength rating, from S down to C, that the maintainer gives an **Opener** or **Late-game comp**. It carries over from patch to patch until the maintainer changes it, and it does not depend on what the player owns.
 _Avoid_: Rank, score, fit
