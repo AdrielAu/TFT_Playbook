@@ -56,6 +56,9 @@
   --dur-fast: 150ms;
 
   /* chart */
-  --col-gap: 52px;
-  --chart-min: 1560px;
+  --col-gap: 128px; /* wide enough to hold a link note between two columns */
+  --chart-min: 1800px;
+  --link: #8a90a2;
+  --link-w: 2px;
+  --fade: 0.2;
 }

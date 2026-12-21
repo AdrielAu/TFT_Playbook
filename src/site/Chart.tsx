@@ -1,0 +1,106 @@
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { Columns } from "../core/columns";
+import type { Playbook } from "../core/schema";
+import { trace } from "../core/trace";
+import { PlaybookCard } from "../ui/Parts";
+import { curve, type Curve } from "./links";
+
+export function Chart({ columns, playbook }: { columns: Columns; playbook: Playbook }) {
+  const chart = useRef<HTMLDivElement>(null);
+  const [focus, setFocus] = useState<string | null>(null);
+  const [curves, setCurves] = useState<Array<Curve | null>>([]);
+  const path = focus ? trace(playbook, focus) : null;
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setFocus(null);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const measure = useCallback(() => {
+    const el = chart.current;
+    if (!el) return;
+    const origin = el.getBoundingClientRect();
+    const gap = parseFloat(getComputedStyle(el).columnGap) || 0;
+    const edge = (id: string, side: "right" | "left") => {
+      const r = el.querySelector(`[data-card="${CSS.escape(id)}"]`)?.getBoundingClientRect();
+      return r && { x: (side === "right" ? r.right : r.left) - origin.left, y: r.top + r.height / 2 - origin.top };
+    };
+    setCurves(
+      playbook.links.map((l) => {
+        const a = edge(l.from, "right");
+        const b = edge(l.to, "left");
+        return a && b ? curve(a, b, gap) : null;
+      }),
+    );
+  }, [playbook]);
+
+  useLayoutEffect(measure, [measure]);
+  useEffect(() => {
+    const ro = new ResizeObserver(measure);
+    ro.observe(chart.current!);
+    document.fonts?.ready.then(measure);
+    return () => ro.disconnect();
+  }, [measure]);
+
+  const toggle = (id: string) => setFocus((f) => (f === id ? null : id));
+
+  return (
+    <div
+      className="chart"
+      ref={chart}
+      onClick={(e) => e.target === e.currentTarget && setFocus(null)}
+    >
+      <svg className="links" aria-hidden="true">
+        {playbook.links.map((l, i) => {
+          const c = curves[i];
+          if (!c) return null;
+          const on = path?.links.has(i);
+          const state = path ? (on ? "on" : "off") : "rest";
+          return (
+            <g key={i} data-state={state}>
+              <path d={c.d} className="link" />
+              {l.note && <circle cx={c.note.x} cy={c.note.y} r={5} className="note-dot" />}
+            </g>
+          );
+        })}
+      </svg>
+      <div className="notes" aria-hidden="true">
+        {playbook.links.map((l, i) =>
+          l.note && curves[i] && path?.links.has(i) ? (
+            <span key={i} className="note-text" style={{ left: curves[i]!.note.x, top: curves[i]!.note.y }}>
+              {l.note}
+            </span>
+          ) : null,
+        )}
+      </div>
+      {Object.values(columns).map((col) => (
+        <section key={col.title} className="col" aria-labelledby={`h-${col.title}`}>
+          <h2 id={`h-${col.title}`}>
+            {col.title} <small>{col.cards.length}</small>
+          </h2>
+          {col.cards.length === 0 ? (
+            <p className="empty">Nothing here yet.</p>
+          ) : (
+            <ul>
+              {col.cards.map((card) => (
+                <li
+                  key={card.id}
+                  data-card={card.id}
+                  data-trace={path ? (card.id === focus ? "focus" : path.cards.has(card.id) ? "on" : "off") : undefined}
+                  onClick={(e) => {
+                    // Other buttons on the card (Details) do their own thing and leave the trace alone.
+                    if ((e.target as Element).closest("button:not(.card-trace)")) return;
+                    toggle(card.id);
+                  }}
+                >
+                  <PlaybookCard card={card} traced={focus === card.id} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      ))}
+    </div>
+  );
+}
