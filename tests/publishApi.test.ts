@@ -9,6 +9,9 @@ import { dataFiles } from "../src/editor/publishApi";
 import { editedSet, revisionOf } from "../src/editor/api";
 import { checkData, publish as publishWith, previewPublish } from "../src/editor/publishApi";
 
+// A frozen copy of the seed data, so these tests don't depend on what is committed in data/.
+const seedData = "tests/fixtures/data";
+
 const git = (cwd: string, ...args: string[]) =>
   execFileSync("git", args, { cwd, encoding: "utf8", env: { ...process.env, GIT_TERMINAL_PROMPT: "0" } }).trimEnd();
 
@@ -23,7 +26,7 @@ function setup() {
   git(repo, "config", "user.email", "t@example.com");
   git(repo, "config", "user.name", "Test");
   git(repo, "config", "commit.gpgsign", "false");
-  cpSync("data", join(repo, "data"), { recursive: true });
+  cpSync(seedData, join(repo, "data"), { recursive: true });
   writeFileSync(join(repo, "notes.txt"), "one\n");
   writeFileSync(join(repo, "other.txt"), "one\n");
   git(repo, "add", "-A");

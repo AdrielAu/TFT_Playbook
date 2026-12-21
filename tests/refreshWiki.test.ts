@@ -11,8 +11,8 @@ const raw = (): any => ({
   augments: fixture("16.24.1-tft-augments"),
   trait: fixture("16.24.1-tft-trait"),
 });
-const seed = () => parseSnapshot(JSON.parse(readFileSync("data/sets/19/snapshot.json", "utf8")));
-const realAliases = (): Aliases => parseAliases(JSON.parse(readFileSync("data/aliases.json", "utf8")));
+const seed = () => parseSnapshot(JSON.parse(readFileSync("tests/fixtures/data/sets/19/snapshot.json", "utf8")));
+const realAliases = (): Aliases => parseAliases(JSON.parse(readFileSync("tests/fixtures/data/aliases.json", "utf8")));
 
 let wikiData: WikiData;
 beforeAll(async () => {

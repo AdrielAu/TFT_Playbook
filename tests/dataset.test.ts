@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { loadSet, type RawData } from "../src/core/dataset";
 import { buildColumns } from "../src/core/columns";
@@ -47,11 +47,13 @@ describe("loadSet", () => {
 
 describe("committed data files", () => {
   const read = (f: string) => JSON.parse(readFileSync(new URL(`../data/${f}`, import.meta.url), "utf8"));
-  const committed = (): RawData => ({
-    setting: read("setting.json"),
-    aliases: read("aliases.json"),
-    files: { "sets/19/playbook.json": read("sets/19/playbook.json"), "sets/19/snapshot.json": read("sets/19/snapshot.json") },
-  });
+  // Whatever the published set is, with whichever of its files exist (previous.json appears after a refresh).
+  const committed = (): RawData => {
+    const setting = read("setting.json");
+    const dir = `sets/${setting.publishedSet}`;
+    const files = ["playbook.json", "snapshot.json", "previous.json"].filter((f) => existsSync(new URL(`../data/${dir}/${f}`, import.meta.url)));
+    return { setting, aliases: read("aliases.json"), files: Object.fromEntries(files.map((f) => [`${dir}/${f}`, read(`${dir}/${f}`)])) };
+  };
 
   it("validate against the schema", () => {
     expect(() => loadSet(committed())).not.toThrow();

@@ -10,8 +10,8 @@ const raw = (v: string): DdragonRaw => ({
   augments: fixture(`${v}-tft-augments`),
   trait: fixture(`${v}-tft-trait`),
 });
-const seed = () => parseSnapshot(JSON.parse(readFileSync("data/sets/19/snapshot.json", "utf8")));
-const aliases = () => parseAliases(JSON.parse(readFileSync("data/aliases.json", "utf8")));
+const seed = () => parseSnapshot(JSON.parse(readFileSync("tests/fixtures/data/sets/19/snapshot.json", "utf8")));
+const aliases = () => parseAliases(JSON.parse(readFileSync("tests/fixtures/data/aliases.json", "utf8")));
 
 // The snapshot as it stood after refreshing on 16.23.1.
 const on2323 = (): Snapshot => buildProposal({ snapshot: seed(), aliases: aliases(), ddragon: raw("16.23.1") }).snapshot;
