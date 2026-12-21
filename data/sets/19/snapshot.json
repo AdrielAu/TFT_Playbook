@@ -1,0 +1,407 @@
+{
+  "augments": {
+    "DA_19_AimHigh": {
+      "description": "The first 2 times you purchase a unique unlockable 5-cost champion, gain a recommended item for them and 7 gold.",
+      "icon": "DA_19_AimHigh.png",
+      "kind": "augment",
+      "name": "Aim High"
+    },
+    "DA_19_ArcanistCirclet": {
+      "description": "Gain an Arcanist Emblem, a Tear Of The Goddess, a Swain, and a Karthus.",
+      "icon": "DA_19_ArcanistCirclet.png",
+      "kind": "augment",
+      "name": "Arcanist Circlet"
+    },
+    "DA_Elise19_HeroAugment": {
+      "description": "Gain an Elise. Your strongest Elise becomes a Magic Assassin with a bite that she recasts on low Health enemies on kill.",
+      "icon": "DA_Elise19_HeroAugment.png",
+      "kind": "hero",
+      "name": "Bite Marks"
+    },
+    "DA_Kennen19_HeroAugment": {
+      "description": "Gain a Kennen. Your strongest Kennen becomes a Magic Assassin who permanently adds True Damage to his Ability on kills.",
+      "icon": "DA_Kennen19_HeroAugment.png",
+      "kind": "hero",
+      "name": "He's Electric"
+    }
+  },
+  "ddragonVersion": "16.24.1",
+  "items": {
+    "DA_Artifact_Fishbones": {
+      "icon": "DA_Artifact_Fishbones.png",
+      "kind": "artifact",
+      "name": "Fishbones"
+    },
+    "DA_Bloodthirster": {
+      "icon": "DA_Bloodthirster.png",
+      "kind": "completed",
+      "name": "Bloodthirster",
+      "recipe": [
+        "DA_Component_BFSword",
+        "DA_Component_NegatronCloak"
+      ]
+    },
+    "DA_BrambleVest": {
+      "icon": "DA_BrambleVest.png",
+      "kind": "completed",
+      "name": "Bramble Vest",
+      "recipe": [
+        "DA_Component_ChainVest",
+        "DA_Component_ChainVest"
+      ]
+    },
+    "DA_Component_BFSword": {
+      "icon": "DA_Component_BFSword.png",
+      "kind": "component",
+      "name": "B.F. Sword"
+    },
+    "DA_Component_ChainVest": {
+      "icon": "DA_Component_ChainVest.png",
+      "kind": "component",
+      "name": "Chain Vest"
+    },
+    "DA_Component_GiantsBelt": {
+      "icon": "DA_Component_GiantsBelt.png",
+      "kind": "component",
+      "name": "Giant's Belt"
+    },
+    "DA_Component_NeedlesslyLargeRod": {
+      "icon": "DA_Component_NeedlesslyLargeRod.png",
+      "kind": "component",
+      "name": "Needlessly Large Rod"
+    },
+    "DA_Component_NegatronCloak": {
+      "icon": "DA_Component_NegatronCloak.png",
+      "kind": "component",
+      "name": "Negatron Cloak"
+    },
+    "DA_Component_RecurveBow": {
+      "icon": "DA_Component_RecurveBow.png",
+      "kind": "component",
+      "name": "Recurve Bow"
+    },
+    "DA_Component_SparringGloves": {
+      "icon": "DA_Component_SparringGloves.png",
+      "kind": "component",
+      "name": "Sparring Gloves"
+    },
+    "DA_Component_TearOfTheGoddess": {
+      "icon": "DA_Component_TearOfTheGoddess.png",
+      "kind": "component",
+      "name": "Tear Of The Goddess"
+    },
+    "DA_DemonVision19_Emblem": {
+      "icon": "DA_DemonVision19_Emblem.png",
+      "kind": "emblem",
+      "name": "Rock Emblem"
+    },
+    "DA_Frontman19_Emblem": {
+      "icon": "DA_Frontman19_Emblem.png",
+      "kind": "emblem",
+      "name": "Frontman Emblem"
+    },
+    "DA_GiantSlayer": {
+      "icon": "DA_GiantSlayer.png",
+      "kind": "completed",
+      "name": "Giant Slayer",
+      "recipe": [
+        "DA_Component_BFSword",
+        "DA_Component_RecurveBow"
+      ]
+    },
+    "DA_GuinsoosRageblade": {
+      "icon": "DA_GuinsoosRageblade.png",
+      "kind": "completed",
+      "name": "Guinsoo's Rageblade",
+      "recipe": [
+        "DA_Component_RecurveBow",
+        "DA_Component_NeedlesslyLargeRod"
+      ]
+    },
+    "DA_Heartsteel19_Emblem": {
+      "icon": "DA_Heartsteel19_Emblem.png",
+      "kind": "emblem",
+      "name": "Heartsteel Emblem"
+    },
+    "DA_InfinityEdge": {
+      "icon": "DA_InfinityEdge.png",
+      "kind": "completed",
+      "name": "Infinity Edge",
+      "recipe": [
+        "DA_Component_BFSword",
+        "DA_Component_SparringGloves"
+      ]
+    },
+    "DA_IonicSpark19_Emblem": {
+      "icon": "DA_IonicSpark19_Emblem.png",
+      "kind": "emblem",
+      "name": "Ionic Spark Emblem"
+    },
+    "DA_LastWhisper": {
+      "icon": "DA_LastWhisper.png",
+      "kind": "completed",
+      "name": "Last Whisper",
+      "recipe": [
+        "DA_Component_RecurveBow",
+        "DA_Component_SparringGloves"
+      ]
+    },
+    "DA_Pentakill19_Emblem": {
+      "icon": "DA_Pentakill19_Emblem.png",
+      "kind": "emblem",
+      "name": "Pentakill Emblem"
+    },
+    "DA_RabadonsDeathcap": {
+      "icon": "DA_RabadonsDeathcap.png",
+      "kind": "completed",
+      "name": "Rabadon's Deathcap",
+      "recipe": [
+        "DA_Component_NeedlesslyLargeRod",
+        "DA_Component_NeedlesslyLargeRod"
+      ]
+    },
+    "DA_SpearOfShojin": {
+      "icon": "DA_SpearOfShojin.png",
+      "kind": "completed",
+      "name": "Spear of Shojin",
+      "recipe": [
+        "DA_Component_BFSword",
+        "DA_Component_TearOfTheGoddess"
+      ]
+    },
+    "DA_SunfireCape": {
+      "icon": "DA_SunfireCape.png",
+      "kind": "completed",
+      "name": "Sunfire Cape",
+      "recipe": [
+        "DA_Component_ChainVest",
+        "DA_Component_GiantsBelt"
+      ]
+    },
+    "DA_WarmogsArmor": {
+      "icon": "DA_WarmogsArmor.png",
+      "kind": "completed",
+      "name": "Warmog's Armor",
+      "recipe": [
+        "DA_Component_GiantsBelt",
+        "DA_Component_GiantsBelt"
+      ]
+    }
+  },
+  "license": "Names, costs, icons and augment text: Riot Games Data Dragon. Unit traits and item recipes: League of Legends Wiki, CC BY-SA 3.0.",
+  "patch": "19.2",
+  "set": 19,
+  "traits": {
+    "DA_Bodyguard19": {
+      "icon": "DA_Bodyguard19.png",
+      "kind": "class",
+      "name": "Bodyguard"
+    },
+    "DA_DemonVision19": {
+      "icon": "DA_DemonVision19.png",
+      "kind": "origin",
+      "name": "Rock"
+    },
+    "DA_Encore19": {
+      "icon": "DA_Encore19.png",
+      "kind": "class",
+      "name": "Encore"
+    },
+    "DA_Frontman19": {
+      "icon": "DA_Frontman19.png",
+      "kind": "class",
+      "name": "Frontman"
+    },
+    "DA_Heartsteel19": {
+      "icon": "DA_Heartsteel19.png",
+      "kind": "origin",
+      "name": "Heartsteel"
+    },
+    "DA_Hitmaker19": {
+      "icon": "DA_Hitmaker19.png",
+      "kind": "class",
+      "name": "Hitmaker"
+    },
+    "DA_Illbeats19": {
+      "icon": "DA_Illbeats19.png",
+      "kind": "origin",
+      "name": "Illbeats"
+    },
+    "DA_IonicSpark19": {
+      "icon": "DA_IonicSpark19.png",
+      "kind": "origin",
+      "name": "Ionic Spark"
+    },
+    "DA_Jazz19": {
+      "icon": "DA_Jazz19.png",
+      "kind": "origin",
+      "name": "Jazz"
+    },
+    "DA_Juggernaut19": {
+      "icon": "DA_Juggernaut19.png",
+      "kind": "class",
+      "name": "Juggernaut"
+    },
+    "DA_KDA19": {
+      "icon": "DA_KDA19.png",
+      "kind": "origin",
+      "name": "K/DA"
+    },
+    "DA_Manager19": {
+      "icon": "DA_Manager19.png",
+      "kind": "class",
+      "name": "Manager"
+    },
+    "DA_Mosher19": {
+      "icon": "DA_Mosher19.png",
+      "kind": "class",
+      "name": "Slayer"
+    },
+    "DA_OceanSong19": {
+      "icon": "DA_OceanSong19.png",
+      "kind": "origin",
+      "name": "Beach Pop"
+    },
+    "DA_Pentakill19": {
+      "icon": "DA_Pentakill19.png",
+      "kind": "origin",
+      "name": "Pentakill"
+    },
+    "DA_Swiftstriker19": {
+      "icon": "DA_Swiftstriker19.png",
+      "kind": "class",
+      "name": "Swiftstriker"
+    },
+    "DA_Trickshot19": {
+      "icon": "DA_Trickshot19.png",
+      "kind": "class",
+      "name": "Trickshot"
+    },
+    "DA_TrueDamage19": {
+      "icon": "DA_TrueDamage19.png",
+      "kind": "origin",
+      "name": "True Damage"
+    }
+  },
+  "units": {
+    "DA_Ashe19": {
+      "cost": 2,
+      "icon": "DA_Ashe19.png",
+      "name": "Ashe",
+      "traits": [
+        "DA_OceanSong19",
+        "DA_Swiftstriker19"
+      ]
+    },
+    "DA_Draven19": {
+      "cost": 3,
+      "icon": "DA_Draven19.png",
+      "name": "Draven",
+      "traits": [
+        "DA_Illbeats19",
+        "DA_Trickshot19"
+      ]
+    },
+    "DA_Elise19": {
+      "cost": 1,
+      "icon": "DA_Elise19.png",
+      "name": "Elise",
+      "traits": [
+        "DA_IonicSpark19",
+        "DA_Frontman19"
+      ]
+    },
+    "DA_Jinx19": {
+      "cost": 4,
+      "icon": "DA_Jinx19.png",
+      "name": "Jinx",
+      "traits": [
+        "DA_IonicSpark19",
+        "DA_Hitmaker19"
+      ]
+    },
+    "DA_KSante19": {
+      "cost": 3,
+      "icon": "DA_KSante19.png",
+      "name": "K'Sante",
+      "traits": [
+        "DA_Heartsteel19",
+        "DA_Bodyguard19"
+      ]
+    },
+    "DA_Kayle19": {
+      "cost": 4,
+      "icon": "DA_Kayle19.png",
+      "name": "Kayle",
+      "traits": [
+        "DA_Pentakill19",
+        "DA_Swiftstriker19"
+      ]
+    },
+    "DA_Kennen19": {
+      "cost": 1,
+      "icon": "DA_Kennen19.png",
+      "name": "Kennen",
+      "traits": [
+        "DA_TrueDamage19",
+        "DA_Bodyguard19"
+      ]
+    },
+    "DA_Leona19": {
+      "cost": 4,
+      "icon": "DA_Leona19.png",
+      "name": "Leona",
+      "traits": [
+        "DA_KDA19",
+        "DA_Bodyguard19",
+        "DA_Manager19"
+      ]
+    },
+    "DA_Lucian19": {
+      "cost": 2,
+      "icon": "DA_Lucian19.png",
+      "name": "Lucian",
+      "traits": [
+        "DA_Jazz19",
+        "DA_Hitmaker19",
+        "DA_Encore19"
+      ]
+    },
+    "DA_Sett19": {
+      "cost": 1,
+      "icon": "DA_Sett19.png",
+      "name": "Sett",
+      "traits": [
+        "DA_Heartsteel19",
+        "DA_Frontman19"
+      ]
+    },
+    "DA_Taric19": {
+      "cost": 1,
+      "icon": "DA_Taric19.png",
+      "name": "Taric",
+      "traits": [
+        "DA_OceanSong19",
+        "DA_Juggernaut19"
+      ]
+    },
+    "DA_Vayne19": {
+      "cost": 4,
+      "icon": "DA_Vayne19.png",
+      "name": "Vayne",
+      "traits": [
+        "DA_DemonVision19",
+        "DA_Trickshot19"
+      ]
+    },
+    "DA_Yone19": {
+      "cost": 4,
+      "icon": "DA_Yone19.png",
+      "name": "Yone",
+      "traits": [
+        "DA_Heartsteel19",
+        "DA_Mosher19"
+      ]
+    }
+  }
+}

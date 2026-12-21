@@ -1,0 +1,452 @@
+{
+  "boards": [
+    {
+      "carries": [
+        {
+          "items": [
+            "DA_GiantSlayer",
+            "DA_LastWhisper"
+          ],
+          "unit": "DA_Jinx19"
+        }
+      ],
+      "id": "comp-jinx-ionic-spark",
+      "kind": "comp",
+      "name": "Jinx Ionic Spark",
+      "tanks": [
+        {
+          "items": [],
+          "unit": "DA_Elise19"
+        }
+      ],
+      "tier": "A",
+      "units": [
+        "DA_Jinx19",
+        "DA_Elise19",
+        "DA_Lucian19"
+      ]
+    },
+    {
+      "carries": [
+        {
+          "items": [
+            "DA_RabadonsDeathcap"
+          ],
+          "unit": "DA_Kayle19"
+        }
+      ],
+      "id": "comp-kayle-pentakill",
+      "kind": "comp",
+      "name": "Kayle Pentakill",
+      "positioning": [
+        {
+          "col": 2,
+          "row": 0,
+          "unit": "DA_Taric19"
+        },
+        {
+          "col": 5,
+          "row": 3,
+          "unit": "DA_Ashe19"
+        },
+        {
+          "col": 1,
+          "row": 2,
+          "unit": "DA_Kayle19"
+        }
+      ],
+      "tanks": [
+        {
+          "items": [],
+          "unit": "DA_Taric19"
+        }
+      ],
+      "tier": "A",
+      "units": [
+        "DA_Kayle19",
+        "DA_Ashe19",
+        "DA_Taric19"
+      ]
+    },
+    {
+      "carries": [
+        {
+          "items": [
+            "DA_GuinsoosRageblade",
+            "DA_InfinityEdge"
+          ],
+          "unit": "DA_Vayne19"
+        }
+      ],
+      "id": "comp-vayne-rock",
+      "kind": "comp",
+      "name": "Vayne Rock",
+      "tanks": [
+        {
+          "items": [],
+          "unit": "DA_Leona19"
+        }
+      ],
+      "tier": "C",
+      "units": [
+        "DA_Vayne19",
+        "DA_Draven19",
+        "DA_Leona19"
+      ]
+    },
+    {
+      "carries": [
+        {
+          "items": [
+            "DA_InfinityEdge",
+            "DA_Bloodthirster"
+          ],
+          "unit": "DA_Yone19"
+        }
+      ],
+      "id": "comp-yone-heartsteel",
+      "kind": "comp",
+      "name": "Yone Heartsteel",
+      "notes": "Slam Heartsteel items on Yone at 4-1.",
+      "positioning": [
+        {
+          "col": 1,
+          "row": 0,
+          "unit": "DA_Sett19"
+        },
+        {
+          "col": 4,
+          "row": 0,
+          "unit": "DA_KSante19"
+        },
+        {
+          "col": 3,
+          "row": 3,
+          "unit": "DA_Yone19"
+        }
+      ],
+      "tanks": [
+        {
+          "items": [
+            "DA_WarmogsArmor"
+          ],
+          "unit": "DA_KSante19"
+        }
+      ],
+      "tier": "S",
+      "units": [
+        "DA_Yone19",
+        "DA_Sett19",
+        "DA_KSante19"
+      ]
+    },
+    {
+      "carries": [
+        {
+          "items": [
+            "DA_LastWhisper"
+          ],
+          "unit": "DA_Ashe19"
+        }
+      ],
+      "id": "opener-beach-pop-ashe",
+      "kind": "opener",
+      "name": "Ashe Taric Beach Pop",
+      "tanks": [
+        {
+          "items": [],
+          "unit": "DA_Taric19"
+        }
+      ],
+      "tier": "B",
+      "units": [
+        "DA_Ashe19",
+        "DA_Taric19",
+        "DA_Draven19"
+      ]
+    },
+    {
+      "carries": [
+        {
+          "items": [],
+          "unit": "DA_Sett19"
+        }
+      ],
+      "id": "opener-heartsteel-sett",
+      "kind": "opener",
+      "name": "Sett K'Sante Heartsteel",
+      "notes": "Hold the frontline and level on curve.",
+      "tanks": [
+        {
+          "items": [
+            "DA_BrambleVest"
+          ],
+          "unit": "DA_KSante19"
+        }
+      ],
+      "tier": "A",
+      "units": [
+        "DA_Sett19",
+        "DA_KSante19"
+      ]
+    },
+    {
+      "carries": [
+        {
+          "items": [
+            "DA_GiantSlayer"
+          ],
+          "unit": "DA_Lucian19"
+        }
+      ],
+      "id": "opener-ionic-spark-elise",
+      "kind": "opener",
+      "name": "Elise Lucian Ionic Spark",
+      "tanks": [
+        {
+          "items": [],
+          "unit": "DA_Elise19"
+        }
+      ],
+      "tier": "B",
+      "units": [
+        "DA_Elise19",
+        "DA_Lucian19"
+      ]
+    },
+    {
+      "carries": [
+        {
+          "items": [
+            "DA_Bloodthirster"
+          ],
+          "unit": "DA_Yone19"
+        }
+      ],
+      "id": "transition-heartsteel-slayer",
+      "kind": "transition",
+      "name": "Heartsteel into Slayers",
+      "tanks": [
+        {
+          "items": [
+            "DA_SunfireCape"
+          ],
+          "unit": "DA_KSante19"
+        }
+      ],
+      "units": [
+        "DA_Sett19",
+        "DA_KSante19",
+        "DA_Yone19"
+      ]
+    },
+    {
+      "carries": [
+        {
+          "items": [
+            "DA_GuinsoosRageblade"
+          ],
+          "unit": "DA_Vayne19"
+        }
+      ],
+      "id": "transition-trickshot",
+      "kind": "transition",
+      "name": "Trickshot bridge",
+      "tanks": [
+        {
+          "items": [],
+          "unit": "DA_Draven19"
+        }
+      ],
+      "units": [
+        "DA_Draven19",
+        "DA_Vayne19",
+        "DA_Ashe19"
+      ]
+    }
+  ],
+  "dismissedFlags": [],
+  "lastKnown": {
+    "DA_19_AimHigh": {
+      "icon": "DA_19_AimHigh.png",
+      "name": "Aim High"
+    },
+    "DA_Artifact_Fishbones": {
+      "icon": "DA_Artifact_Fishbones.png",
+      "name": "Fishbones"
+    },
+    "DA_Ashe19": {
+      "icon": "DA_Ashe19.png",
+      "name": "Ashe"
+    },
+    "DA_Bloodthirster": {
+      "icon": "DA_Bloodthirster.png",
+      "name": "Bloodthirster"
+    },
+    "DA_BrambleVest": {
+      "icon": "DA_BrambleVest.png",
+      "name": "Bramble Vest"
+    },
+    "DA_Draven19": {
+      "icon": "DA_Draven19.png",
+      "name": "Draven"
+    },
+    "DA_Elise19": {
+      "icon": "DA_Elise19.png",
+      "name": "Elise"
+    },
+    "DA_Elise19_HeroAugment": {
+      "icon": "DA_Elise19_HeroAugment.png",
+      "name": "Bite Marks"
+    },
+    "DA_GiantSlayer": {
+      "icon": "DA_GiantSlayer.png",
+      "name": "Giant Slayer"
+    },
+    "DA_GuinsoosRageblade": {
+      "icon": "DA_GuinsoosRageblade.png",
+      "name": "Guinsoo's Rageblade"
+    },
+    "DA_Heartsteel19_Emblem": {
+      "icon": "DA_Heartsteel19_Emblem.png",
+      "name": "Heartsteel Emblem"
+    },
+    "DA_InfinityEdge": {
+      "icon": "DA_InfinityEdge.png",
+      "name": "Infinity Edge"
+    },
+    "DA_Jinx19": {
+      "icon": "DA_Jinx19.png",
+      "name": "Jinx"
+    },
+    "DA_KSante19": {
+      "icon": "DA_KSante19.png",
+      "name": "K'Sante"
+    },
+    "DA_Kayle19": {
+      "icon": "DA_Kayle19.png",
+      "name": "Kayle"
+    },
+    "DA_LastWhisper": {
+      "icon": "DA_LastWhisper.png",
+      "name": "Last Whisper"
+    },
+    "DA_Leona19": {
+      "icon": "DA_Leona19.png",
+      "name": "Leona"
+    },
+    "DA_Lucian19": {
+      "icon": "DA_Lucian19.png",
+      "name": "Lucian"
+    },
+    "DA_RabadonsDeathcap": {
+      "icon": "DA_RabadonsDeathcap.png",
+      "name": "Rabadon's Deathcap"
+    },
+    "DA_Sett19": {
+      "icon": "DA_Sett19.png",
+      "name": "Sett"
+    },
+    "DA_SunfireCape": {
+      "icon": "DA_SunfireCape.png",
+      "name": "Sunfire Cape"
+    },
+    "DA_Taric19": {
+      "icon": "DA_Taric19.png",
+      "name": "Taric"
+    },
+    "DA_Vayne19": {
+      "icon": "DA_Vayne19.png",
+      "name": "Vayne"
+    },
+    "DA_WarmogsArmor": {
+      "icon": "DA_WarmogsArmor.png",
+      "name": "Warmog's Armor"
+    },
+    "DA_Yone19": {
+      "icon": "DA_Yone19.png",
+      "name": "Yone"
+    }
+  },
+  "links": [
+    {
+      "from": "opener-beach-pop-ashe",
+      "to": "comp-kayle-pentakill"
+    },
+    {
+      "from": "opener-beach-pop-ashe",
+      "to": "transition-trickshot"
+    },
+    {
+      "from": "opener-heartsteel-sett",
+      "to": "comp-yone-heartsteel"
+    },
+    {
+      "from": "opener-heartsteel-sett",
+      "to": "transition-heartsteel-slayer"
+    },
+    {
+      "from": "opener-ionic-spark-elise",
+      "to": "comp-jinx-ionic-spark"
+    },
+    {
+      "from": "sc-elise-hero",
+      "note": "Elise is the carry for a while",
+      "to": "opener-ionic-spark-elise"
+    },
+    {
+      "from": "sc-fishbones",
+      "to": "comp-vayne-rock"
+    },
+    {
+      "from": "sc-guinsoos",
+      "to": "opener-beach-pop-ashe"
+    },
+    {
+      "from": "sc-guinsoos",
+      "to": "transition-trickshot"
+    },
+    {
+      "from": "sc-heartsteel-emblem",
+      "to": "opener-heartsteel-sett"
+    },
+    {
+      "from": "transition-heartsteel-slayer",
+      "note": "Swap in Yone at level 8",
+      "to": "comp-yone-heartsteel"
+    },
+    {
+      "from": "transition-trickshot",
+      "to": "comp-vayne-rock"
+    }
+  ],
+  "set": 19,
+  "skippedSuggestions": [],
+  "startingConditions": [
+    {
+      "id": "sc-aim-high",
+      "kind": "augment",
+      "ref": "DA_19_AimHigh"
+    },
+    {
+      "id": "sc-elise-hero",
+      "kind": "heroAugment",
+      "ref": "DA_Elise19_HeroAugment"
+    },
+    {
+      "id": "sc-fishbones",
+      "kind": "artifact",
+      "ref": "DA_Artifact_Fishbones"
+    },
+    {
+      "id": "sc-guinsoos",
+      "kind": "item",
+      "ref": "DA_GuinsoosRageblade"
+    },
+    {
+      "id": "sc-heartsteel-emblem",
+      "kind": "emblem",
+      "ref": "DA_Heartsteel19_Emblem"
+    }
+  ]
+}

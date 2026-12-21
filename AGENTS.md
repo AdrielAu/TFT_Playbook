@@ -38,4 +38,13 @@ Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/ag
 
 ## Project
 
-Not set up yet. Add the stack and the build, test and run commands here once they exist.
+TypeScript, Vite, React and Vitest (ADR 0001). Pages deploy to `/TFT_Playbook/` on GitHub Pages.
+
+- Install: `npm ci`
+- Run the public site locally: `npm run dev`
+- Test (schema, core, and validation of the committed files in `data/`): `npm test`
+- Build (type-checks, then bundles from committed files only, fetching nothing): `npm run build`
+- Preview the build: `npm run preview`
+- Editor (local only, never built into the site): `npm run editor`, then open http://localhost:5174/ (port from `EDITOR_PORT`). It writes `data/sets/<n>/playbook.json` through the schema and serializer.
+
+Layout: `src/core/` is the schema and the pure playbook core (no I/O, no React), `src/site/` is the public site, `src/editor/` and `editor/` are the local editor (server in `editor/server.mjs`), `data/` holds `setting.json`, `aliases.json` and one folder per set (`sets/<n>/playbook.json`, `snapshot.json`). Write data files only through `src/core/serialize.ts` so diffs stay stable.
