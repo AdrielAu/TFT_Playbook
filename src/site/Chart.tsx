@@ -19,6 +19,8 @@ export type ChartExtras = {
   lit?: string | null;
   /** Show every starting condition, not only picked ones. */
   allConditions?: boolean;
+  /** Flag badge per card id (the editor's "Needs attention"). */
+  badges?: Map<string, "must" | "look">;
   /** Linking mode: a click picks the card (unless faded) instead of tracing it. */
   linking?: { faded: Set<string>; onPick: (cardId: string) => void };
 };
@@ -34,6 +36,7 @@ export function Chart({
   columnAction,
   lit,
   allConditions,
+  badges,
   linking,
 }: {
   columns: Columns;
@@ -167,6 +170,11 @@ export function Chart({
                         Pick
                       </button>
                     </div>
+                  )}
+                  {badges?.get(card.id) && (
+                    <span className="flag-badge" data-level={badges.get(card.id)}>
+                      {badges.get(card.id) === "must" ? "Must fix" : "Worth a look"}
+                    </span>
                   )}
                   {hl.n > 1 && k > 0 && <span className="k-of-n">{k} of {hl.n}</span>}
                 </li>

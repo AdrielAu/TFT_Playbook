@@ -46,7 +46,7 @@ export function resolve(kind: RefKind, id: string, playbook: Playbook, snapshot:
     };
   }
   const last = playbook.lastKnown[id];
-  if (last) return { id, name: last.name, gone: true, iconUrl: iconUrl(snapshot.ddragonVersion, kind, last.icon) };
+  if (last) return { id, name: last.name, gone: true, iconUrl: iconUrl(last.version ?? snapshot.ddragonVersion, kind, last.icon) };
   return { id, name: id, gone: true };
 }
 

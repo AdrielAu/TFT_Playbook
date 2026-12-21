@@ -112,3 +112,28 @@ kbd {
 .ed-suggest { display: flex; align-items: center; gap: var(--space-3); margin: 0; }
 .ed-suggest small { display: block; color: var(--ink-soft); font-size: var(--text-sm); }
 .ed-sheet .you-have { display: none; }
+
+/* Flags: a badge on the card, and the Needs attention list. Text carries the level, colour only backs it. */
+.flag-badge {
+  position: absolute; top: calc(var(--space-2) * -1); left: var(--space-2); z-index: 1;
+  padding: 0 var(--space-2); border-radius: 999px;
+  color: var(--tier-ink); font: 700 var(--text-xs) / 1.6 var(--font-body);
+}
+.flag-badge[data-level="must"] { background: var(--tier-s); }
+.flag-badge[data-level="look"] { background: var(--tier-b); }
+.ed-attn { position: relative; }
+.ed-attn > summary { list-style: none; }
+.ed-attn[open] > ul {
+  position: absolute; z-index: 5; top: calc(100% + var(--space-1)); left: 0;
+  width: min(480px, 90vw); max-height: 60vh; overflow-y: auto;
+  margin: 0; padding: var(--space-2); list-style: none;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm);
+  display: flex; flex-direction: column; gap: var(--space-1);
+}
+.ed-attn li { display: flex; align-items: center; gap: var(--space-2); }
+.ed-attn-jump {
+  flex: 1; min-height: 36px; padding: var(--space-1) var(--space-2); text-align: left;
+  border: 0; border-left: 4px solid var(--tier-b); background: transparent; color: var(--ink); font: inherit; font-size: var(--text-sm); cursor: pointer;
+}
+.ed-attn li[data-level="must"] .ed-attn-jump { border-left-color: var(--tier-s); }
+.ed-attn-jump:hover { background: var(--surface-raised); }

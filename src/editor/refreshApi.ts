@@ -1,7 +1,8 @@
 import { mkdirSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { accept, buildProposal, fetchDdragon, latestVersion, newerVersion, type FetchJson, type Proposal, type Summary } from "../core/refresh";
-import { serializeSnapshot } from "../core/serialize";
+import { rememberUsed } from "../core/flags";
+import { serializePlaybook, serializeSnapshot } from "../core/serialize";
 import { fetchWiki, type FetchText } from "../core/wiki";
 import { loadData } from "./api";
 
@@ -32,6 +33,11 @@ export const fetchText: FetchText = async (url) => {
   return text;
 };
 
+function write(path: string, text: string): void {
+  writeFileSync(`${path}.tmp`, text);
+  renameSync(`${path}.tmp`, path);
+}
+
 export function createRefresh(dataDir: string, fetcher: FetchJson = fetchJson, wikiFetcher: FetchText = fetchText) {
   let proposal: Proposal | null = null;
   const current = () => loadData(dataDir);
@@ -61,12 +67,16 @@ export function createRefresh(dataDir: string, fetcher: FetchJson = fetchJson, w
     accept(patch: string): void {
       if (!proposal) throw new Error("no refresh is waiting");
       if (proposal.newSet) throw new Error(`Data Dragon is on set ${proposal.detectedSet}; starting a new set is not built yet`);
+      const { snapshot: old, playbook } = current();
       const snapshot = accept(proposal, patch);
       const dir = join(dataDir, "sets", String(snapshot.set));
       mkdirSync(dir, { recursive: true });
-      const tmp = join(dir, "snapshot.json.tmp");
-      writeFileSync(tmp, serializeSnapshot(snapshot));
-      renameSync(tmp, join(dir, "snapshot.json"));
+      // The old snapshot is kept as previous.json (flags compare against it), and the playbook
+      // remembers the name and icon of what it uses, so things the patch removed show greyed out.
+      // Order matters: the snapshot goes last, so a failure part way leaves the old one in place.
+      write(join(dir, "previous.json"), serializeSnapshot(old));
+      write(join(dir, "playbook.json"), serializePlaybook(rememberUsed(playbook, old)));
+      write(join(dir, "snapshot.json"), serializeSnapshot(snapshot));
       proposal = null;
     },
   };

@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { buildColumns } from "../core/columns";
 import type { Dataset } from "../core/dataset";
+import { acknowledgeBoard, dismissFlag, flags as flagsOf, type Flag } from "../core/flags";
 import { parsePlaybook, type Board, type Playbook } from "../core/schema";
 import { Chart } from "../site/Chart";
 import { actions, commandFor, shortcutFor } from "./actions";
 import { ConditionSheet } from "./ConditionSheet";
+import { Attention } from "./Attention";
 import { Refresh } from "./Refresh";
 import { LinkSheet } from "./LinkSheet";
 import { addLink, candidates, cardsOf, orient } from "./linkEdit";
@@ -37,7 +39,7 @@ export function App() {
 }
 
 function Editor({ initial }: { initial: Dataset }) {
-  const { snapshot, aliases, setting } = initial;
+  const { snapshot, aliases, setting, previous } = initial;
   const [playbook, setPlaybook] = useState(initial.playbook);
   const [session, setSession] = useState<Session | null>(null);
   const [linkSheet, setLinkSheet] = useState<{ pb: Playbook; card: string | null } | null>(null);
@@ -107,7 +109,8 @@ function Editor({ initial }: { initial: Dataset }) {
 
   const finish = async (pb: Playbook) => {
     try {
-      const valid = parsePlaybook(pb);
+      // Saving a board settles its Worth a look flags.
+      const valid = parsePlaybook(session && !session.isNew ? acknowledgeBoard(pb, snapshot, previous, session.boardId) : pb);
       await save(valid);
       setPlaybook(valid);
       setStatus(`Saved ${new Date().toLocaleTimeString()}`);
@@ -117,6 +120,29 @@ function Editor({ initial }: { initial: Dataset }) {
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     }
+  };
+
+  const raised = useMemo(() => flagsOf(playbook, snapshot, previous), [playbook, snapshot, previous]);
+  const badges = useMemo(() => {
+    const m = new Map<string, Flag["level"]>();
+    for (const f of raised) if (f.level === "must" || !m.has(f.target)) m.set(f.target, f.level);
+    return m;
+  }, [raised]);
+  const dismiss = async (f: Flag) => {
+    try {
+      const next = dismissFlag(playbook, f);
+      await save(next);
+      setPlaybook(next);
+    } catch (e) {
+      setStatus(e instanceof Error ? e.message : String(e));
+    }
+  };
+  const jump = (target: string) => {
+    const card = document.querySelector<HTMLElement>(`[data-card="${CSS.escape(target)}"]`);
+    if (!card) return;
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    card.scrollIntoView({ block: "center", inline: "center", behavior: reduce ? "auto" : "smooth" });
+    card.querySelector<HTMLElement>("button")?.focus({ preventScroll: true });
   };
 
   const onDelete = () => {
@@ -194,7 +220,7 @@ function Editor({ initial }: { initial: Dataset }) {
               className="ed-input ed-command"
               aria-label="Command bar"
               list="ed-commands"
-              placeholder="Command (opener, comp…)"
+              placeholder="Command (opener, compâ€¦)"
               value={command}
               disabled={busy}
               onChange={(e) => setCommand(e.target.value)}
@@ -205,6 +231,7 @@ function Editor({ initial }: { initial: Dataset }) {
               ))}
             </datalist>
           </form>
+          <Attention flags={raised} onJump={jump} onDismiss={(f) => void dismiss(f)} />
           <Refresh disabled={!!session} onBusy={setRefreshing} />
           <span className="ed-status" role="status">
             {status}
@@ -218,6 +245,7 @@ function Editor({ initial }: { initial: Dataset }) {
             playbook={shown}
             lit={session?.boardId ?? null}
             allConditions
+            badges={badges}
             linking={linking}
             onOpen={editing}
             cardAction={(id) =>

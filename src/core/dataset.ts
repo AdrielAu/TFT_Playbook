@@ -12,7 +12,9 @@ import {
 // Raw, unvalidated file contents. `files` is keyed by path inside data/,
 // e.g. "sets/19/playbook.json". Callers (Vite glob, fs, tests) just supply JSON.
 export type RawData = { setting: unknown; aliases: unknown; files: Record<string, unknown> };
-export type Dataset = { setting: Setting; aliases: Aliases; playbook: Playbook; snapshot: Snapshot };
+// `previous` is the snapshot before the last accepted refresh (previous.json, committed with the set),
+// so flags can be worked out from committed files alone. Null until a refresh has been accepted.
+export type Dataset = { setting: Setting; aliases: Aliases; playbook: Playbook; snapshot: Snapshot; previous: Snapshot | null };
 
 // Only the published set is loaded, so a broken draft of a new set cannot take the site down.
 export function loadPublished(raw: RawData): Dataset {
@@ -33,5 +35,8 @@ export function loadPublished(raw: RawData): Dataset {
       throw new Error(`${path} is for set ${set} but sits in the folder for set ${setting.publishedSet}`);
     }
   }
-  return { setting, aliases, playbook, snapshot };
+  const previousPath = `${dir}/previous.json`;
+  const previous = raw.files[previousPath] === undefined ? null : parseSnapshot(raw.files[previousPath], previousPath);
+  if (previous && previous.set !== setting.publishedSet) throw new Error(`${previousPath} is for set ${previous.set}`);
+  return { setting, aliases, playbook, snapshot, previous };
 }
