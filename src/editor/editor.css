@@ -98,10 +98,22 @@ kbd {
   padding: var(--space-4); border: 2px solid var(--accent); border-radius: var(--radius-sm);
   background: var(--surface); color: var(--ink);
 }
-.ed-dialog::backdrop { background: rgb(0 0 0 / 0.6); }
+.ed-dialog::backdrop { background: var(--scrim); }
 .ed-dialog h2 { margin: 0 0 var(--space-3); font: 700 var(--text-lg) / 1.2 var(--font-display); text-transform: uppercase; }
 .ed-dialog h3 { margin: var(--space-3) 0 var(--space-1); font-size: var(--text-md); }
-.ed-dialog ul { margin: 0; padding-left: var(--space-4); max-height: 160px; overflow-y: auto; font-size: var(--text-sm); }
+.ed-dialog ul { margin: 0; padding: 0; list-style: none; max-height: 160px; overflow-y: auto; font-size: var(--text-sm); }
+.ed-dialog li { margin: 0 0 var(--space-1); }
+/* Publish rows: the level is in words ("Blocks publish" / "Warning") and in the shape, not only the colour.
+   A blocker is a solid bar with a filled tag; a warning is a dashed bar with an outlined tag. */
+.ed-dialog li[data-level] { display: flex; align-items: center; gap: var(--space-2); }
+.ed-dialog li[data-level] .ed-attn-jump { border-left-width: 4px; border-left-style: solid; }
+.ed-dialog li[data-level="must"] { background: var(--surface-raised); font-weight: 700; }
+.ed-dialog li[data-level="must"] .ed-attn-jump { border-left-color: var(--tier-s); }
+.ed-dialog li[data-level="look"] .ed-attn-jump { border-left-style: dashed; }
+.ed-row-tag { flex: none; padding: 0 var(--space-2); font-size: var(--text-xs); line-height: 1.6; border: 2px solid var(--tier-s); }
+.ed-dialog li[data-level="must"] .ed-row-tag { background: var(--tier-s); color: var(--tier-ink); }
+.ed-dialog li[data-level="look"] .ed-row-tag { border-color: var(--tier-b); border-style: dashed; color: var(--ink); }
+.ed-set { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); }
 .ed-step .hex-board { --hex-w: 50px; --hex-h: 58px; } /* 7 hexes must fit the narrow sheet */
 
 .ed-links { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }

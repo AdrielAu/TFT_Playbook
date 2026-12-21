@@ -32,6 +32,7 @@ Visual system for TFT Playbook. Audience, purpose and voice are in `PRODUCT.md`.
 
 - **Details sheet:** `--sheet-w` side sheet on the right at desktop, bottom sheet (max 85dvh, rounded top) at 700px and under. Not modal: the chart stays visible. Slides in over `--dur-sheet` (220ms, ease-out), none under reduced motion; no exit animation. Close button 44px, Esc closes, focus returns to the Details button. Sections: Units (48px icon, trait icons 30px on a round backing), Carries and Tanks (each with its own item row), Traits with counts, Positioning (comps), Notes, Comes from / Leads to.
 - **Hex board** (`src/ui/HexBoard.tsx`, shared with the editor): 4 rows by 7, hex `--hex-w` x `--hex-h` (64x74; 44x51 on a phone so it fits), odd rows shifted half a hex, cost-colour rim.
+- **Elevation tokens:** `--scrim` (the dark layer behind a modal dialog), `--shadow-sheet` and `--shadow-sheet-bottom` (under the side and bottom sheets), `--shadow-pop` (under the tooltip). Black at 0.4 to 0.6 alpha; no component writes a shadow or scrim colour itself.
 - **Tooltips** (`src/ui/Tip.tsx`): item icon 64px with its two component icons 36px; augment, hero augment and artifact text with a 72px icon. Hover or keyboard focus shows; a tap pins it on a phone and a tap elsewhere closes it.
 
 ## Gates

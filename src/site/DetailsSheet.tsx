@@ -7,7 +7,12 @@ export function DetailsSheet({ details, onClose, onOpenCard }: { details: Detail
   const close = useRef<HTMLButtonElement>(null);
   useEffect(() => close.current?.focus(), []);
   useEffect(() => {
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && !document.querySelector('[role="tooltip"]') && onClose();
+    // preventDefault tells the chart the Esc is used up, so it does not clear the trace as well.
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || document.querySelector('[role="tooltip"]')) return;
+      e.preventDefault();
+      onClose();
+    };
     document.addEventListener("keydown", esc);
     return () => document.removeEventListener("keydown", esc);
   }, [onClose]);

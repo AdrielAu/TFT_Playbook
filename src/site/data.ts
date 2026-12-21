@@ -1,17 +1,7 @@
-import { loadSet } from "../core/dataset";
-import setting from "../../data/setting.json";
-import aliases from "../../data/aliases.json";
+import { loadSet, type RawData } from "../core/dataset";
+import raw from "virtual:published-data";
 
-// Bundled at build time from committed files only; nothing is fetched. Only the published set's
-// files are loaded, so a newer set that is committed but not live stays out of the page.
-const modules = import.meta.glob("../../data/sets/*/*.json", { import: "default" });
-const prefix = `../../data/sets/${setting.publishedSet}/`;
-const files = Object.fromEntries(
-  await Promise.all(
-    Object.entries(modules)
-      .filter(([path]) => path.startsWith(prefix))
-      .map(async ([path, load]) => [path.replace("../../data/", ""), await load()] as const),
-  ),
-);
-
-export const dataset = loadSet({ setting, aliases, files });
+// Bundled at build time from committed files only; nothing is fetched. The virtual module
+// (scripts/published-data.ts) holds only the published set's files, so a newer set that is
+// committed but not live stays out of the build.
+export const dataset = loadSet(raw as RawData);

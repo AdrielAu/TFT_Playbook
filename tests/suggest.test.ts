@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parsePlaybook, parseSnapshot } from "../src/core/schema";
-import { isTraitAugment, pendingSuggestions, skipSuggestion, suggestLinks } from "../src/core/suggest";
+import { isTraitAugment, keepSkips, pendingSuggestions, skipSuggestion, suggestLinks } from "../src/core/suggest";
 import { snapshotFixture } from "./fixtures";
 
 const snapshot = parseSnapshot({
@@ -87,6 +87,20 @@ describe("suggestLinks", () => {
     expect(pendingSuggestions(pb, snapshot)).toEqual([{ condition: "c", board: "ie" }]);
     const skipped = skipSuggestion(skipSuggestion(pb, "c", "ie"), "c", "ie");
     expect(skipped.skippedSuggestions).toEqual([{ condition: "c", board: "ie" }]);
+  });
+});
+
+describe("keepSkips (a cancelled inbox keeps its skips)", () => {
+  it("adds skips for saved conditions and boards, and nothing else", () => {
+    const saved = make([sc("c", "item", "DA_InfinityEdge")]);
+    const kept = keepSkips(saved, [{ condition: "c", board: "ie" }, { condition: "new-in-sheet", board: "ie" }, { condition: "c", board: "nope" }]);
+    expect(kept.skippedSuggestions).toEqual([{ condition: "c", board: "ie" }]);
+    expect(pendingSuggestions(kept, snapshot)).toEqual([]);
+    expect(kept.links).toBe(saved.links); // nothing else from the sheet is kept
+  });
+  it("returns the saved playbook itself when there is nothing new to keep", () => {
+    const saved = make([sc("c", "item", "DA_InfinityEdge")], { skippedSuggestions: [{ condition: "c", board: "ie" }] });
+    expect(keepSkips(saved, [{ condition: "c", board: "ie" }])).toBe(saved);
   });
 });
 

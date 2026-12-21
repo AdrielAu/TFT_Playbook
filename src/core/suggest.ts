@@ -49,6 +49,16 @@ export function suggestLinks(c: StartingCondition, pb: Playbook, snapshot: Snaps
 export const pendingSuggestions = (pb: Playbook, snapshot: Snapshot): Suggestion[] =>
   pb.startingConditions.flatMap((c) => suggestLinks(c, pb, snapshot).map((board) => ({ condition: c.id, board })));
 
+/** The playbook with the skips made in a sheet that was then cancelled kept (story 75). Only pairs whose condition and board are saved count, so nothing points at what the cancel dropped. */
+export const keepSkips = (saved: Playbook, skips: Playbook["skippedSuggestions"]): Playbook => {
+  const merged = [...saved.skippedSuggestions];
+  for (const s of skips) {
+    const known = saved.startingConditions.some((c) => c.id === s.condition) && saved.boards.some((b) => b.id === s.board);
+    if (known && !merged.some((m) => m.condition === s.condition && m.board === s.board)) merged.push(s);
+  }
+  return merged.length === saved.skippedSuggestions.length ? saved : { ...saved, skippedSuggestions: merged };
+};
+
 export const skipSuggestion = (pb: Playbook, condition: string, board: string): Playbook =>
   pb.skippedSuggestions.some((s) => s.condition === condition && s.board === board)
     ? pb

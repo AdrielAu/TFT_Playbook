@@ -1,16 +1,18 @@
 import { mkdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { accept, buildProposal, freshPlaybook, fetchDdragon, latestVersion, newerVersion, type FetchJson, type Proposal, type Summary } from "../core/refresh";
+import { accept, buildProposal, carryOver, freshPlaybook, fetchDdragon, latestVersion, newerVersion, type CarryOver, type FetchJson, type Proposal, type Summary } from "../core/refresh";
 import { rememberUsed } from "../core/flags";
+import { errorMessage } from "../core/message";
 import { serializePlaybook, serializeSnapshot } from "../core/serialize";
 import { fetchWiki, type FetchText } from "../core/wiki";
-import { loadData } from "./api";
+import { checkRevision, loadData } from "./api";
 
 // Server side of the refresh. The proposal lives in memory until the maintainer accepts or
 // cancels; only accept and startNewSet write files.
 
 export type RefreshStatus = { current: string; latest: string | null; newer: string | null; error?: string };
-export type RefreshSummary = { ddragonVersion: string; detectedSet: number | null; newSet: boolean; summary: Summary };
+// `carryOver` is present for a new set only: what a fresh playbook would keep, shown before it is started.
+export type RefreshSummary = { ddragonVersion: string; detectedSet: number | null; newSet: boolean; summary: Summary; carryOver?: CarryOver };
 
 // Descriptive, with no personal details.
 export const USER_AGENT = "tft-playbook-editor/1.0 (hobby project; local editor tool, refresh on demand)";
@@ -50,22 +52,30 @@ export function createRefresh(dataDir: string, fetcher: FetchJson = fetchJson, w
         const latest = await latestVersion(fetcher);
         return { current: snapshot.ddragonVersion, latest, newer: newerVersion(latest, snapshot) };
       } catch (e) {
-        return { current: snapshot.ddragonVersion, latest: null, newer: null, error: e instanceof Error ? e.message : String(e) };
+        return { current: snapshot.ddragonVersion, latest: null, newer: null, error: errorMessage(e) };
       }
     },
     async start(): Promise<RefreshSummary> {
-      const { snapshot, aliases } = current();
+      const { snapshot, aliases, playbook } = current();
       const ddragon = await fetchDdragon(fetcher, await latestVersion(fetcher));
       // A blocked or broken wiki fails the whole refresh before anything is proposed; no file is touched.
       const wiki = await fetchWiki(wikiFetcher);
       proposal = buildProposal({ snapshot, aliases, ddragon, wiki });
-      return { ddragonVersion: proposal.snapshot.ddragonVersion, detectedSet: proposal.detectedSet, newSet: proposal.newSet, summary: proposal.summary };
+      return {
+        ddragonVersion: proposal.snapshot.ddragonVersion,
+        detectedSet: proposal.detectedSet,
+        newSet: proposal.newSet,
+        summary: proposal.summary,
+        ...(proposal.newSet ? { carryOver: carryOver(playbook, snapshot, proposal.snapshot) } : {}),
+      };
     },
     cancel(): void {
       proposal = null;
     },
-    accept(patch: string): void {
+    // `revision` is what the page was built from; a page that is out of date cannot accept.
+    accept(patch: string, revision: unknown): void {
       if (!proposal) throw new Error("no refresh is waiting");
+      checkRevision(dataDir, current().snapshot.set, revision);
       if (proposal.newSet) throw new Error(`Data Dragon is on set ${proposal.detectedSet}, a new set: start a fresh playbook instead of accepting`);
       const { snapshot: old, playbook } = current();
       const snapshot = accept(proposal, patch);
@@ -81,8 +91,9 @@ export function createRefresh(dataDir: string, fetcher: FetchJson = fetchJson, w
     },
     // A new set gets its own folder with a fresh playbook. Set files that already exist are never
     // touched, and the published-set setting is not changed (Publish does that, when asked).
-    startNewSet(patch: string): { set: number; carried: number } {
+    startNewSet(patch: string, revision: unknown): { set: number; carried: number } {
       if (!proposal?.newSet) throw new Error("the waiting refresh is not a new set");
+      checkRevision(dataDir, current().snapshot.set, revision);
       const { playbook } = current();
       const snapshot = accept(proposal, patch);
       const fresh = freshPlaybook(playbook, snapshot);

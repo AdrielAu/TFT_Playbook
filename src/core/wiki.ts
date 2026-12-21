@@ -1,5 +1,6 @@
 import { LuaFactory } from "wasmoon";
 import { z } from "zod";
+import { errorMessage } from "./message";
 import { ValidationError } from "./schema";
 
 // The League wiki's unit and item data modules (Lua, CC BY-SA 3.0), read at refresh time.
@@ -79,7 +80,7 @@ async function lua(source: string, file: string): Promise<unknown> {
   try {
     return await runLua(source);
   } catch (e) {
-    throw new Error(`${file} could not be read: ${e instanceof Error ? e.message : String(e)}`);
+    throw new Error(`${file} could not be read: ${errorMessage(e)}`);
   }
 }
 
@@ -109,7 +110,7 @@ export async function fetchWiki(fetchText: FetchText): Promise<WikiData> {
     [units, items] = await Promise.all([fetchText(wikiUnitsUrl), fetchText(wikiItemsUrl)]);
   } catch (e) {
     throw new Error(
-      `The League wiki could not be fetched (${e instanceof Error ? e.message : String(e)}). It may be blocking automated requests; nothing was changed, and the last good data is kept.`,
+      `The League wiki could not be fetched (${errorMessage(e)}). It may be blocking automated requests; nothing was changed, and the last good data is kept.`,
     );
   }
   return parseWiki({ units, items });

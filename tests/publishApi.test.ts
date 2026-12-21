@@ -5,7 +5,9 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { serializePlaybook } from "../src/core/serialize";
 import { parsePlaybook } from "../src/core/schema";
-import { checkData, publish } from "../src/editor/publishApi";
+import { dataFiles } from "../src/editor/publishApi";
+import { editedSet, revisionOf } from "../src/editor/api";
+import { checkData, publish as publishWith, previewPublish } from "../src/editor/publishApi";
 
 const git = (cwd: string, ...args: string[]) =>
   execFileSync("git", args, { cwd, encoding: "utf8", env: { ...process.env, GIT_TERMINAL_PROMPT: "0" } }).trimEnd();
@@ -31,6 +33,9 @@ function setup() {
   expect(git(repo, "remote", "get-url", "origin").startsWith(root)).toBe(true);
   return { root, origin, repo, data: join(repo, "data") };
 }
+// What the page would send: the set it is viewing (the highest by default) and the revision it loaded.
+const publish = (data: string, extra: { set?: number; switchTo?: unknown } = {}) =>
+  publishWith(data, { revision: revisionOf(data, extra.set ?? editedSet(data)), ...extra });
 const playbookFile = (data: string) => join(data, "sets/19/playbook.json");
 const edit = (data: string, f: (p: any) => void) => {
   const p = parsePlaybook(JSON.parse(readFileSync(playbookFile(data), "utf8")));
@@ -54,6 +59,27 @@ describe("publish", () => {
     expect(git(origin, "rev-parse", "main")).toBe(git(repo, "rev-parse", "HEAD"));
     expect(readFileSync(join(repo, "notes.txt"), "utf8")).toBe("two\n");
     expect(git(repo, "status", "--porcelain")).toBe(" M notes.txt\nM  other.txt\n?? new.txt");
+  });
+
+  it("commits only the known data files, not a leftover .tmp or a stray file beside them", async () => {
+    const { origin, data } = setup();
+    rename(data);
+    writeFileSync(join(data, "sets/19/playbook.json.tmp"), "half written");
+    writeFileSync(join(data, "sets/19/notes.txt"), "mine");
+    writeFileSync(join(data, "scratch.json"), "{}");
+    expect(await publish(data)).toMatchObject({ ok: true });
+    expect(git(origin, "show", "--name-only", "--format=", "main")).toBe("data/sets/19/playbook.json");
+    expect(dataFiles(data)).toEqual(["setting.json", "aliases.json", "sets/19/playbook.json", "sets/19/snapshot.json"]);
+  });
+
+  it("refuses a page that is out of date, committing nothing", async () => {
+    const { repo, origin, data } = setup();
+    const stale = revisionOf(data, 19);
+    rename(data); // saved by another tab since the page loaded
+    const before = git(origin, "rev-parse", "main");
+    expect(() => publishWith(data, { revision: stale })).toThrow(/changed on disk/);
+    expect(git(origin, "rev-parse", "main")).toBe(before);
+    expect(git(repo, "rev-parse", "HEAD")).toBe(before);
   });
 
   it("refuses with the blockers, committing nothing", async () => {
@@ -148,7 +174,7 @@ describe("publishing a new set", () => {
     const { origin, data } = setup();
     draft(data, broken);
     expect(checkData(data).blockers).toEqual([]);
-    expect(checkData(data, true).blockers.length).toBeGreaterThan(0);
+    expect(checkData(data, 20).blockers.length).toBeGreaterThan(0);
     const r = await publish(data, { switchTo: 20 });
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.blockers?.length).toBeGreaterThan(0);
@@ -173,6 +199,22 @@ describe("publishing a new set", () => {
     }
     expect(settingIn(data)).toBe(19);
     expect(git(repo, "rev-parse", "HEAD")).toBe(before);
+  });
+  it("can switch back to an older set that is being viewed, only when asked", async () => {
+    const { origin, data } = setup();
+    draft(data);
+    expect(await publish(data, { switchTo: 20 })).toMatchObject({ ok: true, publishedSet: 20 });
+    expect(await publish(data, { set: 19 })).toMatchObject({ ok: false }); // nothing changed, not switched
+    expect(settingIn(data)).toBe(20);
+    expect(previewPublish(data, 19, true)).toMatchObject({ publishedSet: 20, editedSet: 19 });
+    expect(await publish(data, { set: 19, switchTo: 19 })).toMatchObject({ ok: true, publishedSet: 19 });
+    expect(JSON.parse(git(origin, "show", "main:data/setting.json"))).toEqual({ publishedSet: 19 });
+  });
+  it("refuses to switch to a set the page is not viewing", async () => {
+    const { data } = setup();
+    draft(data);
+    expect(await publish(data, { set: 19, switchTo: 20 })).toMatchObject({ ok: false });
+    expect(settingIn(data)).toBe(19);
   });
   it("puts the setting back when the push is rejected", async () => {
     const { origin, data } = setup();
