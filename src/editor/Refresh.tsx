@@ -84,12 +84,15 @@ export function Refresh({ disabled, onBusy }: { disabled: boolean; onBusy: (busy
             {summary.newSet && (
               <p className="ed-error" role="alert">Unit ids are now set {summary.detectedSet}. Starting a new set is not built yet, so this refresh cannot be accepted.</p>
             )}
-            {s.added.length + s.removed.length + s.renamed.length + s.costChanges.length === 0 && <p>Nothing changed.</p>}
+            {s.added.length + s.removed.length + s.renamed.length + s.costChanges.length + s.traitChanges.length + s.recipeChanges.length === 0 && <p>Nothing changed.</p>}
             {list("Added", s.added.map((x) => `${x.category}: ${x.name} (${x.id})`))}
             {list("Removed", s.removed.map((x) => `${x.category}: ${x.name} (${x.id})`))}
             {list("Renamed", s.renamed.map((x) => `${x.category}: ${x.from} → ${x.to}`))}
             {list("Unit cost changes", s.costChanges.map((x) => `${x.name}: ${x.from} → ${x.to}`))}
-            {list("Units with no trait data yet", s.unmatchedUnits)}
+            {list("Unit trait changes", s.traitChanges.map((x) => `${x.name}: ${x.from.join(" + ")} → ${x.to.join(" + ")}`))}
+            {list("Recipe changes", s.recipeChanges.map((x) => `${x.name}: ${x.from.join(" + ")} → ${x.to.join(" + ")}`))}
+            {list("Units the wiki did not match (traits kept as they were)", s.unmatchedUnits)}
+            {list("Completed items and emblems with no recipe", s.itemsWithoutRecipe)}
             {list("Check these id habits", s.habitWarnings)}
             <label className="ed-label">
               Patch label (such as 19.2)
