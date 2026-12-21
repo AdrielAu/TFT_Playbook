@@ -7,8 +7,10 @@ import { displayOrder, keepOrder } from "../core/route";
 import { neighbours, trace } from "../core/trace";
 import type { CardView } from "../ui/cardView";
 import { PlaybookCard } from "../ui/Parts";
+import { openTarget, tracesClick, type Click } from "./clicks";
 import { frameRoute, restingBox, slideCards, type Spot } from "./gather";
 import { curve, type Curve } from "./links";
+import { rememberScroll, type ScrollMemory } from "./scrollPlan";
 
 // The editor reuses this chart and passes the optional props; the site passes none of them.
 export type ChartExtras = {
@@ -66,16 +68,20 @@ export function Chart({
   onDetails?: (id: string, opener: HTMLElement) => void;
 } & ChartExtras) {
   const chart = useRef<HTMLDivElement>(null);
-  const [picked, setFocus] = useState<string | null>(null);
+  const [tracedId, setFocus] = useState<string | null>(null);
+  // A traced card that was deleted (the editor) is no trace: nothing may stay dimmed on a card that is gone.
+  const picked = tracedId && Object.values(columns).some((c) => c.cards.some((x) => x.id === tracedId)) ? tracedId : null;
+  useEffect(() => {
+    if (tracedId && !picked) setFocus(null);
+  }, [tracedId, picked]);
   const from = linking?.from;
   const focus = from ? null : (lit ?? picked);
   const [curves, setCurves] = useState<Array<Curve | null>>([]);
   // The route comes together: traced or picked cards first. While linking or with a sheet open
   // the cards keep the order they had, so nothing moves under the pointer between clicks.
   const hold = still || !!linking;
-  const shown = useRef<Columns | null>(null);
-  const ordered = hold && shown.current ? keepOrder(columns, shown.current) : displayOrder(columns, playbook, picks, focus);
-  shown.current = ordered;
+  const onScreen = useRef<Columns | null>(null); // the order of the last commit, which a held chart keeps
+  const ordered = hold && onScreen.current ? keepOrder(columns, onScreen.current) : displayOrder(columns, playbook, picks, focus);
   const path = from ? neighbours(playbook, from) : focus ? trace(playbook, focus) : null;
   const hl = highlight(playbook, picks, focus);
   // The Starting condition column shows only picked conditions, plus dashed ones on a traced path.
@@ -86,11 +92,12 @@ export function Chart({
     return { key, col, cards };
   });
   const orderKey = rows.map((r) => r.cards.map((c) => c.id).join(",")).join("|");
-  const here = useRef(new Map<string, Spot>()); // where each card rests, as of the last measure
-  const focused = useRef<Element | null>(null);
-  focused.current = chart.current?.contains(document.activeElement) ? document.activeElement : null; // before the DOM is reordered
-  const placed = useRef<string | null>(null); // the trace the order was last gathered for
-  const scrolled = useRef(0); // the page's scroll before the trace began
+  const resting = useRef(new Map<string, Spot>()); // where each card rests, as of the last measure
+  // What has focus now, before this render's DOM change moves it. Read here and used by this render's own effect,
+  // so a render that React discards or runs twice leaves nothing behind.
+  const active = typeof document === "undefined" ? null : document.activeElement;
+  const hadFocus = active && chart.current?.contains(active) ? active : null;
+  const scrollMemory = useRef<ScrollMemory>({ traced: null, picking: false, origin: null, beforeTrace: null });
   const lastOrder = useRef(orderKey);
 
   useEffect(() => {
@@ -107,7 +114,7 @@ export function Chart({
     // Where each card rests once any slide is done, so a card mid-slide is measured as if it had arrived.
     const spot = new Map<string, Spot>();
     el.querySelectorAll<HTMLElement>("li[data-card]").forEach((li) => spot.set(li.dataset.card!, restingBox(li, el)));
-    here.current = spot;
+    resting.current = spot;
     const edge = (id: string, side: "right" | "left") => {
       const r = spot.get(id);
       return r && { x: side === "right" ? r.x + r.w : r.x, y: r.y + r.h / 2 };
@@ -121,19 +128,24 @@ export function Chart({
     );
   }, [playbook, shownKey, view, orderKey]);
 
+  useLayoutEffect(() => {
+    onScreen.current = ordered;
+  });
+
   // New order: put focus back, slide the cards from where they were (before measure replaces that), and scroll.
+  const picking = picks.length > 0;
   useLayoutEffect(() => {
     const el = chart.current!;
-    const was = focused.current;
-    if (was instanceof HTMLElement && was.isConnected && document.activeElement !== was) was.focus({ preventScroll: true });
-    if (lastOrder.current !== orderKey) slideCards(el, here.current);
+    if (hadFocus instanceof HTMLElement && hadFocus.isConnected && document.activeElement !== hadFocus) hadFocus.focus({ preventScroll: true });
+    if (lastOrder.current !== orderKey) slideCards(el, resting.current);
     lastOrder.current = orderKey;
-    if (hold || placed.current === picked) return;
-    if (picked && !placed.current) scrolled.current = scrollY;
-    if (picked) frameRoute(el, picked);
-    else scrollTo({ top: scrolled.current, behavior: "instant" });
-    placed.current = picked;
-  }, [orderKey, hold, picked]);
+    if (hold) return;
+    const now = { traced: picked, picking, scroll: scrollY, chartTop: el.getBoundingClientRect().top + scrollY };
+    const { memory, act } = rememberScroll(scrollMemory.current, now);
+    scrollMemory.current = memory;
+    if (act && "frame" in act) frameRoute(el, act.frame);
+    else if (act) scrollTo({ top: act.to, behavior: "instant" });
+  }, [orderKey, hold, picked, picking]);
   useLayoutEffect(measure, [measure]);
   useEffect(() => {
     const ro = new ResizeObserver(measure);
@@ -145,9 +157,9 @@ export function Chart({
   }, [measure]);
 
   const toggle = (id: string) => setFocus((f) => (f === id ? null : id));
-  // The card the last single click landed on. A double-click's second click can land on another card
+  // The card the last click that traced landed on. A double-click's second click can land on another card
   // (the first one moved the cards), so a double-click opens the card the first click traced.
-  const clicked = useRef<{ id: string; at: number } | null>(null);
+  const clicked = useRef<Click | null>(null);
 
   return (
     <div
@@ -158,8 +170,8 @@ export function Chart({
       onDoubleClick={
         onOpen &&
         ((e) => {
-          const last = clicked.current;
-          const id = last && e.timeStamp - last.at < 800 ? last.id : (e.target as Element).closest<HTMLElement>("[data-card]")?.dataset.card;
+          const t = e.target as Element;
+          const id = openTarget(clicked.current, { at: e.timeStamp, x: e.clientX, y: e.clientY }, { card: t.closest<HTMLElement>("[data-card]")?.dataset.card, own: !!t.closest(OWN_CLICK) });
           if (id) onOpen(id);
         })
       }
@@ -209,7 +221,15 @@ export function Chart({
             <ul>
               {cards.map((card) => {
                 const k = hl.counts.get(card.id) ?? 0;
-                const ghost = hl.ghosts.includes(card.id);
+                const ghost = !allConditions && hl.ghosts.includes(card.id); // a dashed card needs a picker; the editor has no picks
+                const pickRow = ghost && (
+                  <>
+                    <span className="ghost-note">(not picked)</span>
+                    <button type="button" className="pick-btn" onClick={() => onPick(card.condition!.id)}>
+                      Pick
+                    </button>
+                  </>
+                );
                 const look = hl.active ? (k === 0 ? "dim" : hl.n > 1 && k > 1 ? "strong" : "lit") : undefined;
                 return (
                 <li
@@ -232,19 +252,24 @@ export function Chart({
                     // A click inside a tooltip bubbles here through React's tree but sits outside the card in the page.
                     if (!e.currentTarget.contains(e.target as Node) || (e.target as Element).closest(OWN_CLICK)) return;
                     if (linking) return linking.faded.has(card.id) || linking.onPick(card.id);
-                    if (e.detail < 2) clicked.current = { id: card.id, at: e.timeStamp };
-                    if (e.detail < 2) toggle(card.id); // the second click of a double-click only opens
+                    const click = { id: card.id, at: e.timeStamp, x: e.clientX, y: e.clientY };
+                    if (!tracesClick(clicked.current, { ...click, detail: e.detail }, !!onOpen)) return; // the second click of a double-click only opens
+                    clicked.current = click;
+                    toggle(card.id);
                   }}
                 >
-                  <PlaybookCard view={view} card={card} traced={focus === card.id} action={cardAction?.(card.id)} {...(card.condition || !onDetails ? {} : { onDetails })} />
-                  {ghost && (
-                    <div className="ghost-bar">
-                      <span>(not picked)</span>
-                      <button type="button" className="pick-btn" onClick={() => onPick(card.condition!.id)}>
-                        Pick
-                      </button>
-                    </div>
-                  )}
+                  <PlaybookCard view={view} card={card} traced={focus === card.id} action={
+                      view === "compact" && pickRow ? (
+                        <>
+                          {pickRow}
+                          {cardAction?.(card.id)}
+                        </>
+                      ) : (
+                        cardAction?.(card.id)
+                      )
+                    }
+                    {...(card.condition || !onDetails ? {} : { onDetails })} />
+                  {view === "full" && pickRow && <div className="ghost-bar">{pickRow}</div>}
                   {badges?.get(card.id) && (
                     <span className="flag-badge" data-level={badges.get(card.id)}>
                       {badges.get(card.id) === "must" ? "Must fix" : "Worth a look"}

@@ -23,11 +23,14 @@ function boardCards(playbook: Playbook, snapshot: Snapshot, kind: "opener" | "tr
       id: b.id,
       name: b.name,
       ...(b.tier ? { tier: b.tier } : {}),
-      units: b.units.map((u) => ({
-        unit: resolve("unit", u, playbook, snapshot),
-        carry: b.carries.some((c) => c.unit === u),
-        items: (b.carries.find((c) => c.unit === u)?.items ?? []).map((i) => resolve("item", i, playbook, snapshot)),
-      })),
+      units: b.units.map((u) => {
+        const carry = b.carries.find((c) => c.unit === u);
+        return {
+          unit: resolve("unit", u, playbook, snapshot),
+          carry: !!carry,
+          items: (carry?.items ?? []).map((i) => resolve("item", i, playbook, snapshot)),
+        };
+      }),
     }))
     .sort((a, b) => rank(a.tier) - rank(b.tier));
 }

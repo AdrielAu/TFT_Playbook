@@ -8,20 +8,21 @@ import "./ui.css";
 
 export const LEFT = "left the game";
 
-export function Icon({ r, size }: { r: Resolved; size: number }) {
-  if (!r.iconUrl) return <span className="icon" style={{ width: size, height: size }} aria-hidden="true" />;
+// Without `size` the stylesheet sizes the icon (the card icons: tokens.css, so Compact, Full and touch have one source).
+export function Icon({ r, size }: { r: Resolved; size?: number }) {
+  if (!r.iconUrl) return <span className="icon" style={size ? { width: size, height: size } : undefined} aria-hidden="true" />;
   // Name is shown (units, conditions) or given as the alt text (items), so screen readers get one label.
-  return <img className="icon" src={r.iconUrl} width={size} height={size} alt="" loading="lazy" decoding="async" />;
+  return <img className="icon" src={r.iconUrl} {...(size ? { width: size, height: size } : {})} alt="" loading="lazy" decoding="async" />;
 }
 
-export function ItemRow({ items, label, size = 40 }: { items: Resolved[]; label: string; size?: number }) {
+export function ItemRow({ items, label }: { items: Resolved[]; label: string }) {
   if (items.length === 0) return null;
   return (
     <ul className="item-row" aria-label={label}>
       {items.map((item, i) => (
         <li key={`${item.id}-${i}`} className={`item${item.gone ? " gone" : ""}`}>
           <Tip tip={item}>
-            <Icon r={item} size={size} />
+            <Icon r={item} />
             <span className="sr-only">
               {item.name}
               {item.gone ? ` (${LEFT})` : ""}
@@ -36,7 +37,7 @@ export function ItemRow({ items, label, size = 40 }: { items: Resolved[]; label:
 export function UnitTile({ unit, items }: CardUnit) {
   return (
     <div className={`unit${unit.gone ? " gone" : ""}`} data-cost={unit.cost}>
-      <Icon r={unit} size={60} />
+      <Icon r={unit} />
       <span className="unit-name">{unit.name}</span>
       {unit.gone && <span className="sr-only">({LEFT})</span>}
       <ItemRow items={items} label={`${unit.name} items`} />
@@ -49,13 +50,13 @@ export function CompactUnit({ unit, items }: CardUnit) {
   return (
     <div className={`unit${unit.gone ? " gone" : ""}`} data-cost={unit.cost}>
       <Tip tip={unit}>
-        <Icon r={unit} size={34} />
+        <Icon r={unit} />
         <span className="sr-only">
           {unit.name}
           {unit.gone ? ` (${LEFT})` : ""}
         </span>
       </Tip>
-      <ItemRow items={items} label={`${unit.name} items`} size={18} />
+      <ItemRow items={items} label={`${unit.name} items`} />
     </div>
   );
 }
@@ -90,7 +91,7 @@ export function PlaybookCard({
   );
   const conditionIcon = condition && (
     <Tip tip={condition}>
-      <Icon r={condition} size={compact ? 28 : 60} />
+      <Icon r={condition} />
       <span className="sr-only">{condition.name}</span>
     </Tip>
   );
