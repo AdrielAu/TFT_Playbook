@@ -1,0 +1,150 @@
+{
+ "type": "tft-trait",
+ "version": "16.24.1",
+ "data": {
+  "DA_Bodyguard19": {
+   "id": "DA_Bodyguard19",
+   "name": "Bodyguard",
+   "image": {
+    "full": "DA_Bodyguard19.png",
+    "group": "tft-trait"
+   }
+  },
+  "DA_DemonVision19": {
+   "id": "DA_DemonVision19",
+   "name": "Rock",
+   "image": {
+    "full": "DA_DemonVision19.png",
+    "group": "tft-trait"
+   }
+  },
+  "DA_Encore19": {
+   "id": "DA_Encore19",
+   "name": "Encore",
+   "image": {
+    "full": "DA_Encore19.png",
+    "group": "tft-trait"
+   }
+  },
+  "DA_Frontman19": {
+   "id": "DA_Frontman19",
+   "name": "Frontman",
+   "image": {
+    "full": "DA_Frontman19.png",
+    "group": "tft-trait"
+   }
+  },
+  "DA_Heartsteel19": {
+   "id": "DA_Heartsteel19",
+   "name": "Heartsteel",
+   "image": {
+    "full": "DA_Heartsteel19.png",
+    "group": "tft-trait"
+   }
+  },
+  "DA_Hitmaker19": {
+   "id": "DA_Hitmaker19",
+   "name": "Hitmaker",
+   "image": {
+    "full": "DA_Hitmaker19.png",
+    "group": "tft-trait"
+   }
+  },
+  "DA_Illbeats19": {
+   "id": "DA_Illbeats19",
+   "name": "Illbeats",
+   "image": {
+    "full": "DA_Illbeats19.png",
+    "group": "tft-trait"
+   }
+  },
+  "DA_IonicSpark19": {
+   "id": "DA_IonicSpark19",
+   "name": "Ionic Spark",
+   "image": {
+    "full": "DA_IonicSpark19.png",
+    "group": "tft-trait"
+   }
+  },
+  "DA_Jazz19": {
+   "id": "DA_Jazz19",
+   "name": "Jazz",
+   "image": {
+    "full": "DA_Jazz19.png",
+    "group": "tft-trait"
+   }
+  },
+  "DA_Juggernaut19": {
+   "id": "DA_Juggernaut19",
+   "name": "Juggernaut",
+   "image": {
+    "full": "DA_Juggernaut19.png",
+    "group": "tft-trait"
+   }
+  },
+  "DA_KDA19": {
+   "id": "DA_KDA19",
+   "name": "K/DA",
+   "image": {
+    "full": "DA_KDA19.png",
+    "group": "tft-trait"
+   }
+  },
+  "DA_Manager19": {
+   "id": "DA_Manager19",
+   "name": "Manager",
+   "image": {
+    "full": "DA_Manager19.png",
+    "group": "tft-trait"
+   }
+  },
+  "DA_Mosher19": {
+   "id": "DA_Mosher19",
+   "name": "Slayer",
+   "image": {
+    "full": "DA_Mosher19.png",
+    "group": "tft-trait"
+   }
+  },
+  "DA_OceanSong19": {
+   "id": "DA_OceanSong19",
+   "name": "Beach Pop",
+   "image": {
+    "full": "DA_OceanSong19.png",
+    "group": "tft-trait"
+   }
+  },
+  "DA_Pentakill19": {
+   "id": "DA_Pentakill19",
+   "name": "Pentakill",
+   "image": {
+    "full": "DA_Pentakill19.png",
+    "group": "tft-trait"
+   }
+  },
+  "DA_Swiftstriker19": {
+   "id": "DA_Swiftstriker19",
+   "name": "Swiftstriker",
+   "image": {
+    "full": "DA_Swiftstriker19.png",
+    "group": "tft-trait"
+   }
+  },
+  "DA_Trickshot19": {
+   "id": "DA_Trickshot19",
+   "name": "Trickshot",
+   "image": {
+    "full": "DA_Trickshot19.png",
+    "group": "tft-trait"
+   }
+  },
+  "DA_TrueDamage19": {
+   "id": "DA_TrueDamage19",
+   "name": "True Damage",
+   "image": {
+    "full": "DA_TrueDamage19.png",
+    "group": "tft-trait"
+   }
+  }
+ }
+}

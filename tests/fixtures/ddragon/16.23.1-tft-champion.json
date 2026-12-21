@@ -1,0 +1,182 @@
+{
+ "type": "tft-champion",
+ "version": "16.23.1",
+ "data": {
+  "DA_Ashe19": {
+   "id": "DA_Ashe19",
+   "name": "Ashe",
+   "tier": 2,
+   "cost": 2,
+   "image": {
+    "full": "DA_Ashe19_Splash.png",
+    "icon": "DA_Ashe19.png",
+    "group": "tft-champion"
+   }
+  },
+  "DA_Draven19": {
+   "id": "DA_Draven19",
+   "name": "Draven",
+   "tier": 3,
+   "cost": 3,
+   "image": {
+    "full": "DA_Draven19_Splash.png",
+    "icon": "DA_Draven19.png",
+    "group": "tft-champion"
+   }
+  },
+  "DA_Elise19": {
+   "id": "DA_Elise19",
+   "name": "Elise",
+   "tier": 1,
+   "cost": 1,
+   "image": {
+    "full": "DA_Elise19_Splash.png",
+    "icon": "DA_Elise19.png",
+    "group": "tft-champion"
+   }
+  },
+  "DA_Jinx19": {
+   "id": "DA_Jinx19",
+   "name": "Jinx",
+   "tier": 4,
+   "cost": 4,
+   "image": {
+    "full": "DA_Jinx19_Splash.png",
+    "icon": "DA_Jinx19.png",
+    "group": "tft-champion"
+   }
+  },
+  "DA_KSante19": {
+   "id": "DA_KSante19",
+   "name": "K'Sante",
+   "tier": 3,
+   "cost": 3,
+   "image": {
+    "full": "DA_KSante19_Splash.png",
+    "icon": "DA_KSante19.png",
+    "group": "tft-champion"
+   }
+  },
+  "DA_Kayle19": {
+   "id": "DA_Kayle19",
+   "name": "Kayle",
+   "tier": 4,
+   "cost": 4,
+   "image": {
+    "full": "DA_Kayle19_Splash.png",
+    "icon": "DA_Kayle19.png",
+    "group": "tft-champion"
+   }
+  },
+  "DA_Kennen19": {
+   "id": "DA_Kennen19",
+   "name": "Kennen",
+   "tier": 1,
+   "cost": 1,
+   "image": {
+    "full": "DA_Kennen19_Splash.png",
+    "icon": "DA_Kennen19.png",
+    "group": "tft-champion"
+   }
+  },
+  "DA_Leona19": {
+   "id": "DA_Leona19",
+   "name": "Leona",
+   "tier": 4,
+   "cost": 4,
+   "image": {
+    "full": "DA_Leona19_Splash.png",
+    "icon": "DA_Leona19.png",
+    "group": "tft-champion"
+   }
+  },
+  "DA_Lucian19": {
+   "id": "DA_Lucian19",
+   "name": "Lucian",
+   "tier": 2,
+   "cost": 2,
+   "image": {
+    "full": "DA_Lucian19_Splash.png",
+    "icon": "DA_Lucian19.png",
+    "group": "tft-champion"
+   }
+  },
+  "DA_Sett19": {
+   "id": "DA_Sett19",
+   "name": "Sett",
+   "tier": 1,
+   "cost": 1,
+   "image": {
+    "full": "DA_Sett19_Splash.png",
+    "icon": "DA_Sett19.png",
+    "group": "tft-champion"
+   }
+  },
+  "DA_Taric19": {
+   "id": "DA_Taric19",
+   "name": "Taric",
+   "tier": 1,
+   "cost": 1,
+   "image": {
+    "full": "DA_Taric19_Splash.png",
+    "icon": "DA_Taric19.png",
+    "group": "tft-champion"
+   }
+  },
+  "DA_Vayne19": {
+   "id": "DA_Vayne19",
+   "name": "Vayne",
+   "tier": 4,
+   "cost": 4,
+   "image": {
+    "full": "DA_Vayne19_Splash.png",
+    "icon": "DA_Vayne19.png",
+    "group": "tft-champion"
+   }
+  },
+  "DA_Yone19": {
+   "id": "DA_Yone19",
+   "name": "Yone",
+   "tier": 4,
+   "cost": 4,
+   "image": {
+    "full": "DA_Yone19_Splash.png",
+    "icon": "DA_Yone19.png",
+    "group": "tft-champion"
+   }
+  },
+  "DA_19_Ahri": {
+   "id": "DA_19_Ahri",
+   "name": "Ahri",
+   "tier": 4,
+   "cost": 4,
+   "image": {
+    "full": "DA_19_Ahri_Splash.png",
+    "icon": "DA_19_Ahri.png",
+    "group": "tft-champion"
+   }
+  },
+  "DA_Seraphine19_Indie": {
+   "id": "DA_Seraphine19_Indie",
+   "name": "Seraphine",
+   "tier": 2,
+   "cost": 2,
+   "image": {
+    "full": "DA_Seraphine19_Indie_Splash.png",
+    "icon": "DA_Seraphine19_Indie.png",
+    "group": "tft-champion"
+   }
+  },
+  "DA_Tibbers19": {
+   "id": "DA_Tibbers19",
+   "name": "Tibbers",
+   "tier": 3,
+   "cost": 3,
+   "image": {
+    "full": "DA_Tibbers19_Splash.png",
+    "icon": "DA_Tibbers19.png",
+    "group": "tft-champion"
+   }
+  }
+ }
+}

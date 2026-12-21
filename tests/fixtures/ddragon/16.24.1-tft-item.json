@@ -1,0 +1,222 @@
+{
+ "type": "tft-item",
+ "version": "16.24.1",
+ "data": {
+  "DA_Artifact_Fishbones": {
+   "id": "DA_Artifact_Fishbones",
+   "name": "Fishbones",
+   "image": {
+    "full": "DA_Artifact_Fishbones.png",
+    "group": "tft-item"
+   }
+  },
+  "DA_Bloodthirster": {
+   "id": "DA_Bloodthirster",
+   "name": "Bloodthirster",
+   "image": {
+    "full": "DA_Bloodthirster.png",
+    "group": "tft-item"
+   }
+  },
+  "DA_BrambleVest": {
+   "id": "DA_BrambleVest",
+   "name": "Bramble Vest",
+   "image": {
+    "full": "DA_BrambleVest.png",
+    "group": "tft-item"
+   }
+  },
+  "DA_Component_BFSword": {
+   "id": "DA_Component_BFSword",
+   "name": "B.F. Sword",
+   "image": {
+    "full": "DA_Component_BFSword.png",
+    "group": "tft-item"
+   }
+  },
+  "DA_Component_ChainVest": {
+   "id": "DA_Component_ChainVest",
+   "name": "Chain Vest",
+   "image": {
+    "full": "DA_Component_ChainVest.png",
+    "group": "tft-item"
+   }
+  },
+  "DA_Component_GiantsBelt": {
+   "id": "DA_Component_GiantsBelt",
+   "name": "Giant's Belt",
+   "image": {
+    "full": "DA_Component_GiantsBelt.png",
+    "group": "tft-item"
+   }
+  },
+  "DA_Component_NeedlesslyLargeRod": {
+   "id": "DA_Component_NeedlesslyLargeRod",
+   "name": "Needlessly Large Rod",
+   "image": {
+    "full": "DA_Component_NeedlesslyLargeRod.png",
+    "group": "tft-item"
+   }
+  },
+  "DA_Component_NegatronCloak": {
+   "id": "DA_Component_NegatronCloak",
+   "name": "Negatron Cloak",
+   "image": {
+    "full": "DA_Component_NegatronCloak.png",
+    "group": "tft-item"
+   }
+  },
+  "DA_Component_RecurveBow": {
+   "id": "DA_Component_RecurveBow",
+   "name": "Recurve Bow",
+   "image": {
+    "full": "DA_Component_RecurveBow.png",
+    "group": "tft-item"
+   }
+  },
+  "DA_Component_SparringGloves": {
+   "id": "DA_Component_SparringGloves",
+   "name": "Sparring Gloves",
+   "image": {
+    "full": "DA_Component_SparringGloves.png",
+    "group": "tft-item"
+   }
+  },
+  "DA_Component_TearOfTheGoddess": {
+   "id": "DA_Component_TearOfTheGoddess",
+   "name": "Tear Of The Goddess",
+   "image": {
+    "full": "DA_Component_TearOfTheGoddess.png",
+    "group": "tft-item"
+   }
+  },
+  "DA_DemonVision19_Emblem": {
+   "id": "DA_DemonVision19_Emblem",
+   "name": "Rock Emblem",
+   "image": {
+    "full": "DA_DemonVision19_Emblem.png",
+    "group": "tft-item"
+   }
+  },
+  "DA_Frontman19_Emblem": {
+   "id": "DA_Frontman19_Emblem",
+   "name": "Frontman Emblem",
+   "image": {
+    "full": "DA_Frontman19_Emblem.png",
+    "group": "tft-item"
+   }
+  },
+  "DA_GiantSlayer": {
+   "id": "DA_GiantSlayer",
+   "name": "Giant Slayer",
+   "image": {
+    "full": "DA_GiantSlayer.png",
+    "group": "tft-item"
+   }
+  },
+  "DA_GuinsoosRageblade": {
+   "id": "DA_GuinsoosRageblade",
+   "name": "Guinsoo's Rageblade",
+   "image": {
+    "full": "DA_GuinsoosRageblade.png",
+    "group": "tft-item"
+   }
+  },
+  "DA_Heartsteel19_Emblem": {
+   "id": "DA_Heartsteel19_Emblem",
+   "name": "Heartsteel Emblem",
+   "image": {
+    "full": "DA_Heartsteel19_Emblem.png",
+    "group": "tft-item"
+   }
+  },
+  "DA_InfinityEdge": {
+   "id": "DA_InfinityEdge",
+   "name": "Infinity Edge",
+   "image": {
+    "full": "DA_InfinityEdge.png",
+    "group": "tft-item"
+   }
+  },
+  "DA_IonicSpark19_Emblem": {
+   "id": "DA_IonicSpark19_Emblem",
+   "name": "Ionic Spark Emblem",
+   "image": {
+    "full": "DA_IonicSpark19_Emblem.png",
+    "group": "tft-item"
+   }
+  },
+  "DA_LastWhisper": {
+   "id": "DA_LastWhisper",
+   "name": "Last Whisper",
+   "image": {
+    "full": "DA_LastWhisper.png",
+    "group": "tft-item"
+   }
+  },
+  "DA_Pentakill19_Emblem": {
+   "id": "DA_Pentakill19_Emblem",
+   "name": "Pentakill Emblem",
+   "image": {
+    "full": "DA_Pentakill19_Emblem.png",
+    "group": "tft-item"
+   }
+  },
+  "DA_RabadonsDeathcap": {
+   "id": "DA_RabadonsDeathcap",
+   "name": "Rabadon's Deathcap",
+   "image": {
+    "full": "DA_RabadonsDeathcap.png",
+    "group": "tft-item"
+   }
+  },
+  "DA_SpearOfShojin": {
+   "id": "DA_SpearOfShojin",
+   "name": "Spear of Shojin",
+   "image": {
+    "full": "DA_SpearOfShojin.png",
+    "group": "tft-item"
+   }
+  },
+  "DA_SunfireCape": {
+   "id": "DA_SunfireCape",
+   "name": "Sunfire Cape",
+   "image": {
+    "full": "DA_SunfireCape.png",
+    "group": "tft-item"
+   }
+  },
+  "DA_WarmogsArmor": {
+   "id": "DA_WarmogsArmor",
+   "name": "Warmog's Armor",
+   "image": {
+    "full": "DA_WarmogsArmor.png",
+    "group": "tft-item"
+   }
+  },
+  "DA_CrownguardRadiant": {
+   "id": "DA_CrownguardRadiant",
+   "name": "Radiant Crownguard",
+   "image": {
+    "full": "DA_CrownguardRadiant.png",
+    "group": "tft-item"
+   }
+  },
+  "DA_Artifact_LichBane": {
+   "id": "DA_Artifact_LichBane",
+   "name": "Lich Bane",
+   "image": {
+    "full": "DA_Artifact_LichBane.png",
+    "group": "tft-item"
+   }
+  },
+  "TFT_Emblem_CHANGEME": {
+   "id": "TFT_Emblem_CHANGEME",
+   "name": "Prodigy Emblem",
+   "image": {
+    "full": "TFT_Emblem_CHANGEME.png",
+    "group": "tft-item"
+   }
+  }
+ }
+}

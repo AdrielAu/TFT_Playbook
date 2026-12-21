@@ -16,6 +16,7 @@ const vite = await createServer({
 });
 
 const api = await vite.ssrLoadModule("/src/editor/api.ts");
+const refresh = (await vite.ssrLoadModule("/src/editor/refreshApi.ts")).createRefresh(dataDir);
 
 // Runs before Vite's own middleware, so every request (files too) passes the host check.
 vite.middlewares.stack.unshift({
@@ -34,6 +35,19 @@ vite.middlewares.stack.unshift({
       return res.end();
     }
     try {
+      // Refresh: only the maintainer's clicks start it; accept is the only step that writes.
+      if (url === "/api/refresh/status" && req.method === "GET") return send(200, await refresh.status());
+      if (url === "/api/refresh/start" && req.method === "POST") return send(200, await refresh.start());
+      if (url === "/api/refresh/cancel" && req.method === "POST") return (refresh.cancel(), send(200, { ok: true }));
+      if (url === "/api/refresh/accept" && req.method === "POST") {
+        let body = "";
+        for await (const chunk of req) {
+          body += chunk;
+          if (body.length > 1000) return send(413, { error: "body too large" });
+        }
+        refresh.accept(String(JSON.parse(body).patch ?? ""));
+        return send(200, { ok: true });
+      }
       if (url === "/api/data" && req.method === "GET") return send(200, api.loadData(dataDir));
       if (url === "/api/playbook" && req.method === "PUT") {
         let body = "";

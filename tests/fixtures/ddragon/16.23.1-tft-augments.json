@@ -1,0 +1,60 @@
+{
+ "type": "tft-augment",
+ "version": "16.23.1",
+ "data": {
+  "DA_19_AimHigh": {
+   "id": "DA_19_AimHigh",
+   "name": "Aim High",
+   "description": "The first 2 times you purchase a unique unlockable 5-cost champion, gain a recommended item for them.",
+   "image": {
+    "full": "DA_19_AimHigh.png",
+    "group": "tft-augment"
+   }
+  },
+  "DA_19_ArcanistCirclet": {
+   "id": "DA_19_ArcanistCirclet",
+   "name": "Arcanist Circlet",
+   "description": "Gain an Arcanist Emblem, a Tear of the Goddess, and a Swain.",
+   "image": {
+    "full": "DA_19_ArcanistCirclet.png",
+    "group": "tft-augment"
+   }
+  },
+  "DA_Elise19_HeroAugment": {
+   "id": "DA_Elise19_HeroAugment",
+   "name": "Bite Marks",
+   "description": "Gain an Elise. Your strongest Elise becomes a Magic Assassin with a bite that she recasts on low Health enemies on kill.",
+   "image": {
+    "full": "DA_Elise19_HeroAugment.png",
+    "group": "tft-augment"
+   }
+  },
+  "DA_Kennen19_HeroAugment": {
+   "id": "DA_Kennen19_HeroAugment",
+   "name": "He's Electric",
+   "description": "Gain a Kennen. Your strongest Kennen becomes a Magic Assassin who permanently adds True Damage to his Ability on kills.",
+   "image": {
+    "full": "DA_Kennen19_HeroAugment.png",
+    "group": "tft-augment"
+   }
+  },
+  "DA_PandorasBox": {
+   "id": "DA_PandorasBox",
+   "name": "Pandora's Box",
+   "description": "Champions on your board permanently transform into random champions 1 cost tier higher (max 5). Then reforge all of your items, gain a random gold augment, and gain a random completed item.",
+   "image": {
+    "full": "DA_PandorasBox.png",
+    "group": "tft-augment"
+   }
+  },
+  "DA_Olaf19_HeroAugment": {
+   "id": "DA_Olaf19_HeroAugment",
+   "name": "Axe Crescendo",
+   "description": "Gain an Olaf. Your strongest Olaf becomes a ranged Attack Marksman with a single target Ability that gets stronger with each cast.",
+   "image": {
+    "full": "DA_Olaf19_HeroAugment.png",
+    "group": "tft-augment"
+   }
+  }
+ }
+}

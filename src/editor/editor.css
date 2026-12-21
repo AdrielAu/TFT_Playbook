@@ -91,6 +91,17 @@ kbd {
   .ed-body { flex-direction: column; }
   .ed-sheet { width: 100%; position: static; max-height: none; border-left: 0; border-top: 2px solid var(--accent); }
 }
+
+.ed-notice { color: var(--accent); font-size: var(--text-sm); font-weight: 700; }
+.ed-dialog {
+  width: min(560px, calc(100vw - var(--space-4) * 2)); max-height: 85dvh; overflow-y: auto;
+  padding: var(--space-4); border: 2px solid var(--accent); border-radius: var(--radius-sm);
+  background: var(--surface); color: var(--ink);
+}
+.ed-dialog::backdrop { background: rgb(0 0 0 / 0.6); }
+.ed-dialog h2 { margin: 0 0 var(--space-3); font: 700 var(--text-lg) / 1.2 var(--font-display); text-transform: uppercase; }
+.ed-dialog h3 { margin: var(--space-3) 0 var(--space-1); font-size: var(--text-md); }
+.ed-dialog ul { margin: 0; padding-left: var(--space-4); max-height: 160px; overflow-y: auto; font-size: var(--text-sm); }
 .ed-step .hex-board { --hex-w: 50px; --hex-h: 58px; } /* 7 hexes must fit the narrow sheet */
 
 .ed-links { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
