@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Columns } from "../core/columns";
 import type { Playbook } from "../core/schema";
@@ -5,9 +6,22 @@ import { trace } from "../core/trace";
 import { PlaybookCard } from "../ui/Parts";
 import { curve, type Curve } from "./links";
 
-export function Chart({ columns, playbook }: { columns: Columns; playbook: Playbook }) {
+// The editor reuses this chart and passes the optional props; the site passes none.
+export type ChartExtras = {
+  /** Button placed in a card's head (Edit). */
+  cardAction?: (cardId: string) => ReactNode;
+  /** Enter or double-click on a card. */
+  onOpen?: (cardId: string) => void;
+  /** Column heading extra ("+ Add"); `key` is the key in `columns`. */
+  columnAction?: (key: keyof Columns) => ReactNode;
+  /** A card whose path is lit from outside (the board being built). */
+  lit?: string | null;
+};
+
+export function Chart({ columns, playbook, cardAction, onOpen, columnAction, lit }: { columns: Columns; playbook: Playbook } & ChartExtras) {
   const chart = useRef<HTMLDivElement>(null);
-  const [focus, setFocus] = useState<string | null>(null);
+  const [picked, setFocus] = useState<string | null>(null);
+  const focus = lit ?? picked;
   const [curves, setCurves] = useState<Array<Curve | null>>([]);
   const path = focus ? trace(playbook, focus) : null;
 
@@ -74,10 +88,11 @@ export function Chart({ columns, playbook }: { columns: Columns; playbook: Playb
           ) : null,
         )}
       </div>
-      {Object.values(columns).map((col) => (
+      {(Object.entries(columns) as Array<[keyof Columns, Columns[keyof Columns]]>).map(([key, col]) => (
         <section key={col.title} className="col" aria-labelledby={`h-${col.title}`}>
           <h2 id={`h-${col.title}`}>
             {col.title} <small>{col.cards.length}</small>
+            {columnAction?.(key)}
           </h2>
           {col.cards.length === 0 ? (
             <p className="empty">Nothing here yet.</p>
@@ -88,13 +103,22 @@ export function Chart({ columns, playbook }: { columns: Columns; playbook: Playb
                   key={card.id}
                   data-card={card.id}
                   data-trace={path ? (card.id === focus ? "focus" : path.cards.has(card.id) ? "on" : "off") : undefined}
+                  onDoubleClick={onOpen && (() => onOpen(card.id))}
+                  onKeyDown={
+                    onOpen &&
+                    ((e) => {
+                      if (e.key !== "Enter" || (e.target as Element).closest("button:not(.card-trace)")) return;
+                      e.preventDefault();
+                      onOpen(card.id);
+                    })
+                  }
                   onClick={(e) => {
                     // Other buttons on the card (Details) do their own thing and leave the trace alone.
                     if ((e.target as Element).closest("button:not(.card-trace)")) return;
                     toggle(card.id);
                   }}
                 >
-                  <PlaybookCard card={card} traced={focus === card.id} />
+                  <PlaybookCard card={card} traced={focus === card.id} action={cardAction?.(card.id)} />
                 </li>
               ))}
             </ul>

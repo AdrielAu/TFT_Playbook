@@ -61,4 +61,7 @@
   --link: #8a90a2;
   --link-w: 2px;
   --fade: 0.2;
+
+  /* editor side sheet */
+  --sheet-w: 440px;
 }
