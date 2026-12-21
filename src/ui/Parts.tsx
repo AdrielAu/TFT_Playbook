@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { Resolved } from "../core/resolve";
-import type { Card as CardData, CardUnit } from "../core/columns";
+import { compactUnits, type Card as CardData, type CardUnit } from "../core/columns";
+import type { CardView } from "./cardView";
 import type { Tier } from "../core/schema";
 import { Tip } from "./Tip";
 import "./ui.css";
@@ -13,14 +14,14 @@ export function Icon({ r, size }: { r: Resolved; size: number }) {
   return <img className="icon" src={r.iconUrl} width={size} height={size} alt="" loading="lazy" decoding="async" />;
 }
 
-export function ItemRow({ items, label }: { items: Resolved[]; label: string }) {
+export function ItemRow({ items, label, size = 40 }: { items: Resolved[]; label: string; size?: number }) {
   if (items.length === 0) return null;
   return (
     <ul className="item-row" aria-label={label}>
       {items.map((item, i) => (
         <li key={`${item.id}-${i}`} className={`item${item.gone ? " gone" : ""}`}>
           <Tip tip={item}>
-            <Icon r={item} size={40} />
+            <Icon r={item} size={size} />
             <span className="sr-only">
               {item.name}
               {item.gone ? ` (${LEFT})` : ""}
@@ -43,6 +44,22 @@ export function UnitTile({ unit, items }: CardUnit) {
   );
 }
 
+// Compact: the icon alone. Its name shows on hover and focus (Tip) and is read by screen readers.
+export function CompactUnit({ unit, items }: CardUnit) {
+  return (
+    <div className={`unit${unit.gone ? " gone" : ""}`} data-cost={unit.cost}>
+      <Tip tip={unit}>
+        <Icon r={unit} size={34} />
+        <span className="sr-only">
+          {unit.name}
+          {unit.gone ? ` (${LEFT})` : ""}
+        </span>
+      </Tip>
+      <ItemRow items={items} label={`${unit.name} items`} size={18} />
+    </div>
+  );
+}
+
 export function TierBadge({ tier }: { tier: Tier }) {
   return (
     <span className="tier" data-tier={tier} role="img" aria-label={`Tier ${tier}`}>
@@ -56,16 +73,31 @@ export function PlaybookCard({
   traced,
   onDetails,
   action,
+  view = "full",
 }: {
+  view?: CardView;
   card: CardData;
   traced?: boolean;
   onDetails?: (id: string, opener: HTMLElement) => void;
   action?: ReactNode;
 }) {
   const { condition } = card;
+  const compact = view === "compact";
+  const details = onDetails && (
+    <button type="button" className="btn card-details" aria-label={`Details for ${card.name}`} onClick={(e) => onDetails(card.id, e.currentTarget)}>
+      Details
+    </button>
+  );
+  const conditionIcon = condition && (
+    <Tip tip={condition}>
+      <Icon r={condition} size={compact ? 28 : 60} />
+      <span className="sr-only">{condition.name}</span>
+    </Tip>
+  );
   return (
-    <article className="card">
+    <article className={`card${compact ? " compact" : ""}`}>
       <div className="card-head">
+        {compact && conditionIcon}
         {card.tier && <TierBadge tier={card.tier} />}
         <h3 className="card-title">
           {traced === undefined ? (
@@ -76,29 +108,24 @@ export function PlaybookCard({
             </button>
           )}
         </h3>
+        {compact && condition?.gone && <span className="gone-note">{LEFT}</span>}
         {action}
+        {compact && details}
       </div>
-      {condition && (
+      {!compact && condition && (
         <div className={`card-condition${condition.gone ? " gone" : ""}`}>
-          <Tip tip={condition}>
-            <Icon r={condition} size={60} />
-            <span className="sr-only">{condition.name}</span>
-          </Tip>
+          {conditionIcon}
           {condition.gone && <span className="gone-note">{LEFT}</span>}
         </div>
       )}
       {card.units.length > 0 && (
         <div className="card-units">
-          {card.units.map((u, i) => (
-            <UnitTile key={`${u.unit.id}-${i}`} {...u} />
-          ))}
+          {compact
+            ? compactUnits(card.units).map((u, i) => <CompactUnit key={`${u.unit.id}-${i}`} {...u} />)
+            : card.units.map((u, i) => <UnitTile key={`${u.unit.id}-${i}`} {...u} />)}
         </div>
       )}
-      {onDetails && (
-        <button type="button" className="btn card-details" aria-label={`Details for ${card.name}`} onClick={(e) => onDetails(card.id, e.currentTarget)}>
-          Details
-        </button>
-      )}
+      {!compact && details}
     </article>
   );
 }

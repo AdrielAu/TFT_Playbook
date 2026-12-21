@@ -60,7 +60,9 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
+  --pad-y: var(--space-3);
+  --pad-x: var(--space-4);
+  padding: var(--pad-y) var(--pad-x);
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius);
@@ -217,3 +219,38 @@ button.hex-edit[data-picked]::after { content: ""; position: absolute; inset: 0;
 button.hex-edit:focus-visible { outline: none; background: var(--ink); }
 button.hex-edit:focus-visible .icon { opacity: 0.8; }
 @media (hover: hover) { button.hex-edit:hover { filter: brightness(1.2); } }
+
+/* Compact cards: one head row, one row of small unit icons (names on hover and focus), Carries first. */
+.card.compact { --pad-y: var(--space-2); --pad-x: var(--space-3); gap: var(--space-2); }
+.card.compact .card-head { flex-wrap: wrap; row-gap: var(--space-2); }
+.card.compact .card-title { flex: 1 1 5ch; min-width: 0; }
+.card.compact .ed-btn { padding-inline: var(--space-2); }
+.card.compact .gone-note { flex-basis: 100%; } /* "left the game" on its own line so a long name keeps its width */
+.card.compact .card-details { align-self: auto; min-height: 28px; padding: var(--space-1) var(--space-2); }
+.card.compact .card-units { gap: var(--space-2) var(--compact-gap); }
+.card.compact .unit { min-width: 0; gap: 2px; }
+.card.compact .unit .icon { width: var(--icon-unit-compact); height: var(--icon-unit-compact); }
+.card.compact .item .icon { width: var(--icon-item-compact); height: var(--icon-item-compact); }
+.card.compact .item-row { gap: 1px; }
+.card.compact .card-head > .tip-target .icon { width: var(--icon-condition-compact); height: var(--icon-condition-compact); }
+@media (pointer: coarse) {
+  .card.compact .card-details { min-height: var(--icon-touch); }
+  .card.compact .unit .icon { width: var(--icon-touch); height: var(--icon-touch); }
+  /* Items keep a 44px target but their art stays smaller than the unit's, so they don't read as more units. */
+  .card.compact .item .tip-target { display: grid; place-items: center; width: var(--icon-touch); height: var(--icon-touch); }
+  .card.compact .item .icon { width: var(--icon-item-touch); height: var(--icon-item-touch); }
+  .card.compact .card-head > .tip-target .icon { width: var(--icon-touch); height: var(--icon-touch); }
+  .card.compact .ed-btn { min-height: var(--icon-touch); min-width: var(--icon-touch); }
+  .card.compact .card-trace { display: inline-flex; align-items: center; min-height: var(--icon-touch); min-width: var(--icon-touch); }
+}
+
+/* Compact / Full switch */
+.view-switch { display: inline-flex; border: 1px solid var(--line); border-radius: var(--radius-sm); overflow: hidden; }
+.view-opt {
+  min-height: 36px; padding: 0 var(--space-3);
+  background: var(--surface); color: var(--ink);
+  border: 0; font: 600 var(--text-sm) / 1 var(--font-body); cursor: pointer;
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+.view-opt[aria-pressed="true"] { background: var(--accent); color: var(--tier-ink); }
+@media (pointer: coarse) { .view-opt { min-height: var(--icon-touch); min-width: var(--icon-touch); } }

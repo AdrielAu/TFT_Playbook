@@ -29,6 +29,7 @@ a { color: var(--accent); text-underline-offset: 3px; }
   font-size: var(--text-sm);
   color: var(--ink-soft);
 }
+.site-head .view-switch { margin-left: auto; align-self: center; }
 .tagline { margin: 0; flex-basis: 100%; color: var(--ink-soft); }
 
 .scroller { overflow-x: auto; padding: var(--space-3) var(--space-5) var(--space-6); }
@@ -39,6 +40,9 @@ a { color: var(--accent); text-underline-offset: 3px; }
   min-width: var(--chart-min);
   align-items: start;
 }
+/* Compact: starting conditions are slim rows, so their column gives width to the boards. */
+.chart[data-view="compact"] > .col { min-width: 0; }
+.chart[data-view="compact"] { grid-template-columns: minmax(var(--col-cond-compact), 0.5fr) repeat(3, minmax(380px, 1fr)); }
 .col h2 {
   margin: 0 0 var(--space-3);
   padding-bottom: var(--space-2);
@@ -120,7 +124,7 @@ a { color: var(--accent); text-underline-offset: 3px; }
 .col li { cursor: pointer; transition: opacity var(--dur-fast) var(--ease-out); }
 .col li[data-trace="off"] { opacity: var(--fade); }
 .col li[data-trace="focus"] .card, .col li[data-trace="on"] .card { border-color: var(--accent); }
-.col li[data-trace="focus"] .card { border-width: 2px; padding: calc(var(--space-3) - 1px) calc(var(--space-4) - 1px); }
+.col li[data-trace="focus"] .card { border-width: 2px; padding: calc(var(--pad-y) - 1px) calc(var(--pad-x) - 1px); }
 .card-trace {
   all: unset;
   cursor: pointer;

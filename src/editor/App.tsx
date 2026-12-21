@@ -3,6 +3,7 @@ import { buildColumns } from "../core/columns";
 import type { Dataset } from "../core/dataset";
 import { acknowledgeBoard, dismissFlag, flags as flagsOf, type Flag } from "../core/flags";
 import { parsePlaybook, type Board, type Playbook } from "../core/schema";
+import { useCardView, ViewSwitch } from "../ui/cardView";
 import { keepSkips } from "../core/suggest";
 import { errorMessage, request } from "./http";
 import { actions, commandFor, shortcutFor } from "./actions";
@@ -57,6 +58,7 @@ function Editor({ initial }: { initial: Loaded }) {
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [confirmingCondition, setConfirmingCondition] = useState<string | null>(null);
   const [command, setCommand] = useState("");
+  const [view, setView] = useCardView();
   const [status, setStatus] = useState("");
   const [refreshing, setRefreshing] = useState(false);
   const depth = useRef(0); // history entries pushed for the open sheet
@@ -266,6 +268,7 @@ function Editor({ initial }: { initial: Loaded }) {
         <span className="patch">
           Set {snapshot.set}{snapshot.set !== published && ` (not live; site shows set ${published})`} · Patch {snapshot.patch}
         </span>
+        <ViewSwitch view={view} onChange={setView} />
         {sets.length > 1 && (
           <label className="ed-set">
             Editing set{" "}
@@ -326,6 +329,7 @@ function Editor({ initial }: { initial: Loaded }) {
       <div className="ed-body">
         <main className="scroller" tabIndex={0} aria-label="Playbook chart, scrolls sideways">
           <LinkableChart
+            view={view}
             snapshot={snapshot}
             enabled={!busy && !refreshing}
             commit={saveLinks}
