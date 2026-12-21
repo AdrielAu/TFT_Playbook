@@ -8,6 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "editor": "node editor/server.mjs",
+    "publish-check": "node scripts/publish-check.mjs",
     "test": "vitest run"
   },
   "dependencies": {

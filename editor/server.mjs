@@ -16,6 +16,7 @@ const vite = await createServer({
 });
 
 const api = await vite.ssrLoadModule("/src/editor/api.ts");
+const publishApi = await vite.ssrLoadModule("/src/editor/publishApi.ts");
 const refresh = (await vite.ssrLoadModule("/src/editor/refreshApi.ts")).createRefresh(dataDir);
 
 // Runs before Vite's own middleware, so every request (files too) passes the host check.
@@ -48,6 +49,9 @@ vite.middlewares.stack.unshift({
         refresh.accept(String(JSON.parse(body).patch ?? ""));
         return send(200, { ok: true });
       }
+      // Publish: the check is re-run here from the files on disk; the browser's view is not trusted.
+      if (url === "/api/publish/check" && req.method === "GET") return send(200, publishApi.checkData(dataDir));
+      if (url === "/api/publish" && req.method === "POST") return send(200, publishApi.publish(dataDir));
       if (url === "/api/data" && req.method === "GET") return send(200, api.loadData(dataDir));
       if (url === "/api/playbook" && req.method === "PUT") {
         let body = "";

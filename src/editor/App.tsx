@@ -7,6 +7,7 @@ import { Chart } from "../site/Chart";
 import { actions, commandFor, shortcutFor } from "./actions";
 import { ConditionSheet } from "./ConditionSheet";
 import { Attention } from "./Attention";
+import { Publish } from "./Publish";
 import { Refresh } from "./Refresh";
 import { LinkSheet } from "./LinkSheet";
 import { addLink, candidates, cardsOf, orient } from "./linkEdit";
@@ -233,6 +234,7 @@ function Editor({ initial }: { initial: Dataset }) {
           </form>
           <Attention flags={raised} onJump={jump} onDismiss={(f) => void dismiss(f)} />
           <Refresh disabled={!!session} onBusy={setRefreshing} />
+          <Publish disabled={busy || refreshing} onJump={jump} onBusy={setRefreshing} />
           <span className="ed-status" role="status">
             {status}
           </span>
