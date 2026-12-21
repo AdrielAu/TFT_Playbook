@@ -26,6 +26,21 @@ kbd {
 .ed-danger { margin-left: auto; }
 .ed-add { margin-left: var(--space-2); min-height: 28px; vertical-align: middle; }
 .ed-edit { margin-left: auto; min-height: 28px; }
+.ed-card-actions { display: flex; flex: none; gap: var(--space-1); margin-left: auto; }
+.ed-card-actions .ed-btn { min-height: 28px; }
+
+/* Linking on the chart: a wide invisible stroke makes each line easy to click. */
+.link-hit { fill: none; stroke: transparent; stroke-width: 16px; pointer-events: stroke; cursor: pointer; }
+.links g:has(.link-hit:hover) .link { stroke: var(--tier-s); opacity: 1; stroke-width: 4px; }
+.ed-linkbar {
+  position: fixed; z-index: var(--z-sheet); bottom: var(--space-4); left: 50%; transform: translateX(-50%);
+  display: flex; align-items: center; gap: var(--space-3);
+  width: max-content; max-width: calc(100vw - var(--space-4) * 2); padding: var(--space-2) var(--space-3);
+  background: var(--surface-raised); border: 2px solid var(--accent); border-radius: var(--radius-sm);
+  font-size: var(--text-sm); box-shadow: var(--shadow-pop);
+}
+.ed-linkbar:not([data-open]) { visibility: hidden; }
+.ed-linkbar .ed-btn { flex: none; }
 
 .ed-input {
   width: 100%; padding: var(--space-2) var(--space-3);
@@ -46,6 +61,9 @@ kbd {
 .ed-sheet-head, .ed-sheet-foot { display: flex; align-items: center; gap: var(--space-2); }
 .ed-sheet-head h2 { flex: 1; margin: 0; font: 700 var(--text-lg) / 1.2 var(--font-display); text-transform: uppercase; }
 .ed-steps { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); margin: 0; padding: 0; list-style: none; font-size: var(--text-sm); color: var(--ink-soft); }
+.ed-step-link { all: unset; padding: var(--space-1) 0; cursor: pointer; }
+.ed-step-link:hover { color: var(--ink); text-decoration: underline; }
+.ed-step-link:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .ed-steps [aria-current="step"] { color: var(--accent); font-weight: 700; }
 .ed-step { display: flex; flex-direction: column; gap: var(--space-3); }
 .ed-help { margin: 0; font-size: var(--text-sm); color: var(--ink-soft); }

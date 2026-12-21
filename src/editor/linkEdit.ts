@@ -32,6 +32,21 @@ export function addLink(pb: Playbook, from: string, to: string, note?: string): 
   return { ...pb, links: [...pb.links, { from, to, ...(note ? { note } : {}) }] };
 }
 
+/** Links two cards, or removes their link if they have one. Null if they can't be linked. */
+export function toggleLink(pb: Playbook, kinds: Map<string, CardKind>, a: string, b: string): { pb: Playbook; link: Playbook["links"][number]; added: boolean } | null {
+  const i = pb.links.findIndex((l) => (l.from === a && l.to === b) || (l.from === b && l.to === a));
+  if (i >= 0) return { pb: removeLink(pb, i), link: pb.links[i]!, added: false };
+  const link = orient(pb, kinds, a, b);
+  return link && { pb: addLink(pb, link.from, link.to), link, added: true };
+}
+
+/** Cards that can never be linked with `cardId`: those in its own column. */
+export function unlinkable(cards: Iterable<LinkCard>, cardId: string): Set<string> {
+  const all = [...cards];
+  const kind = all.find((c) => c.id === cardId)?.kind;
+  return new Set(all.filter((c) => c.kind === kind && c.id !== cardId).map((c) => c.id));
+}
+
 /** An empty note removes it. */
 export const setNote = (pb: Playbook, index: number, note: string): Playbook => ({
   ...pb,
@@ -74,3 +89,11 @@ export function addCondition(pb: Playbook, snapshot: Snapshot, ref: string, newI
   const kind = item ? (item.kind === "emblem" ? "emblem" : item.kind === "artifact" ? "artifact" : "item") : snapshot.augments[ref]?.kind === "hero" ? "heroAugment" : "augment";
   return { pb: { ...pb, startingConditions: [...pb.startingConditions, { id: newId, kind, ref }] }, id: newId };
 }
+
+/** Removes a starting condition with its links and skipped suggestions. */
+export const deleteCondition = (pb: Playbook, id: string): Playbook => ({
+  ...pb,
+  startingConditions: pb.startingConditions.filter((c) => c.id !== id),
+  links: pb.links.filter((l) => l.from !== id),
+  skippedSuggestions: pb.skippedSuggestions.filter((s) => s.condition !== id),
+});

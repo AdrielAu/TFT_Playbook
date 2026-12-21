@@ -3,7 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import type { Columns } from "../core/columns";
 import type { Playbook } from "../core/schema";
 import { highlight } from "../core/pick";
-import { trace } from "../core/trace";
+import { neighbours, trace } from "../core/trace";
 import { PlaybookCard } from "../ui/Parts";
 import { curve, type Curve } from "./links";
 
@@ -22,7 +22,14 @@ export type ChartExtras = {
   /** Flag badge per card id (the editor's "Needs attention"). */
   badges?: Map<string, "must" | "look">;
   /** Linking mode: a click picks the card (unless faded) instead of tracing it. */
-  linking?: { faded: Set<string>; onPick: (cardId: string) => void };
+  linking?: {
+    faded: Set<string>;
+    onPick: (cardId: string) => void;
+    /** The card being linked: only its own links light up. */
+    from?: string;
+  };
+  /** A click on a visible line; gets the link's index in playbook.links. */
+  onRemoveLink?: (index: number) => void;
 };
 
 // Things on a card that handle their own click or Enter: its buttons (but not the title that traces) and tooltip targets.
@@ -41,6 +48,7 @@ export function Chart({
   allConditions,
   badges,
   linking,
+  onRemoveLink,
 }: {
   columns: Columns;
   playbook: Playbook;
@@ -50,9 +58,10 @@ export function Chart({
 } & ChartExtras) {
   const chart = useRef<HTMLDivElement>(null);
   const [picked, setFocus] = useState<string | null>(null);
-  const focus = lit ?? picked;
+  const from = linking?.from;
+  const focus = from ? null : (lit ?? picked);
   const [curves, setCurves] = useState<Array<Curve | null>>([]);
-  const path = focus ? trace(playbook, focus) : null;
+  const path = from ? neighbours(playbook, from) : focus ? trace(playbook, focus) : null;
   const hl = highlight(playbook, picks, focus);
   // The Starting condition column shows only picked conditions, plus dashed ones on a traced path.
   const visible = new Set([...hl.shownConditions, ...hl.ghosts]);
@@ -108,6 +117,11 @@ export function Chart({
           return (
             <g key={i} data-state={state}>
               <path d={c.d} className="link" />
+              {onRemoveLink && state !== "off" && (
+                <path d={c.d} className="link-hit" onClick={() => onRemoveLink(i)}>
+                  <title>Click to remove this link</title>
+                </path>
+              )}
               {l.note && <circle cx={c.note.x} cy={c.note.y} r={5} className="note-dot" />}
             </g>
           );
@@ -149,7 +163,7 @@ export function Chart({
                   data-ghost={ghost || undefined}
                   data-faded={linking?.faded.has(card.id) || undefined}
                   data-lit={look}
-                  data-trace={path ? (card.id === focus ? "focus" : path.cards.has(card.id) ? "on" : "off") : undefined}
+                  data-trace={path ? (card.id === (from ?? focus) ? "focus" : path.cards.has(card.id) ? "on" : from ? undefined : "off") : undefined}
                   onDoubleClick={onOpen && (() => onOpen(card.id))}
                   onKeyDown={
                     onOpen &&

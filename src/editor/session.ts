@@ -52,6 +52,21 @@ export function advance(s: Session, steps: StepRules[], snapshot: Snapshot): Ses
   return enter ? mapBoard(moved, (b) => enter(b, snapshot)) : moved;
 }
 
+/** Opens another step and keeps every edit. Forward runs the steps between, stopping at one that is blocked. */
+export function jumpTo(s: Session, step: number, steps: StepRules[], snapshot: Snapshot): Session {
+  // Going back, the marks become the work so far, so Back afterwards undoes only what comes after the jump.
+  if (step < s.step) return { ...s, step, marks: Array<Playbook>(step).fill(s.pb) };
+  if (step === s.step || s.step >= steps.length - 1 || steps[s.step]?.blocked?.(boardOf(s))) return s;
+  return jumpTo(advance(s, steps, snapshot), step, steps, snapshot);
+}
+
+/** The playbook as if Next were clicked to the end from here (guesses and placements included), or why it can't be saved yet. */
+export function saveNow(s: Session, steps: StepRules[], snapshot: Snapshot): { pb: Playbook } | { blocked: string } {
+  const blocked = steps[s.step]?.blocked?.(boardOf(s));
+  if (blocked) return { blocked };
+  return s.step >= steps.length - 1 ? { pb: s.pb } : saveNow(advance(s, steps, snapshot), steps, snapshot);
+}
+
 export function goBack(s: Session): Session {
   const pb = s.marks[s.marks.length - 1];
   return pb ? { ...s, pb, marks: s.marks.slice(0, -1), step: s.step - 1 } : s;

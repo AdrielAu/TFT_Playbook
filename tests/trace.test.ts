@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parsePlaybook } from "../src/core/schema";
-import { trace } from "../src/core/trace";
+import { neighbours, trace } from "../src/core/trace";
 import { playbookFixture } from "./fixtures";
 
 // sc -> o1 -> t1 -> c1, o1 -> c2 (skips the transition), o2 -> c1, and a lone card x.
@@ -50,5 +50,13 @@ describe("trace", () => {
     const t = trace(chain(), "x");
     expect(t.cards).toEqual(new Set(["x"]));
     expect(t.links.size).toBe(0);
+  });
+});
+
+describe("neighbours", () => {
+  it("is the card, its direct links and their other ends only", () => {
+    const n = neighbours(chain(), "t1");
+    expect([...n.cards].sort()).toEqual(["c1", "o1", "t1"]);
+    expect([...n.links]).toEqual([1, 2]);
   });
 });

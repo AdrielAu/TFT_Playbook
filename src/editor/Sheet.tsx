@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import type { Playbook, Snapshot } from "../core/schema";
-import { boardOf, type Session } from "./session";
+import { boardOf, saveNow, type Session } from "./session";
 import { boardSteps, type StepContext } from "./steps";
 
 export type SheetProps = {
@@ -13,6 +13,7 @@ export type SheetProps = {
   editPb: StepContext["editPb"];
   onNext: () => void;
   onBack: () => void;
+  onStep: (step: number) => void;
   onCancel: () => void;
   onSave: (pb: Playbook) => void;
   onDelete: () => void;
@@ -27,6 +28,8 @@ export function Sheet(p: SheetProps) {
   const step = steps[session.step]!;
   const last = session.step === steps.length - 1;
   const blocked = step.blocked?.(board) ?? null;
+  // Save works from any step. A new board gets it once it has everything it needs (a tier).
+  const saved = saveNow(session, steps, p.snapshot);
 
   // Esc cancels. The sheet is open for the whole session, so one listener is enough.
   useEffect(() => {
@@ -51,8 +54,10 @@ export function Sheet(p: SheetProps) {
       </header>
       <ol className="ed-steps" aria-label="Steps">
         {steps.map((s, i) => (
-          <li key={s.id} aria-current={i === session.step ? "step" : undefined} data-done={i < session.step}>
-            {i + 1}. {s.title}
+          <li key={s.id} data-done={i < session.step}>
+            <button type="button" className="ed-step-link" aria-current={i === session.step ? "step" : undefined} onClick={() => p.onStep(i)}>
+              {i + 1}. {s.title}
+            </button>
           </li>
         ))}
       </ol>
@@ -66,13 +71,14 @@ export function Sheet(p: SheetProps) {
         <button type="button" className="ed-btn" disabled={session.step === 0} onClick={p.onBack}>
           Back
         </button>
-        {last ? (
-          <button type="button" className="ed-btn ed-primary" onClick={() => p.onSave(session.pb)}>
-            Save
-          </button>
-        ) : (
-          <button type="button" className="ed-btn ed-primary" disabled={blocked !== null} onClick={p.onNext}>
+        {!last && (
+          <button type="button" className={`ed-btn${"pb" in saved ? "" : " ed-primary"}`} disabled={blocked !== null} onClick={p.onNext}>
             Next
+          </button>
+        )}
+        {(!session.isNew || "pb" in saved) && (
+          <button type="button" className="ed-btn ed-primary" disabled={!("pb" in saved)} onClick={() => "pb" in saved && p.onSave(saved.pb)}>
+            Save
           </button>
         )}
         {!session.isNew && (

@@ -4,18 +4,18 @@ import type { Dataset } from "../core/dataset";
 import { acknowledgeBoard, dismissFlag, flags as flagsOf, type Flag } from "../core/flags";
 import { parsePlaybook, type Board, type Playbook } from "../core/schema";
 import { keepSkips } from "../core/suggest";
-import { Chart } from "../site/Chart";
 import { errorMessage, request } from "./http";
 import { actions, commandFor, shortcutFor } from "./actions";
 import { ConditionSheet } from "./ConditionSheet";
 import { Attention } from "./Attention";
 import { Publish } from "./Publish";
 import { Refresh } from "./Refresh";
+import { LinkableChart } from "./LinkableChart";
 import { LinkSheet } from "./LinkSheet";
-import { addLink, candidates, cardsOf, orient } from "./linkEdit";
+import { cardsOf, deleteCondition, removeLink, toggleLink, unlinkable } from "./linkEdit";
 import { Sheet } from "./Sheet";
 import {
-  advance, boardOf, deleteBoard, goBack, mapBoard, mapPlaybook, startEdit, startNew, type Session,
+  advance, boardOf, deleteBoard, goBack, jumpTo, mapBoard, mapPlaybook, startEdit, startNew, type Session,
 } from "./session";
 import { boardSteps } from "./steps";
 
@@ -55,6 +55,7 @@ function Editor({ initial }: { initial: Loaded }) {
   const [condSheet, setCondSheet] = useState<{ inbox: boolean } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [confirmingCondition, setConfirmingCondition] = useState<string | null>(null);
   const [command, setCommand] = useState("");
   const [status, setStatus] = useState("");
   const [refreshing, setRefreshing] = useState(false);
@@ -178,6 +179,28 @@ function Editor({ initial }: { initial: Loaded }) {
     void finish(deleteBoard(session.pb, session.boardId));
   };
 
+  // Links edited straight on the chart: saved at once, no sheet.
+  const saveLinks = async (pb: Playbook) => {
+    const valid = parsePlaybook(pb);
+    await save(valid);
+    setPlaybook(valid);
+    setStatus(`Saved ${new Date().toLocaleTimeString()}`);
+  };
+
+  // A starting condition has no sheet to edit it in, so it is deleted from its card (two clicks).
+  const onDeleteCondition = async (id: string) => {
+    if (confirmingCondition !== id) return setConfirmingCondition(id);
+    setConfirmingCondition(null);
+    try {
+      const next = deleteCondition(playbook, id);
+      await save(next);
+      setPlaybook(next);
+      setStatus(`Saved ${new Date().toLocaleTimeString()}`);
+    } catch (e) {
+      setStatus(errorMessage(e));
+    }
+  };
+
   const onNext = () =>
     setSession((s) => {
       if (!s) return s;
@@ -185,6 +208,22 @@ function Editor({ initial }: { initial: Loaded }) {
       depth.current += 1;
       return advance(s, boardSteps(boardOf(s).kind), snapshot);
     });
+
+  // A click on a step's name. The browser history keeps one entry per step, so its Back still works.
+  const onStep = (step: number) => {
+    if (!session) return;
+    const next = jumpTo(session, step, boardSteps(boardOf(session).kind), snapshot);
+    const moved = next.step - session.step;
+    if (moved === 0) return;
+    setError(null);
+    setSession(next);
+    for (let i = 1; i <= moved; i++) history.pushState({ sheet: session.step + i }, "");
+    if (moved < 0) {
+      closing.current = true; // the popstate this causes is not a Back click
+      history.go(moved);
+    }
+    depth.current += moved;
+  };
 
   // Keep the board being built in view: its column may be scrolled off beside the sheet.
   const unitCount = session ? boardOf(session).units.length : 0;
@@ -203,15 +242,12 @@ function Editor({ initial }: { initial: Loaded }) {
     session ? setSession((s) => s && mapPlaybook(s, f)) : setLinkSheet((l) => l && { ...l, pb: f(l.pb) });
   const linking = linkCard
     ? (() => {
-        const ok = new Set(candidates(shown, snapshot, linkCard).map((c) => c.id));
-        const kinds = new Map(cardsOf(shown, snapshot).map((c) => [c.id, c.kind]));
-        const faded = new Set([...kinds.keys()].filter((id) => id !== linkCard && !ok.has(id)));
+        const cards = cardsOf(shown, snapshot);
+        const kinds = new Map(cards.map((c) => [c.id, c.kind]));
         return {
-          faded,
-          onPick: (id: string) => {
-            const o = orient(shown, kinds, linkCard, id);
-            if (o) editLinks((p) => addLink(p, o.from, o.to));
-          },
+          from: linkCard,
+          faded: unlinkable(cards, linkCard),
+          onPick: (id: string) => editLinks((p) => toggleLink(p, kinds, linkCard, id)?.pb ?? p),
         };
       })()
     : linkSheet && linkSheet.card === null
@@ -289,18 +325,32 @@ function Editor({ initial }: { initial: Loaded }) {
       </header>
       <div className="ed-body">
         <main className="scroller" tabIndex={0} aria-label="Playbook chart, scrolls sideways">
-          <Chart
+          <LinkableChart
+            snapshot={snapshot}
+            enabled={!busy && !refreshing}
+            commit={saveLinks}
             columns={columns}
             playbook={shown}
             lit={session?.boardId ?? null}
             allConditions
             badges={badges}
-            linking={linking}
+            {...(linking ? { linking } : {})}
+            {...(linkCard ? { onRemoveLink: (i: number) => editLinks((p) => removeLink(p, i)) } : {})}
             onOpen={editing}
             cardAction={(id) =>
-              shown.boards.some((b) => b.id === id) && (
+              shown.boards.some((b) => b.id === id) ? (
                 <button type="button" className="ed-btn ed-edit" disabled={busy} onClick={() => editing(id)}>
                   Edit
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="ed-btn ed-edit"
+                  disabled={busy || refreshing}
+                  onClick={() => void onDeleteCondition(id)}
+                  onBlur={() => setConfirmingCondition(null)}
+                >
+                  {confirmingCondition === id ? "Really delete?" : "Delete"}
                 </button>
               )
             }
@@ -325,6 +375,7 @@ function Editor({ initial }: { initial: Loaded }) {
             editPb={editLinks}
             onNext={onNext}
             onBack={() => history.back()}
+            onStep={onStep}
             onCancel={close}
             onSave={(pb) => void finish(pb)}
             onDelete={onDelete}

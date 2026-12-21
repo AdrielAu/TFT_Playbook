@@ -36,7 +36,7 @@ export function LinkPanel({ pb, snapshot, cardId, editPb }: {
   return (
     <>
       <p className="ed-help">
-        Type a board name or a unit and press Enter, or click a card in the chart. Links run left to right; cards that can't be linked fade.
+        Type a board name or a unit and press Enter, or click a card in the chart. Clicking a linked card or its line removes the link. Links run left to right; cards that can't be linked fade.
       </p>
       <label className="ed-label">
         Link to
