@@ -207,3 +207,13 @@
   -webkit-tap-highlight-color: transparent;
 }
 @media (pointer: coarse) { .link-btn { min-height: 44px; } }
+
+/* editable hex (positioning step) */
+button.hex-edit { border: 0; padding: 0; cursor: pointer; font: inherit; color: inherit; position: relative; }
+button.hex-edit:not([data-cost]) { background: var(--surface-raised); opacity: 0.55; }
+button.hex-edit[data-cost] { background: var(--cost); cursor: grab; }
+button.hex-edit[data-picked] { outline: none; filter: brightness(1.3); }
+button.hex-edit[data-picked]::after { content: ""; position: absolute; inset: 0; background: var(--ink); opacity: 0.25; }
+button.hex-edit:focus-visible { outline: none; background: var(--ink); }
+button.hex-edit:focus-visible .icon { opacity: 0.8; }
+@media (hover: hover) { button.hex-edit:hover { filter: brightness(1.2); } }

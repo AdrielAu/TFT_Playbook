@@ -18,6 +18,7 @@ export const removeUnit = (b: Board, unit: string): Board => ({
   units: b.units.filter((u) => u !== unit),
   carries: b.carries.filter((h) => h.unit !== unit),
   tanks: b.tanks.filter((h) => h.unit !== unit),
+  ...(b.positioning ? { positioning: b.positioning.filter((p) => p.unit !== unit) } : {}),
 });
 
 export const toggleRole = (b: Board, role: Role, unit: string): Board =>
