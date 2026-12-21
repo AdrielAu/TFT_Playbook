@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { loadPublished, type Dataset } from "../core/dataset";
+import { loadSet, type Dataset } from "../core/dataset";
 import { parsePlaybook, parseSetting } from "../core/schema";
 import { serializePlaybook } from "../core/serialize";
 
@@ -26,7 +26,7 @@ export function editedSet(dataDir: string): number {
 export function loadData(dataDir: string, set: number = editedSet(dataDir)): Dataset {
   const setting = parseSetting(read(join(dataDir, "setting.json")), "setting.json");
   const dir = `sets/${set}`;
-  return loadPublished({
+  return loadSet({
     setting,
     aliases: read(join(dataDir, "aliases.json")),
     files: {

@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import { search } from "../core/pick";
+import { search } from "../core/search";
 import type { CatalogTab } from "../core/catalog";
 import "./picker.css";
 

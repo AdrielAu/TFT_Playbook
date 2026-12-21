@@ -1,4 +1,4 @@
-import { conditionKind, resolve, type RefKind } from "./resolve";
+import { conditionKind, resolve, table, type RefKind } from "./resolve";
 import type { Board, Playbook, Snapshot } from "./schema";
 
 // What a patch broke in the playbook. Pure: it reads the playbook and two snapshots, so the
@@ -16,8 +16,7 @@ export type Flag = {
 };
 
 const sameSet = (a: string[], b: string[]) => [...a].sort().join("\n") === [...b].sort().join("\n");
-const itemsOf = (b: Board) => [...new Set([...b.carries, ...b.tanks].flatMap((h) => h.items))];
-const table = (kind: RefKind, s: Snapshot): Record<string, unknown> => ({ unit: s.units, item: s.items, augment: s.augments, trait: s.traits })[kind];
+export const itemsOf = (b: Board) => [...new Set([...b.carries, ...b.tanks].flatMap((h) => h.items))];
 
 type Watch = { key: string; target: string; fp: string; message: string };
 
@@ -63,6 +62,18 @@ export function flags(playbook: Playbook, snapshot: Snapshot, previous: Snapshot
   for (const w of watched(playbook, snapshot)) {
     const base = playbook.reviewed[w.key] ?? before.get(w.key);
     if (base !== undefined && base !== w.fp) out.push({ key: w.key, level: "look", target: w.target, message: w.message, seen: w.fp });
+  }
+  // A unit the wiki has not matched yet keeps its last traits, which may be out of date (story 82).
+  // Dismissing records this Data Dragon version, so the next refresh raises it again if it is still unmatched.
+  for (const b of playbook.boards) {
+    for (const u of b.units) {
+      const now = snapshot.units[u];
+      const key = `look:unmatched:${u}@${b.id}`;
+      const seen = `unmatched@${snapshot.ddragonVersion}`;
+      if (now?.unmatched && playbook.reviewed[key] !== seen) {
+        out.push({ key, level: "look", target: b.id, message: `${now.name} is not matched by the wiki yet, so its traits may be out of date (${b.name})`, seen });
+      }
+    }
   }
   return out;
 }

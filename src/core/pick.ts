@@ -2,13 +2,6 @@ import type { Playbook } from "./schema";
 import { trace } from "./trace";
 
 // A pick is a Data Dragon id: a starting condition's ref, or a unit id.
-const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
-
-// Case and punctuation do not matter: "ksante" finds K'Sante. An empty query returns everything.
-export function search<T extends { name: string }>(query: string, entries: T[]): T[] {
-  const q = norm(query);
-  return q ? entries.filter((e) => norm(e.name).includes(q)) : entries;
-}
 
 // Cards a pick lights: the conditions with that ref, or the boards containing that unit, plus everything downstream.
 function lit(playbook: Playbook, pick: string): Set<string> {

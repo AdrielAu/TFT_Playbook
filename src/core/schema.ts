@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { canLink, type CardKind } from "./link";
 
 // One schema for the playbook, the game-data snapshot, the alias list and the
 // published-set setting. Every load goes through a parse function below.
@@ -68,22 +69,23 @@ export const PlaybookSchema = z
     startingConditions: z.array(StartingConditionSchema),
     links: z.array(LinkSchema),
     skippedSuggestions: z.array(z.object({ condition: id, board: id })),
-    dismissedFlags: z.array(z.object({ flagKey: id, snapshotVersion: id })),
     // `version` is the Data Dragon version the icon was last seen in; older files lack it.
     lastKnown: z.record(id, z.object({ name: z.string(), icon: z.string(), version: z.string().optional() })),
     // What the maintainer last reviewed, per Worth a look flag key (see flags.ts). A flag is raised
     // while the current data differs from this, so it survives refreshes until handled.
-    // dismissedFlags above is no longer used; kept so existing files still parse.
+    // Older files may still carry a `dismissedFlags` list; it is unused and dropped on parse.
     reviewed: z.record(id, z.string()).default({}),
   })
   .superRefine((p, ctx) => {
     const seen = new Set<string>();
+    const kinds = new Map<string, CardKind>();
     for (const [list, items] of [["boards", p.boards], ["startingConditions", p.startingConditions]] as const) {
       items.forEach((item, i) => {
         if (seen.has(item.id)) {
           ctx.addIssue({ code: "custom", path: [list, i, "id"], message: `duplicate id "${item.id}"` });
         }
         seen.add(item.id);
+        kinds.set(item.id, "kind" in item && list === "boards" ? (item.kind as CardKind) : "starting");
       });
     }
     p.links.forEach((l, i) => {
@@ -91,6 +93,11 @@ export const PlaybookSchema = z
         if (!seen.has(l[end])) {
           ctx.addIssue({ code: "custom", path: ["links", i, end], message: `no card with id "${l[end]}"` });
         }
+      }
+      const from = kinds.get(l.from);
+      const to = kinds.get(l.to);
+      if (from && to && !canLink(from, to)) {
+        ctx.addIssue({ code: "custom", path: ["links", i], message: `a link must run rightwards, but ${from} "${l.from}" to ${to} "${l.to}" does not` });
       }
     });
   });

@@ -11,7 +11,8 @@ const steps: StepRules[] = [{}, { enter: (b) => ({ ...b, name: "entered" }) }, {
 describe("session", () => {
   it("starts a new board in a working copy and leaves the saved playbook alone", () => {
     const s = startNew(pb, "opener", "o-new");
-    expect(boardOf(s)).toMatchObject({ kind: "opener", tier: "B", units: [] });
+    expect(boardOf(s)).toMatchObject({ kind: "opener", units: [] });
+    expect(boardOf(s).tier).toBeUndefined(); // the maintainer picks one
     expect(pb.boards.some((b) => b.id === "o-new")).toBe(false);
     expect(startNew(pb, "transition", "t").pb.boards.at(-1)!.tier).toBeUndefined();
   });

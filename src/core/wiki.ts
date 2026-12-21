@@ -18,13 +18,28 @@ export type WikiData = {
   items: Record<string, [string, string] | null>;
 };
 
-// shortcut: no time or memory limit on the Lua; the source is the wiki's data module. Revisit if it ever hangs.
-export async function runLua(source: string): Promise<unknown> {
-  const engine = await new LuaFactory().createEngine({ openStandardLibs: false });
+// The wiki's modules take well under a second and a few tens of MB; these caps only stop a runaway
+// script (an endless loop, a table that grows without end) from hanging or exhausting the editor.
+export const LUA_LIMITS = { ms: 10_000, bytes: 256 * 1024 * 1024 };
+
+export async function runLua(source: string, limits: { ms: number; bytes: number } = LUA_LIMITS): Promise<unknown> {
+  const engine = await new LuaFactory().createEngine({ openStandardLibs: false, traceAllocations: true });
+  engine.global.setMemoryMax(limits.bytes);
+  const start = Date.now();
+  engine.global.setTimeout(start + limits.ms);
   try {
     return await engine.doString(source);
+  } catch (e) {
+    // wasmoon's timeout surfaces as a wasm abort; say what actually happened.
+    if (Date.now() - start >= limits.ms) throw new Error(`the Lua ran longer than ${limits.ms / 1000}s and was stopped`);
+    if (/not enough memory/i.test(String(e))) throw new Error(`the Lua used more than ${Math.round(limits.bytes / 1024 / 1024)} MB and was stopped`);
+    throw e;
   } finally {
-    engine.global.close();
+    try {
+      engine.global.close();
+    } catch {
+      // an aborted engine can't be closed cleanly; it is dropped with its wasm instance
+    }
   }
 }
 

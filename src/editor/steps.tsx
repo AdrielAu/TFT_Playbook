@@ -219,7 +219,7 @@ const nameStep: Step = {
     if (b.name !== placeholderName(b.kind)) return b;
     return { ...b, name: defaultName(b.units, (b.carries[0] ?? b.tanks[0])?.unit, snapshot) || b.name };
   },
-  blocked: (b) => (b.name.trim() ? null : "Give the board a name."),
+  blocked: (b) => (!b.name.trim() ? "Give the board a name." : b.kind !== "transition" && !b.tier ? "Pick a tier." : null),
   View({ board, edit, next }) {
     return (
       <>
@@ -288,7 +288,8 @@ const notesStep: Step = {
   },
 };
 
-// Comps only. Starts from autoPosition; units already placed keep their hex when the board is re-entered.
+// Comps only. Starts from autoPosition; units already placed keep their hex when the board is re-entered,
+// and only units added since are placed.
 const positionStep: Step = {
   id: "position",
   title: "Positioning",

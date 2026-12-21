@@ -1,20 +1,33 @@
+import { itemsOf } from "./flags";
 import type { Playbook, Snapshot, StartingCondition } from "./schema";
 
 export const TRAIT_THRESHOLD = 3;
 export type Suggestion = { condition: string; board: string };
 
-// shortcut: Data Dragon has no field tying an emblem or trait augment to its trait, so match by id
-// (`<trait>_Emblem`, or an augment id that contains the trait's name). Revisit if the ids stop fitting.
+// shortcut: Data Dragon has no field tying an emblem or trait augment to its trait, so match by id.
+// An emblem is `<trait>_Emblem`. A trait augment, for trait `DA_<Key><N>` (N is the set number), is
+// `DA_<N>_<Key>Circlet|Crown|PrismaticTour[Plus]`, `DA_<Key><N>_<Name>` or `DA_Augment<N>_<Key>_<Name>`
+// (checked against the live 16.24.1 list: every Circlet, Crown, Prismatic Tour and trait-specific augment
+// fits, nothing else does). The key is anchored, never matched as a loose substring. Revisit if ids change.
+const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+export function isTraitAugment(augment: string, trait: string): boolean {
+  const m = /^DA_(.+?)(\d+)$/.exec(trait);
+  if (!m) return false;
+  const key = escape(m[1]!);
+  const set = m[2]!;
+  return new RegExp(`^DA_(?:${set}_${key}(?:Circlet|Crown|PrismaticTour(?:Plus)?)$|${key}${set}_|Augment${set}_${key}_)`, "i").test(augment);
+}
+
 const traitOf = (c: StartingCondition, snapshot: Snapshot): string | undefined => {
   if (c.kind === "emblem") return c.ref.replace(/_Emblem$/, "");
   if (c.kind !== "augment") return undefined;
-  return Object.keys(snapshot.traits).find((t) => c.ref.includes(t.replace(/^DA_/, "").replace(/19$/, "")));
+  return Object.keys(snapshot.traits).find((t) => isTraitAugment(c.ref, t));
 };
 
 /** Ids of boards a starting condition probably leads to, in file order. Ignores links and skips. */
 function rawSuggestions(c: StartingCondition, pb: Playbook, snapshot: Snapshot): string[] {
   const ids = (keep: (b: Playbook["boards"][number]) => boolean) => pb.boards.filter(keep).map((b) => b.id);
-  if (c.kind === "item") return ids((b) => [...b.carries, ...b.tanks].some((h) => h.items.includes(c.ref)));
+  if (c.kind === "item") return ids((b) => itemsOf(b).includes(c.ref));
   if (c.kind === "heroAugment") {
     const unit = c.ref.replace(/_HeroAugment$/, "");
     return ids((b) => b.units.includes(unit));

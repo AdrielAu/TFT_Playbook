@@ -14,6 +14,16 @@ const comp = (units: string[], tanks: string[]): Board => ({
 const names = (n: number, p: string) => Array.from({ length: n }, (_, i) => `${p}${i}`);
 
 describe("autoPosition", () => {
+  it("keeps hexes already placed and places only the new units", () => {
+    const placed = [{ unit: "a", row: 2, col: 5 }, { unit: "b", row: 3, col: 0 }, { unit: "gone", row: 1, col: 1 }];
+    const pos = autoPosition({ ...comp(["a", "b", "n"], ["n"]), positioning: placed });
+    expect(pos.find((p) => p.unit === "a")).toEqual(placed[0]);
+    expect(pos.find((p) => p.unit === "b")).toEqual(placed[1]);
+    expect(pos.some((p) => p.unit === "gone")).toBe(false); // a removed unit's hex is dropped
+    const n = pos.find((p) => p.unit === "n")!;
+    expect([n.row, n.col]).toEqual([0, 3]); // a new tank takes the first free front hex
+    expect(new Set(pos.map((p) => `${p.row},${p.col}`)).size).toBe(3);
+  });
   it("puts tanks in front and everyone else behind", () => {
     const pos = autoPosition(comp(["t", "a", "b"], ["t"]));
     expect(pos.find((p) => p.unit === "t")!.row).toBe(0);

@@ -1,4 +1,4 @@
-import { loadPublished } from "../core/dataset";
+import { loadSet } from "../core/dataset";
 import setting from "../../data/setting.json";
 import aliases from "../../data/aliases.json";
 
@@ -14,4 +14,4 @@ const files = Object.fromEntries(
   ),
 );
 
-export const dataset = loadPublished({ setting, aliases, files });
+export const dataset = loadSet({ setting, aliases, files });

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { parsePlaybook, parseSnapshot, ValidationError, type Aliases, type Playbook, type Snapshot } from "./schema";
+import { conditionKind, resolve } from "./resolve";
 import type { WikiData } from "./wiki";
 
 // The patch refresh as a pure pipeline: raw source data in, a proposed snapshot and a change
@@ -285,16 +286,44 @@ export function accept(proposal: Proposal, patch: string): Snapshot {
   return parseSnapshot({ ...proposal.snapshot, set, patch: label }, "accepted snapshot");
 }
 
+// A starting condition carries into a new set only when it is a plain item whose id still exists there.
+const carries = (c: Playbook["startingConditions"][number], next: Snapshot) => c.kind === "item" && next.items[c.ref] !== undefined;
+
+// What a new set would keep from the old one, shown before the maintainer starts it.
+export type CarryOver = {
+  /** Completed items in the old set whose id is still a completed item in the new one: "did item ids survive". */
+  completedItems: { kept: number; total: number };
+  kept: string[];
+  dropped: { name: string; why: string }[];
+  /** Boards are never copied; this is how many are left behind in the old set. */
+  boardsLeftBehind: number;
+};
+
+export function carryOver(old: Playbook, oldSnapshot: Snapshot, next: Snapshot): CarryOver {
+  const completed = Object.entries(oldSnapshot.items).filter(([, i]) => i.kind === "completed");
+  const out: CarryOver = {
+    completedItems: { kept: completed.filter(([id]) => next.items[id]?.kind === "completed").length, total: completed.length },
+    kept: [],
+    dropped: [],
+    boardsLeftBehind: old.boards.length,
+  };
+  for (const c of old.startingConditions) {
+    const name = resolve(conditionKind(c), c.ref, old, oldSnapshot).name;
+    if (carries(c, next)) out.kept.push(name);
+    else out.dropped.push({ name, why: c.kind === "item" ? "this item's id is not in the new set" : `only plain items carry over, and this is ${c.kind === "heroAugment" ? "a hero augment" : `an ${c.kind}`}` });
+  }
+  return out;
+}
+
 // The playbook a new set starts with: no boards or links, and only the starting conditions that are
 // plain items whose ids still exist in the new set. Emblems, augments and artifacts are left behind.
 export function freshPlaybook(old: Playbook, next: Snapshot): Playbook {
   return parsePlaybook({
     set: next.set,
     boards: [],
-    startingConditions: old.startingConditions.filter((c) => c.kind === "item" && next.items[c.ref] !== undefined),
+    startingConditions: old.startingConditions.filter((c) => carries(c, next)),
     links: [],
     skippedSuggestions: [],
-    dismissedFlags: [],
     lastKnown: {},
     reviewed: {},
   }, "fresh playbook");

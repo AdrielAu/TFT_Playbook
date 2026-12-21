@@ -25,7 +25,7 @@ const folder: Record<RefKind, string> = {
 };
 
 type Row = { name: string; icon: string; cost?: number; description?: string; recipe?: [string, string] };
-const table = (kind: RefKind, s: Snapshot): Record<string, Row> =>
+export const table = (kind: RefKind, s: Snapshot): Record<string, Row> =>
   ({ unit: s.units, item: s.items, augment: s.augments, trait: s.traits })[kind];
 
 export function iconUrl(version: string, kind: RefKind, file: string): string {

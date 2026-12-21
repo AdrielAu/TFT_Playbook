@@ -10,14 +10,17 @@ const centreOut = Array.from({ length: COLS }, (_, i) => i).sort((a, b) => Math.
 const cells = (rows: number[]) => rows.flatMap((row) => centreOut.map((col) => ({ row, col })));
 
 // Tanks fill the front row (row 0) and spill backwards; everyone else fills from the back row
-// forwards. A unit listed as a tank counts as a tank even if it also carries.
+// forwards. A unit listed as a tank counts as a tank even if it also carries. Units already placed
+// in `board.positioning` keep their hex; only units without one are placed.
 export function autoPosition(board: Board): Position[] {
-  const tanks = board.units.filter((u) => board.tanks.some((t) => t.unit === u));
-  const others = board.units.filter((u) => !tanks.includes(u));
+  const kept = (board.positioning ?? []).filter((p) => board.units.includes(p.unit));
+  const needing = (units: string[]) => units.filter((u) => !kept.some((p) => p.unit === u));
+  const tanks = needing(board.units.filter((u) => board.tanks.some((t) => t.unit === u)));
+  const others = needing(board.units).filter((u) => !tanks.includes(u));
   const rows = Array.from({ length: ROWS }, (_, i) => i);
   const front = cells(rows);
   const back = cells([...rows].reverse());
-  const taken = new Set<string>();
+  const taken = new Set(kept.map((p) => `${p.row},${p.col}`));
   const place = (units: string[], order: typeof front): Position[] =>
     units.flatMap((unit) => {
       const c = order.find((x) => !taken.has(`${x.row},${x.col}`));
@@ -26,7 +29,7 @@ export function autoPosition(board: Board): Position[] {
       return [{ unit, ...c }];
     });
   const placedTanks = place(tanks, front);
-  return [...placedTanks, ...place(others, back)];
+  return [...kept, ...placedTanks, ...place(others, back)];
 }
 
 // Move a unit to a hex. If another unit stands there the two swap. Off-board hexes do nothing.
