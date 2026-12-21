@@ -19,6 +19,8 @@ export type ChartExtras = {
   lit?: string | null;
   /** Show every starting condition, not only picked ones. */
   allConditions?: boolean;
+  /** Linking mode: a click picks the card (unless faded) instead of tracing it. */
+  linking?: { faded: Set<string>; onPick: (cardId: string) => void };
 };
 
 export function Chart({
@@ -32,6 +34,7 @@ export function Chart({
   columnAction,
   lit,
   allConditions,
+  linking,
 }: {
   columns: Columns;
   playbook: Playbook;
@@ -137,6 +140,7 @@ export function Chart({
                   key={card.id}
                   data-card={card.id}
                   data-ghost={ghost || undefined}
+                  data-faded={linking?.faded.has(card.id) || undefined}
                   data-lit={look}
                   data-trace={path ? (card.id === focus ? "focus" : path.cards.has(card.id) ? "on" : "off") : undefined}
                   onDoubleClick={onOpen && (() => onOpen(card.id))}
@@ -151,6 +155,7 @@ export function Chart({
                   onClick={(e) => {
                     // Other buttons on the card (Details) do their own thing and leave the trace alone.
                     if ((e.target as Element).closest("button:not(.card-trace)")) return;
+                    if (linking) return linking.faded.has(card.id) || linking.onPick(card.id);
                     toggle(card.id);
                   }}
                 >

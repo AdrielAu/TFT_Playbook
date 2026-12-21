@@ -1,0 +1,27 @@
+import { describe, expect, it } from "vitest";
+import { parsePlaybook, parseSnapshot } from "../src/core/schema";
+import { addLink, candidates, orient, removeLink, setNote } from "../src/editor/linkEdit";
+import { playbookFixture, snapshotFixture } from "./fixtures";
+
+const snapshot = parseSnapshot(snapshotFixture);
+const pb = parsePlaybook({ ...playbookFixture, links: [] });
+const kinds = new Map([["sc-ie", "starting"], ["opener-a", "opener"], ["comp-a", "comp"]] as const);
+
+describe("link edits", () => {
+  it("orient finds the allowed direction and refuses the rest", () => {
+    expect(orient(pb, kinds, "comp-a", "opener-a")).toEqual({ from: "opener-a", to: "comp-a" });
+    expect(orient(pb, kinds, "opener-a", "opener-a")).toBeNull();
+    expect(orient(addLink(pb, "opener-a", "comp-a"), kinds, "opener-a", "comp-a")).toBeNull();
+  });
+  it("adds once, edits and clears a note, removes", () => {
+    const a = addLink(addLink(pb, "opener-a", "comp-a", "go"), "opener-a", "comp-a");
+    expect(a.links).toEqual([{ from: "opener-a", to: "comp-a", note: "go" }]);
+    expect(setNote(a, 0, "later").links[0]!.note).toBe("later");
+    expect(setNote(a, 0, "").links[0]).toEqual({ from: "opener-a", to: "comp-a" });
+    expect(removeLink(a, 0).links).toEqual([]);
+  });
+  it("candidates for a comp are the cards left of it, minus linked ones", () => {
+    expect(candidates(pb, snapshot, "comp-a").map((c) => c.id).sort()).toEqual(["opener-a", "sc-ie"]);
+    expect(candidates(addLink(pb, "sc-ie", "comp-a"), snapshot, "comp-a").map((c) => c.id)).toEqual(["opener-a"]);
+  });
+});

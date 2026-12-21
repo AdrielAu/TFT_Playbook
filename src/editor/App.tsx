@@ -4,9 +4,11 @@ import type { Dataset } from "../core/dataset";
 import { parsePlaybook, type Board, type Playbook } from "../core/schema";
 import { Chart } from "../site/Chart";
 import { actions, commandFor, shortcutFor } from "./actions";
+import { LinkSheet } from "./LinkSheet";
+import { addLink, candidates, cardsOf, orient } from "./linkEdit";
 import { Sheet } from "./Sheet";
 import {
-  advance, boardOf, deleteBoard, goBack, mapBoard, startEdit, startNew, type Session,
+  advance, boardOf, deleteBoard, goBack, mapBoard, mapPlaybook, startEdit, startNew, type Session,
 } from "./session";
 import { boardSteps } from "./steps";
 
@@ -36,6 +38,7 @@ function Editor({ initial }: { initial: Dataset }) {
   const { snapshot, aliases, setting } = initial;
   const [playbook, setPlaybook] = useState(initial.playbook);
   const [session, setSession] = useState<Session | null>(null);
+  const [linkSheet, setLinkSheet] = useState<{ pb: Playbook; card: string | null } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [command, setCommand] = useState("");
@@ -63,7 +66,11 @@ function Editor({ initial }: { initial: Dataset }) {
     (kind: Board["kind"]) => open(startNew(playbook, kind, `${kind}-${crypto.randomUUID().slice(0, 8)}`)),
     [playbook],
   );
-  const api = useMemo(() => ({ addBoard }), [addBoard]);
+  const startLink = useCallback(() => {
+    setError(null);
+    setLinkSheet({ pb: playbook, card: null });
+  }, [playbook]);
+  const api = useMemo(() => ({ addBoard, startLink }), [addBoard, startLink]);
 
   // The browser's Back goes back a step (or closes the sheet from the first step).
   useEffect(() => {
@@ -83,14 +90,14 @@ function Editor({ initial }: { initial: Dataset }) {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const a = shortcutFor(e, session !== null);
+      const a = shortcutFor(e, session !== null || linkSheet !== null);
       if (!a) return;
       e.preventDefault();
       a.run(api);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [session, api]);
+  }, [session, linkSheet, api]);
 
   const finish = async (pb: Playbook) => {
     try {
@@ -98,6 +105,7 @@ function Editor({ initial }: { initial: Dataset }) {
       await save(valid);
       setPlaybook(valid);
       setStatus(`Saved ${new Date().toLocaleTimeString()}`);
+      setLinkSheet(null);
       close();
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -127,9 +135,30 @@ function Editor({ initial }: { initial: Dataset }) {
     document.querySelector(`[data-card="${CSS.escape(building)}"]`)?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: reduce ? "auto" : "smooth" });
   }, [building, unitCount]);
 
-  const shown = session ? session.pb : playbook;
+  const shown = session ? session.pb : (linkSheet?.pb ?? playbook);
+  const busy = session !== null || linkSheet !== null;
+  // Linking mode: the board's Links step, or the L sheet once a card is chosen.
+  const linkCard = session ? (boardSteps(boardOf(session).kind)[session.step]?.id === "links" ? session.boardId : null) : linkSheet?.card ?? null;
+  const editLinks = (f: (pb: Playbook) => Playbook) =>
+    session ? setSession((s) => s && mapPlaybook(s, f)) : setLinkSheet((l) => l && { ...l, pb: f(l.pb) });
+  const linking = linkCard
+    ? (() => {
+        const ok = new Set(candidates(shown, snapshot, linkCard).map((c) => c.id));
+        const kinds = new Map(cardsOf(shown, snapshot).map((c) => [c.id, c.kind]));
+        const faded = new Set([...kinds.keys()].filter((id) => id !== linkCard && !ok.has(id)));
+        return {
+          faded,
+          onPick: (id: string) => {
+            const o = orient(shown, kinds, linkCard, id);
+            if (o) editLinks((p) => addLink(p, o.from, o.to));
+          },
+        };
+      })()
+    : linkSheet && linkSheet.card === null
+      ? { faded: new Set<string>(), onPick: (id: string) => setLinkSheet((l) => l && { ...l, card: id }) }
+      : undefined;
   const columns = buildColumns(shown, snapshot);
-  const editing = (id: string) => !session && playbook.boards.some((b) => b.id === id) && open(startEdit(playbook, id));
+  const editing = (id: string) => !busy && playbook.boards.some((b) => b.id === id) && open(startEdit(playbook, id));
   const boardColumn = (key: string) => ({ openers: "opener", transitions: "transition", comps: "comp" })[key] as Board["kind"] | undefined;
 
   return (
@@ -143,7 +172,7 @@ function Editor({ initial }: { initial: Dataset }) {
         </span>
         <div className="ed-bar">
           {actions.map((a) => (
-            <button key={a.key} type="button" className="ed-btn" disabled={!!session} onClick={() => a.run(api)}>
+            <button key={a.key} type="button" className="ed-btn" disabled={busy} onClick={() => a.run(api)}>
               <kbd>{a.key.toUpperCase()}</kbd> {a.label}
             </button>
           ))}
@@ -151,7 +180,7 @@ function Editor({ initial }: { initial: Dataset }) {
             onSubmit={(e) => {
               e.preventDefault();
               const a = commandFor(command);
-              if (a && !session) (a.run(api), setCommand(""));
+              if (a && !busy) (a.run(api), setCommand(""));
             }}
           >
             <input
@@ -160,7 +189,7 @@ function Editor({ initial }: { initial: Dataset }) {
               list="ed-commands"
               placeholder="Command (opener, comp…)"
               value={command}
-              disabled={!!session}
+              disabled={busy}
               onChange={(e) => setCommand(e.target.value)}
             />
             <datalist id="ed-commands">
@@ -181,10 +210,11 @@ function Editor({ initial }: { initial: Dataset }) {
             playbook={shown}
             lit={session?.boardId ?? null}
             allConditions
+            linking={linking}
             onOpen={editing}
             cardAction={(id) =>
               shown.boards.some((b) => b.id === id) && (
-                <button type="button" className="ed-btn ed-edit" disabled={!!session} onClick={() => editing(id)}>
+                <button type="button" className="ed-btn ed-edit" disabled={busy} onClick={() => editing(id)}>
                   Edit
                 </button>
               )
@@ -192,7 +222,7 @@ function Editor({ initial }: { initial: Dataset }) {
             columnAction={(key) => {
               const kind = boardColumn(key);
               return kind && (
-                <button type="button" className="ed-btn ed-add" disabled={!!session} onClick={() => addBoard(kind)}>
+                <button type="button" className="ed-btn ed-add" disabled={busy} onClick={() => addBoard(kind)}>
                   + Add
                 </button>
               );
@@ -207,11 +237,24 @@ function Editor({ initial }: { initial: Dataset }) {
             error={error}
             confirmingDelete={confirmingDelete}
             edit={(f) => setSession((s) => s && mapBoard(s, f))}
+            editPb={editLinks}
             onNext={onNext}
             onBack={() => history.back()}
             onCancel={close}
             onSave={(pb) => void finish(pb)}
             onDelete={onDelete}
+          />
+        )}
+        {linkSheet && (
+          <LinkSheet
+            pb={linkSheet.pb}
+            snapshot={snapshot}
+            card={linkSheet.card}
+            error={error}
+            setCard={(card) => setLinkSheet((l) => l && { ...l, card })}
+            editPb={editLinks}
+            onSave={() => void finish(linkSheet.pb)}
+            onCancel={() => setLinkSheet(null)}
           />
         )}
       </div>
