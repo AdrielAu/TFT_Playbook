@@ -81,8 +81,6 @@ export function LinkableChart({ snapshot, enabled, commit, ...chart }: Component
       return { pb: r.pb, text: `${added ? "Linked" : "Removed"} ${ends}`, undo };
     });
 
-  if (!enabled) return <Chart {...chart} />;
-
   const faded = from === null ? null : unlinkable(cards.values(), from);
   const linked = new Set(playbook.links.flatMap((l) => (l.from === from ? [l.to] : l.to === from ? [l.from] : [])));
   const action = (id: string) => {
@@ -104,7 +102,9 @@ export function LinkableChart({ snapshot, enabled, commit, ...chart }: Component
     );
   };
 
+  // One tree whether or not a sheet is open, so the chart keeps its trace (and its order) across it.
   const { onOpen, ...rest } = chart;
+  if (!enabled) return <><Chart {...chart} still /></>;
   return (
     <>
       <Chart
