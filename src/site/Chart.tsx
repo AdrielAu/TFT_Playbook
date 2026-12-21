@@ -2,11 +2,12 @@ import type { ReactNode } from "react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Columns } from "../core/columns";
 import type { Playbook } from "../core/schema";
+import { highlight } from "../core/pick";
 import { trace } from "../core/trace";
 import { PlaybookCard } from "../ui/Parts";
 import { curve, type Curve } from "./links";
 
-// The editor reuses this chart and passes the optional props; the site passes none.
+// The editor reuses this chart and passes the optional props; the site passes none of them.
 export type ChartExtras = {
   /** Button placed in a card's head (Edit). */
   cardAction?: (cardId: string) => ReactNode;
@@ -16,14 +17,37 @@ export type ChartExtras = {
   columnAction?: (key: keyof Columns) => ReactNode;
   /** A card whose path is lit from outside (the board being built). */
   lit?: string | null;
+  /** Show every starting condition, not only picked ones. */
+  allConditions?: boolean;
 };
 
-export function Chart({ columns, playbook, cardAction, onOpen, columnAction, lit }: { columns: Columns; playbook: Playbook } & ChartExtras) {
+export function Chart({
+  columns,
+  playbook,
+  picks = [],
+  onPick = () => {},
+  onDetails,
+  cardAction,
+  onOpen,
+  columnAction,
+  lit,
+  allConditions,
+}: {
+  columns: Columns;
+  playbook: Playbook;
+  picks?: string[];
+  onPick?: (ref: string) => void;
+  onDetails?: (id: string, opener: HTMLElement) => void;
+} & ChartExtras) {
   const chart = useRef<HTMLDivElement>(null);
   const [picked, setFocus] = useState<string | null>(null);
   const focus = lit ?? picked;
   const [curves, setCurves] = useState<Array<Curve | null>>([]);
   const path = focus ? trace(playbook, focus) : null;
+  const hl = highlight(playbook, picks, focus);
+  // The Starting condition column shows only picked conditions, plus dashed ones on a traced path.
+  const visible = new Set([...hl.shownConditions, ...hl.ghosts]);
+  const shownKey = [...visible].join("|");
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setFocus(null);
@@ -47,7 +71,7 @@ export function Chart({ columns, playbook, cardAction, onOpen, columnAction, lit
         return a && b ? curve(a, b, gap) : null;
       }),
     );
-  }, [playbook]);
+  }, [playbook, shownKey]);
 
   useLayoutEffect(measure, [measure]);
   useEffect(() => {
@@ -88,20 +112,32 @@ export function Chart({ columns, playbook, cardAction, onOpen, columnAction, lit
           ) : null,
         )}
       </div>
-      {(Object.entries(columns) as Array<[keyof Columns, Columns[keyof Columns]]>).map(([key, col]) => (
+      {(Object.entries(columns) as Array<[keyof Columns, Columns[keyof Columns]]>).map(([key, col]) => {
+        const cards = col === columns.startingConditions && !allConditions ? col.cards.filter((c) => visible.has(c.id)) : col.cards;
+        return (
         <section key={col.title} className="col" aria-labelledby={`h-${col.title}`}>
           <h2 id={`h-${col.title}`}>
-            {col.title} <small>{col.cards.length}</small>
+            {col.title} <small>{cards.length}</small>
             {columnAction?.(key)}
           </h2>
-          {col.cards.length === 0 ? (
-            <p className="empty">Nothing here yet.</p>
+          {cards.length === 0 ? (
+            <p className="empty">
+              {col === columns.startingConditions
+                ? "Pick what you have above, or click a card to see where its path comes from."
+                : "Nothing here yet."}
+            </p>
           ) : (
             <ul>
-              {col.cards.map((card) => (
+              {cards.map((card) => {
+                const k = hl.counts.get(card.id) ?? 0;
+                const ghost = hl.ghosts.includes(card.id);
+                const look = hl.active ? (k === 0 ? "dim" : hl.n > 1 && k > 1 ? "strong" : "lit") : undefined;
+                return (
                 <li
                   key={card.id}
                   data-card={card.id}
+                  data-ghost={ghost || undefined}
+                  data-lit={look}
                   data-trace={path ? (card.id === focus ? "focus" : path.cards.has(card.id) ? "on" : "off") : undefined}
                   onDoubleClick={onOpen && (() => onOpen(card.id))}
                   onKeyDown={
@@ -118,13 +154,24 @@ export function Chart({ columns, playbook, cardAction, onOpen, columnAction, lit
                     toggle(card.id);
                   }}
                 >
-                  <PlaybookCard card={card} traced={focus === card.id} action={cardAction?.(card.id)} />
+                  <PlaybookCard card={card} traced={focus === card.id} action={cardAction?.(card.id)} {...(card.condition || !onDetails ? {} : { onDetails })} />
+                  {ghost && (
+                    <div className="ghost-bar">
+                      <span>(not picked)</span>
+                      <button type="button" className="pick-btn" onClick={() => onPick(card.condition!.id)}>
+                        Pick
+                      </button>
+                    </div>
+                  )}
+                  {hl.n > 1 && k > 0 && <span className="k-of-n">{k} of {hl.n}</span>}
                 </li>
-              ))}
+                );
+              })}
             </ul>
           )}
         </section>
-      ))}
+        );
+      })}
     </div>
   );
 }

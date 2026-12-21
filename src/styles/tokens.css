@@ -50,10 +50,18 @@
   /* icon sizes from the flowchart prototype */
   --icon-unit: 60px;
   --icon-item: 40px;
+  --icon-detail-unit: 48px;
+  --icon-trait: 30px;
+  --hex-w: 64px;
+  --hex-h: 74px;
+  --sheet-w: min(560px, 100%);
+  --z-sheet: 40;
+  --z-tip: 50;
 
   /* motion */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --dur-fast: 150ms;
+  --dur-sheet: 220ms;
 
   /* chart */
   --col-gap: 128px; /* wide enough to hold a link note between two columns */

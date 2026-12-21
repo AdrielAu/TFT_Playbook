@@ -180,6 +180,7 @@ function Editor({ initial }: { initial: Dataset }) {
             columns={columns}
             playbook={shown}
             lit={session?.boardId ?? null}
+            allConditions
             onOpen={editing}
             cardAction={(id) =>
               shown.boards.some((b) => b.id === id) && (

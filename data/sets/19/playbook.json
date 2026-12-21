@@ -38,6 +38,23 @@
       "id": "comp-kayle-pentakill",
       "kind": "comp",
       "name": "Kayle Pentakill",
+      "positioning": [
+        {
+          "col": 2,
+          "row": 0,
+          "unit": "DA_Taric19"
+        },
+        {
+          "col": 5,
+          "row": 3,
+          "unit": "DA_Ashe19"
+        },
+        {
+          "col": 1,
+          "row": 2,
+          "unit": "DA_Kayle19"
+        }
+      ],
       "tanks": [
         {
           "items": [],
@@ -91,6 +108,23 @@
       "kind": "comp",
       "name": "Yone Heartsteel",
       "notes": "Slam Heartsteel items on Yone at 4-1.",
+      "positioning": [
+        {
+          "col": 1,
+          "row": 0,
+          "unit": "DA_Sett19"
+        },
+        {
+          "col": 4,
+          "row": 0,
+          "unit": "DA_KSante19"
+        },
+        {
+          "col": 3,
+          "row": 3,
+          "unit": "DA_Yone19"
+        }
+      ],
       "tanks": [
         {
           "items": [
