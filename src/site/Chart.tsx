@@ -1,15 +1,30 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Columns } from "../core/columns";
 import type { Playbook } from "../core/schema";
+import { highlight } from "../core/pick";
 import { trace } from "../core/trace";
 import { PlaybookCard } from "../ui/Parts";
 import { curve, type Curve } from "./links";
 
-export function Chart({ columns, playbook }: { columns: Columns; playbook: Playbook }) {
+export function Chart({
+  columns,
+  playbook,
+  picks,
+  onPick,
+}: {
+  columns: Columns;
+  playbook: Playbook;
+  picks: string[];
+  onPick: (ref: string) => void;
+}) {
   const chart = useRef<HTMLDivElement>(null);
   const [focus, setFocus] = useState<string | null>(null);
   const [curves, setCurves] = useState<Array<Curve | null>>([]);
   const path = focus ? trace(playbook, focus) : null;
+  const hl = highlight(playbook, picks, focus);
+  // The Starting condition column shows only picked conditions, plus dashed ones on a traced path.
+  const visible = new Set([...hl.shownConditions, ...hl.ghosts]);
+  const shownKey = [...visible].join("|");
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setFocus(null);
@@ -33,7 +48,7 @@ export function Chart({ columns, playbook }: { columns: Columns; playbook: Playb
         return a && b ? curve(a, b, gap) : null;
       }),
     );
-  }, [playbook]);
+  }, [playbook, shownKey]);
 
   useLayoutEffect(measure, [measure]);
   useEffect(() => {
@@ -74,19 +89,31 @@ export function Chart({ columns, playbook }: { columns: Columns; playbook: Playb
           ) : null,
         )}
       </div>
-      {Object.values(columns).map((col) => (
+      {Object.values(columns).map((col) => {
+        const cards = col === columns.startingConditions ? col.cards.filter((c) => visible.has(c.id)) : col.cards;
+        return (
         <section key={col.title} className="col" aria-labelledby={`h-${col.title}`}>
           <h2 id={`h-${col.title}`}>
-            {col.title} <small>{col.cards.length}</small>
+            {col.title} <small>{cards.length}</small>
           </h2>
-          {col.cards.length === 0 ? (
-            <p className="empty">Nothing here yet.</p>
+          {cards.length === 0 ? (
+            <p className="empty">
+              {col === columns.startingConditions
+                ? "Pick what you have above, or click a card to see where its path comes from."
+                : "Nothing here yet."}
+            </p>
           ) : (
             <ul>
-              {col.cards.map((card) => (
+              {cards.map((card) => {
+                const k = hl.counts.get(card.id) ?? 0;
+                const ghost = hl.ghosts.includes(card.id);
+                const look = hl.active ? (k === 0 ? "dim" : hl.n > 1 && k > 1 ? "strong" : "lit") : undefined;
+                return (
                 <li
                   key={card.id}
                   data-card={card.id}
+                  data-ghost={ghost || undefined}
+                  data-lit={look}
                   data-trace={path ? (card.id === focus ? "focus" : path.cards.has(card.id) ? "on" : "off") : undefined}
                   onClick={(e) => {
                     // Other buttons on the card (Details) do their own thing and leave the trace alone.
@@ -95,12 +122,23 @@ export function Chart({ columns, playbook }: { columns: Columns; playbook: Playb
                   }}
                 >
                   <PlaybookCard card={card} traced={focus === card.id} />
+                  {ghost && (
+                    <div className="ghost-bar">
+                      <span>(not picked)</span>
+                      <button type="button" className="pick-btn" onClick={() => onPick(card.condition!.id)}>
+                        Pick
+                      </button>
+                    </div>
+                  )}
+                  {hl.n > 1 && k > 0 && <span className="k-of-n">{k} of {hl.n}</span>}
                 </li>
-              ))}
+                );
+              })}
             </ul>
           )}
         </section>
-      ))}
+        );
+      })}
     </div>
   );
 }
