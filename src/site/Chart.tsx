@@ -3,9 +3,14 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import type { Columns } from "../core/columns";
 import type { Playbook } from "../core/schema";
 import { highlight } from "../core/pick";
+import { displayOrder, keepOrder } from "../core/route";
 import { neighbours, trace } from "../core/trace";
+import type { CardView } from "../ui/cardView";
 import { PlaybookCard } from "../ui/Parts";
+import { openTarget, tracesClick, type Click } from "./clicks";
+import { frameRoute, restingBox, slideCards, type Spot } from "./gather";
 import { curve, type Curve } from "./links";
+import { rememberScroll, type ScrollMemory } from "./scrollPlan";
 
 // The editor reuses this chart and passes the optional props; the site passes none of them.
 export type ChartExtras = {
@@ -30,6 +35,10 @@ export type ChartExtras = {
   };
   /** A click on a visible line; gets the link's index in playbook.links. */
   onRemoveLink?: (index: number) => void;
+  /** Compact (default) or Full cards. */
+  view?: CardView;
+  /** Cards stay where they are (a sheet is open): a trace still dims, but nothing moves. */
+  still?: boolean;
 };
 
 // Things on a card that handle their own click or Enter: its buttons (but not the title that traces) and tooltip targets.
@@ -49,6 +58,8 @@ export function Chart({
   badges,
   linking,
   onRemoveLink,
+  view = "compact",
+  still = false,
 }: {
   columns: Columns;
   playbook: Playbook;
@@ -57,15 +68,37 @@ export function Chart({
   onDetails?: (id: string, opener: HTMLElement) => void;
 } & ChartExtras) {
   const chart = useRef<HTMLDivElement>(null);
-  const [picked, setFocus] = useState<string | null>(null);
+  const [tracedId, setFocus] = useState<string | null>(null);
+  // A traced card that was deleted (the editor) is no trace: nothing may stay dimmed on a card that is gone.
+  const picked = tracedId && Object.values(columns).some((c) => c.cards.some((x) => x.id === tracedId)) ? tracedId : null;
+  useEffect(() => {
+    if (tracedId && !picked) setFocus(null);
+  }, [tracedId, picked]);
   const from = linking?.from;
   const focus = from ? null : (lit ?? picked);
   const [curves, setCurves] = useState<Array<Curve | null>>([]);
+  // The route comes together: traced or picked cards first. While linking or with a sheet open
+  // the cards keep the order they had, so nothing moves under the pointer between clicks.
+  const hold = still || !!linking;
+  const onScreen = useRef<Columns | null>(null); // the order of the last commit, which a held chart keeps
+  const ordered = hold && onScreen.current ? keepOrder(columns, onScreen.current) : displayOrder(columns, playbook, picks, focus);
   const path = from ? neighbours(playbook, from) : focus ? trace(playbook, focus) : null;
   const hl = highlight(playbook, picks, focus);
   // The Starting condition column shows only picked conditions, plus dashed ones on a traced path.
   const visible = new Set([...hl.shownConditions, ...hl.ghosts]);
   const shownKey = [...visible].join("|");
+  const rows = (Object.entries(ordered) as Array<[keyof Columns, Columns[keyof Columns]]>).map(([key, col]) => {
+    const cards = col === ordered.startingConditions && !allConditions ? col.cards.filter((c) => visible.has(c.id)) : col.cards;
+    return { key, col, cards };
+  });
+  const orderKey = rows.map((r) => r.cards.map((c) => c.id).join(",")).join("|");
+  const resting = useRef(new Map<string, Spot>()); // where each card rests, as of the last measure
+  // What has focus now, before this render's DOM change moves it. Read here and used by this render's own effect,
+  // so a render that React discards or runs twice leaves nothing behind.
+  const active = typeof document === "undefined" ? null : document.activeElement;
+  const hadFocus = active && chart.current?.contains(active) ? active : null;
+  const scrollMemory = useRef<ScrollMemory>({ traced: null, picking: false, origin: null, beforeTrace: null });
+  const lastOrder = useRef(orderKey);
 
   useEffect(() => {
     // A sheet or tooltip that used Esc has already marked it handled: it closes, the trace stays.
@@ -77,11 +110,14 @@ export function Chart({
   const measure = useCallback(() => {
     const el = chart.current;
     if (!el) return;
-    const origin = el.getBoundingClientRect();
     const gap = parseFloat(getComputedStyle(el).columnGap) || 0;
+    // Where each card rests once any slide is done, so a card mid-slide is measured as if it had arrived.
+    const spot = new Map<string, Spot>();
+    el.querySelectorAll<HTMLElement>("li[data-card]").forEach((li) => spot.set(li.dataset.card!, restingBox(li, el)));
+    resting.current = spot;
     const edge = (id: string, side: "right" | "left") => {
-      const r = el.querySelector(`[data-card="${CSS.escape(id)}"]`)?.getBoundingClientRect();
-      return r && { x: (side === "right" ? r.right : r.left) - origin.left, y: r.top + r.height / 2 - origin.top };
+      const r = spot.get(id);
+      return r && { x: side === "right" ? r.x + r.w : r.x, y: r.y + r.h / 2 };
     };
     setCurves(
       playbook.links.map((l) => {
@@ -90,23 +126,55 @@ export function Chart({
         return a && b ? curve(a, b, gap) : null;
       }),
     );
-  }, [playbook, shownKey]);
+  }, [playbook, shownKey, view, orderKey]);
 
+  useLayoutEffect(() => {
+    onScreen.current = ordered;
+  });
+
+  // New order: put focus back, slide the cards from where they were (before measure replaces that), and scroll.
+  const picking = picks.length > 0;
+  useLayoutEffect(() => {
+    const el = chart.current!;
+    if (hadFocus instanceof HTMLElement && hadFocus.isConnected && document.activeElement !== hadFocus) hadFocus.focus({ preventScroll: true });
+    if (lastOrder.current !== orderKey) slideCards(el, resting.current);
+    lastOrder.current = orderKey;
+    if (hold) return;
+    const now = { traced: picked, picking, scroll: scrollY, chartTop: el.getBoundingClientRect().top + scrollY };
+    const { memory, act } = rememberScroll(scrollMemory.current, now);
+    scrollMemory.current = memory;
+    if (act && "frame" in act) frameRoute(el, act.frame);
+    else if (act) scrollTo({ top: act.to, behavior: "instant" });
+  }, [orderKey, hold, picked, picking]);
   useLayoutEffect(measure, [measure]);
   useEffect(() => {
     const ro = new ResizeObserver(measure);
     ro.observe(chart.current!);
+    // A card can change height (wrapping, a late image) without the chart's own box changing.
+    chart.current!.querySelectorAll("[data-card]").forEach((c) => ro.observe(c, { box: "border-box" }));
     document.fonts?.ready.then(measure);
     return () => ro.disconnect();
   }, [measure]);
 
   const toggle = (id: string) => setFocus((f) => (f === id ? null : id));
+  // The card the last click that traced landed on. A double-click's second click can land on another card
+  // (the first one moved the cards), so a double-click opens the card the first click traced.
+  const clicked = useRef<Click | null>(null);
 
   return (
     <div
       className="chart"
+      data-view={view}
       ref={chart}
-      onClick={(e) => e.target === e.currentTarget && setFocus(null)}
+      onClick={(e) => e.target === e.currentTarget && e.detail < 2 && setFocus(null)}
+      onDoubleClick={
+        onOpen &&
+        ((e) => {
+          const t = e.target as Element;
+          const id = openTarget(clicked.current, { at: e.timeStamp, x: e.clientX, y: e.clientY }, { card: t.closest<HTMLElement>("[data-card]")?.dataset.card, own: !!t.closest(OWN_CLICK) });
+          if (id) onOpen(id);
+        })
+      }
     >
       <svg className="links" aria-hidden="true">
         {playbook.links.map((l, i) => {
@@ -136,8 +204,7 @@ export function Chart({
           ) : null,
         )}
       </div>
-      {(Object.entries(columns) as Array<[keyof Columns, Columns[keyof Columns]]>).map(([key, col]) => {
-        const cards = col === columns.startingConditions && !allConditions ? col.cards.filter((c) => visible.has(c.id)) : col.cards;
+      {rows.map(({ key, col, cards }) => {
         return (
         <section key={col.title} className="col" aria-labelledby={`h-${col.title}`}>
           <h2 id={`h-${col.title}`}>
@@ -146,7 +213,7 @@ export function Chart({
           </h2>
           {cards.length === 0 ? (
             <p className="empty">
-              {col === columns.startingConditions
+              {col === ordered.startingConditions
                 ? "Pick what you have above, or click a card to see where its path comes from."
                 : "Nothing here yet."}
             </p>
@@ -154,7 +221,15 @@ export function Chart({
             <ul>
               {cards.map((card) => {
                 const k = hl.counts.get(card.id) ?? 0;
-                const ghost = hl.ghosts.includes(card.id);
+                const ghost = !allConditions && hl.ghosts.includes(card.id); // a dashed card needs a picker; the editor has no picks
+                const pickRow = ghost && (
+                  <>
+                    <span className="ghost-note">(not picked)</span>
+                    <button type="button" className="pick-btn" onClick={() => onPick(card.condition!.id)}>
+                      Pick
+                    </button>
+                  </>
+                );
                 const look = hl.active ? (k === 0 ? "dim" : hl.n > 1 && k > 1 ? "strong" : "lit") : undefined;
                 return (
                 <li
@@ -164,7 +239,6 @@ export function Chart({
                   data-faded={linking?.faded.has(card.id) || undefined}
                   data-lit={look}
                   data-trace={path ? (card.id === (from ?? focus) ? "focus" : path.cards.has(card.id) ? "on" : from ? undefined : "off") : undefined}
-                  onDoubleClick={onOpen && (() => onOpen(card.id))}
                   onKeyDown={
                     onOpen &&
                     ((e) => {
@@ -178,24 +252,30 @@ export function Chart({
                     // A click inside a tooltip bubbles here through React's tree but sits outside the card in the page.
                     if (!e.currentTarget.contains(e.target as Node) || (e.target as Element).closest(OWN_CLICK)) return;
                     if (linking) return linking.faded.has(card.id) || linking.onPick(card.id);
+                    const click = { id: card.id, at: e.timeStamp, x: e.clientX, y: e.clientY };
+                    if (!tracesClick(clicked.current, { ...click, detail: e.detail }, !!onOpen)) return; // the second click of a double-click only opens
+                    clicked.current = click;
                     toggle(card.id);
                   }}
                 >
-                  <PlaybookCard card={card} traced={focus === card.id} action={cardAction?.(card.id)} {...(card.condition || !onDetails ? {} : { onDetails })} />
-                  {ghost && (
-                    <div className="ghost-bar">
-                      <span>(not picked)</span>
-                      <button type="button" className="pick-btn" onClick={() => onPick(card.condition!.id)}>
-                        Pick
-                      </button>
-                    </div>
-                  )}
+                  <PlaybookCard view={view} card={card} traced={focus === card.id} action={
+                      view === "compact" && pickRow ? (
+                        <>
+                          {pickRow}
+                          {cardAction?.(card.id)}
+                        </>
+                      ) : (
+                        cardAction?.(card.id)
+                      )
+                    }
+                    {...(card.condition || !onDetails ? {} : { onDetails })} />
+                  {view === "full" && pickRow && <div className="ghost-bar">{pickRow}</div>}
                   {badges?.get(card.id) && (
                     <span className="flag-badge" data-level={badges.get(card.id)}>
                       {badges.get(card.id) === "must" ? "Must fix" : "Worth a look"}
                     </span>
                   )}
-                  {hl.n > 1 && k > 0 && col === columns.comps && <span className="k-of-n">{k} of {hl.n}</span>}
+                  {hl.n > 1 && k > 0 && col === ordered.comps && <span className="k-of-n">{k} of {hl.n}</span>}
                 </li>
                 );
               })}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildColumns } from "../src/core/columns";
+import { buildColumns, compactUnits } from "../src/core/columns";
 import { parsePlaybook, parseSnapshot, type Playbook } from "../src/core/schema";
 import { playbookFixture, snapshotFixture } from "./fixtures";
 
@@ -100,5 +100,33 @@ describe("card contents", () => {
     const opener = cols.openers.cards[0]!;
     expect(opener.units[0]!.items).toEqual([]);
     expect(opener.units[0]!.unit.name).toBe("Sett");
+  });
+});
+
+describe("compactUnits", () => {
+  function board(units: string[], carries: string[]) {
+    const p = structuredClone(playbookFixture) as any;
+    p.links = [];
+    p.boards = [
+      { id: "b", kind: "comp", name: "B", tier: "S", units, carries: carries.map((unit) => ({ unit, items: [] })), tanks: [] },
+    ];
+    return buildColumns(parsePlaybook(p), snapshot).comps.cards[0]!;
+  }
+  const ids = (us: { unit: { id: string } }[]) => us.map((u) => u.unit.id);
+
+  it("puts carries first and keeps the file order inside each group", () => {
+    const card = board(["DA_Sett19", "DA_Yone19", "DA_Jinx19", "DA_Kayle19"], ["DA_Jinx19", "DA_Yone19"]);
+    expect(ids(compactUnits(card.units))).toEqual(["DA_Yone19", "DA_Jinx19", "DA_Sett19", "DA_Kayle19"]);
+  });
+
+  it("leaves the card's own units in file order", () => {
+    const card = board(["DA_Sett19", "DA_Yone19", "DA_Jinx19"], ["DA_Jinx19"]);
+    compactUnits(card.units);
+    expect(ids(card.units)).toEqual(["DA_Sett19", "DA_Yone19", "DA_Jinx19"]);
+  });
+
+  it("treats a carry with no items as a carry", () => {
+    const card = board(["DA_Sett19", "DA_Yone19"], ["DA_Yone19"]);
+    expect(ids(compactUnits(card.units))[0]).toBe("DA_Yone19");
   });
 });

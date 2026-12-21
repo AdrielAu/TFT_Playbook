@@ -2,12 +2,20 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import type { Resolved } from "../core/resolve";
 
+// Where the pointer last really moved. Cards that move under a still pointer make the browser enter whatever is
+// now under it, with no pointermove: such an enter has the position of the last move.
+let lastMove: { x: number; y: number } | null = null;
+if (typeof document !== "undefined") {
+  document.addEventListener("pointermove", (e) => (lastMove = { x: e.clientX, y: e.clientY }), { capture: true, passive: true });
+}
+
 // Hover or keyboard focus shows the tip; on a phone a tap pins it and a second tap or any tap elsewhere closes it.
 // The popover is portalled to <body> and fixed, because the chart's scroller would clip it.
 export function Tip({ tip, children }: { tip: Resolved; children: ReactNode }) {
   const [at, setAt] = useState<DOMRect | null>(null);
   const el = useRef<HTMLSpanElement>(null);
   const touched = useRef(false);
+  const underStill = useRef(false); // opened by cards moving under a pointer that did not
   const id = useId();
 
   const open = () => el.current && setAt(el.current.getBoundingClientRect());
@@ -18,7 +26,7 @@ export function Tip({ tip, children }: { tip: Resolved; children: ReactNode }) {
     const away = (e: PointerEvent) => !el.current?.contains(e.target as Node) && close();
     const esc = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
-      e.preventDefault(); // used up: closes the tip only, not the chart's trace
+      if (!underStill.current) e.preventDefault(); // used up: closes the tip only, not the chart's trace
       close();
     };
     document.addEventListener("pointerdown", away);
@@ -38,9 +46,16 @@ export function Tip({ tip, children }: { tip: Resolved; children: ReactNode }) {
       tabIndex={0}
       aria-describedby={at ? id : undefined}
       onPointerDown={(e) => (touched.current = e.pointerType !== "mouse")}
-      onPointerEnter={(e) => e.pointerType === "mouse" && open()}
+      onPointerEnter={(e) => {
+        if (e.pointerType !== "mouse") return;
+        underStill.current = lastMove?.x === e.clientX && lastMove.y === e.clientY;
+        open();
+      }}
       onPointerLeave={(e) => e.pointerType === "mouse" && close()}
-      onFocus={() => !touched.current && open()}
+      onFocus={() => {
+        underStill.current = false;
+        if (!touched.current) open();
+      }}
       onBlur={close}
       onClick={() => touched.current && (at ? close() : open())}
     >

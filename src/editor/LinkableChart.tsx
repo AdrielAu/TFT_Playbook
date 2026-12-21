@@ -81,8 +81,6 @@ export function LinkableChart({ snapshot, enabled, commit, ...chart }: Component
       return { pb: r.pb, text: `${added ? "Linked" : "Removed"} ${ends}`, undo };
     });
 
-  if (!enabled) return <Chart {...chart} />;
-
   const faded = from === null ? null : unlinkable(cards.values(), from);
   const linked = new Set(playbook.links.flatMap((l) => (l.from === from ? [l.to] : l.to === from ? [l.from] : [])));
   const action = (id: string) => {
@@ -104,33 +102,40 @@ export function LinkableChart({ snapshot, enabled, commit, ...chart }: Component
     );
   };
 
+  // One tree whether or not a sheet is open, so the chart keeps its trace (and its order) across it.
   const { onOpen, ...rest } = chart;
   return (
     <>
       <Chart
-        {...rest}
-        {...(from === null && onOpen ? { onOpen } : {})}
-        {...(from !== null && faded ? { linking: { from, faded, onPick: (id: string) => id !== from && toggle(from, id) } } : {})}
-        cardAction={action}
-        onRemoveLink={(i) => {
-          const l = playbook.links[i];
-          if (l) toggle(l.from, l.to);
-        }}
+        {...(!enabled
+          ? { ...chart, still: true }
+          : {
+              ...rest,
+              ...(from === null && onOpen ? { onOpen } : {}),
+              ...(from !== null && faded ? { linking: { from, faded, onPick: (id: string) => id !== from && toggle(from, id) } } : {}),
+              cardAction: action,
+              onRemoveLink: (i: number) => {
+                const l = playbook.links[i];
+                if (l) toggle(l.from, l.to);
+              },
+            })}
       />
-      <div className="ed-linkbar" data-open={from !== null || last !== null || undefined}>
-        <span role="status">
-          {from !== null && <>Linking <b>{cards.get(from)?.name}</b>: click cards to link or unlink. </>}
-          {last?.text}
-        </span>
-        {last?.undo && (
-          <button type="button" className="ed-btn" onClick={() => push(last.undo!)}>Undo</button>
-        )}
-        {(from !== null || last !== null) && (
-          <button type="button" className="ed-btn" onClick={() => (setSource(null), setLast(null))}>
-            {from !== null ? "Done" : "Dismiss"} <kbd>Esc</kbd>
-          </button>
-        )}
-      </div>
+      {enabled && (
+        <div className="ed-linkbar" data-open={from !== null || last !== null || undefined}>
+          <span role="status">
+            {from !== null && <>Linking <b>{cards.get(from)?.name}</b>: click cards to link or unlink. </>}
+            {last?.text}
+          </span>
+          {last?.undo && (
+            <button type="button" className="ed-btn" onClick={() => push(last.undo!)}>Undo</button>
+          )}
+          {(from !== null || last !== null) && (
+            <button type="button" className="ed-btn" onClick={() => (setSource(null), setLast(null))}>
+              {from !== null ? "Done" : "Dismiss"} <kbd>Esc</kbd>
+            </button>
+          )}
+        </div>
+      )}
     </>
   );
 }
