@@ -4,11 +4,14 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { publishedDataModule } from "../scripts/published-data";
 
+// A frozen copy of the seed data, so these tests don't depend on what is committed in data/.
+const seedData = "tests/fixtures/data";
+
 // Guards the build: only the published set's files may reach the site bundle (a draft of a new set must not).
 describe("the site's data module", () => {
   const copy = () => {
     const dir = mkdtempSync(join(tmpdir(), "tft-site-"));
-    cpSync("data", dir, { recursive: true });
+    cpSync(seedData, dir, { recursive: true });
     return dir;
   };
   it("holds the published set and leaves out every other set, whatever is in it", () => {

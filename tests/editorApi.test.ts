@@ -6,9 +6,12 @@ import { editedSet, HttpError, isLocalRequest, listSets, loadData, readBody, res
 import { serializePlaybook } from "../src/core/serialize";
 import { parsePlaybook } from "../src/core/schema";
 
+// A frozen copy of the seed data, so these tests don't depend on what is committed in data/.
+const seedData = "tests/fixtures/data";
+
 const copy = () => {
   const dir = mkdtempSync(join(tmpdir(), "tft-"));
-  cpSync("data", dir, { recursive: true });
+  cpSync(seedData, dir, { recursive: true });
   return dir;
 };
 const file = (dir: string) => join(dir, "sets/19/playbook.json");

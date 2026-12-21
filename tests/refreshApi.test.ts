@@ -7,6 +7,9 @@ import { parseSnapshot } from "../src/core/schema";
 import { loadData, revisionOf } from "../src/editor/api";
 import { createRefresh } from "../src/editor/refreshApi";
 
+// A frozen copy of the seed data, so these tests don't depend on what is committed in data/.
+const seedData = "tests/fixtures/data";
+
 const fixture = (n: string): unknown => JSON.parse(readFileSync(`tests/fixtures/ddragon/${n}.json`, "utf8"));
 // A Data Dragon that is one version ahead of the seed data, using the saved real files.
 const ahead = async (url: string): Promise<unknown> => {
@@ -20,7 +23,7 @@ const wikiFiles = async (url: string): Promise<string> =>
   readFileSync(`tests/fixtures/wiki/${url.includes("TFTUnitData") ? "TFTUnitData" : "TFTItemData"}.lua`, "utf8");
 const setup = () => {
   const dir = mkdtempSync(join(tmpdir(), "tft-"));
-  cpSync("data", dir, { recursive: true });
+  cpSync(seedData, dir, { recursive: true });
   return { dir, file: join(dir, "sets/19/snapshot.json") };
 };
 
