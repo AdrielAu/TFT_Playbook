@@ -1,11 +1,21 @@
+import { useRef, useState } from "react";
 import { buildColumns } from "../core/columns";
+import { buildDetails } from "../core/details";
 import { PlaybookCard } from "../ui/Parts";
 import { dataset } from "./data";
+import { DetailsSheet } from "./DetailsSheet";
 import { Footer } from "./Footer";
 
 export function App() {
   const { playbook, snapshot } = dataset;
   const columns = Object.values(buildColumns(playbook, snapshot));
+  const [detailsId, setDetailsId] = useState<string | null>(null);
+  const opener = useRef<HTMLElement | null>(null);
+  const details = detailsId ? buildDetails(playbook, snapshot, detailsId) : undefined;
+  const closeDetails = () => {
+    setDetailsId(null);
+    opener.current?.focus();
+  };
   return (
     <>
       <header className="site-head">
@@ -30,7 +40,17 @@ export function App() {
                 <ul>
                   {col.cards.map((card) => (
                     <li key={card.id}>
-                      <PlaybookCard card={card} />
+                      <PlaybookCard
+                        card={card}
+                        {...(card.condition
+                          ? {}
+                          : {
+                              onDetails: (id: string, el: HTMLElement) => {
+                                opener.current = el;
+                                setDetailsId(id);
+                              },
+                            })}
+                      />
                     </li>
                   ))}
                 </ul>
@@ -39,6 +59,7 @@ export function App() {
           ))}
         </div>
       </main>
+      {details && <DetailsSheet details={details} onClose={closeDetails} onOpenCard={setDetailsId} />}
       <Footer />
     </>
   );

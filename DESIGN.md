@@ -24,9 +24,13 @@ Visual system for TFT Playbook. Audience, purpose and voice are in `PRODUCT.md`.
 - **Tier badge:** 28px square, letter on a `--tier-*` fill with dark ink (S red-pink, A orange, B yellow, C green). `role="img"` with `aria-label="Tier S"`.
 - **Icons:** unit 60px, carry item 40px (from the prototype's final sizes). Unit names sit under the icon at 12px; items sit under their unit and only a Carry's items are shown on a card.
 - **Left the game:** the whole unit, item or condition drops to 60% opacity, icon in greyscale with a dashed border, last known name and icon kept, and a screen-reader "(left the game)". A starting condition also shows "left the game" as text.
-- **States:** cards are not interactive yet (trace and details come in later tickets). The scroller is focusable so a keyboard user can scroll sideways. Motion: none in this ticket.
+- **States:** a card has a Details button (36px, 44px on touch); trace comes in a later ticket. The scroller is focusable so a keyboard user can scroll sideways. Motion: none in this ticket.
 - **Type scale:** 12 / 14 / 16 / 20px, title clamp(28px, 3vw, 40px). Space scale 4 / 8 / 12 / 16 / 24 / 40px.
 - **Footer:** Riot's two notices and the wiki credit (CC BY-SA 3.0, with links), at 68ch width.
+
+- **Details sheet:** `--sheet-w` side sheet on the right at desktop, bottom sheet (max 85dvh, rounded top) at 700px and under. Not modal: the chart stays visible. Slides in over `--dur-sheet` (220ms, ease-out), none under reduced motion; no exit animation. Close button 44px, Esc closes, focus returns to the Details button. Sections: Units (48px icon, trait icons 30px on a round backing), Carries and Tanks (each with its own item row), Traits with counts, Positioning (comps), Notes, Comes from / Leads to.
+- **Hex board** (`src/ui/HexBoard.tsx`, shared with the editor): 4 rows by 7, hex `--hex-w` x `--hex-h` (64x74; 44x51 on a phone so it fits), odd rows shifted half a hex, cost-colour rim.
+- **Tooltips** (`src/ui/Tip.tsx`): item icon 64px with its two component icons 36px; augment, hero augment and artifact text with a 72px icon. Hover or keyboard focus shows; a tap pins it on a phone and a tap elsewhere closes it.
 
 ## Gates
 
@@ -34,3 +38,4 @@ Visual system for TFT Playbook. Audience, purpose and voice are in `PRODUCT.md`.
 - `review-animations`: skipped, there is no motion.
 - `break-ui`: no demo toggle built. Worst-case handling is in the CSS: names wrap anywhere, unit rows wrap, a missing icon renders an empty tile, an unknown id shows the raw id.
 - `npx impeccable detect` against the running build: one line-length finding, fixed. `audit` and `polish` were not run as separate passes.
+- Details view and tooltips (#15): checked by hand in headless Chrome at 1440 and 390 (side sheet, bottom sheet, hex board, hover tip, tap tip, focus return); `impeccable detect` on the dev server clean. `review-animations` and `break-ui` not run (one slide-in; no demo toggle).

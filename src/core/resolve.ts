@@ -11,6 +11,10 @@ export type Resolved = {
   gone: boolean;
   /** Data Dragon CDN URL, versioned; absent when nothing is known about the id. */
   iconUrl?: string;
+  /** The two component items a completed item is built from, when known. */
+  components?: Resolved[];
+  /** Augment text, when the id is a current augment. */
+  description?: string;
 };
 
 const folder: Record<RefKind, string> = {
@@ -20,7 +24,8 @@ const folder: Record<RefKind, string> = {
   trait: "tft-trait",
 };
 
-const table = (kind: RefKind, s: Snapshot): Record<string, { name: string; icon: string; cost?: number }> =>
+type Row = { name: string; icon: string; cost?: number; description?: string; recipe?: [string, string] };
+const table = (kind: RefKind, s: Snapshot): Record<string, Row> =>
   ({ unit: s.units, item: s.items, augment: s.augments, trait: s.traits })[kind];
 
 export function iconUrl(version: string, kind: RefKind, file: string): string {
@@ -36,6 +41,8 @@ export function resolve(kind: RefKind, id: string, playbook: Playbook, snapshot:
       ...(current.cost !== undefined ? { cost: current.cost } : {}),
       gone: false,
       iconUrl: iconUrl(snapshot.ddragonVersion, kind, current.icon),
+      ...(current.description !== undefined ? { description: current.description } : {}),
+      ...(current.recipe ? { components: current.recipe.map((c) => resolve("item", c, playbook, snapshot)) } : {}),
     };
   }
   const last = playbook.lastKnown[id];
