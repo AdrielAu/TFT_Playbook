@@ -4,12 +4,9 @@ import type { Dataset } from "../core/dataset";
 import { parsePlaybook, type Board, type Playbook } from "../core/schema";
 import { Chart } from "../site/Chart";
 import { actions, commandFor, shortcutFor } from "./actions";
-<<<<<<< HEAD
 import { Refresh } from "./Refresh";
-=======
 import { LinkSheet } from "./LinkSheet";
 import { addLink, candidates, cardsOf, orient } from "./linkEdit";
->>>>>>> spec/11-playbook
 import { Sheet } from "./Sheet";
 import {
   advance, boardOf, deleteBoard, goBack, mapBoard, mapPlaybook, startEdit, startNew, type Session,
@@ -95,22 +92,14 @@ function Editor({ initial }: { initial: Dataset }) {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-<<<<<<< HEAD
-      const a = shortcutFor(e, session !== null || refreshing);
-=======
-      const a = shortcutFor(e, session !== null || linkSheet !== null);
->>>>>>> spec/11-playbook
+      const a = shortcutFor(e, session !== null || linkSheet !== null || refreshing);
       if (!a) return;
       e.preventDefault();
       a.run(api);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-<<<<<<< HEAD
-  }, [session, refreshing, api]);
-=======
-  }, [session, linkSheet, api]);
->>>>>>> spec/11-playbook
+  }, [session, linkSheet, refreshing, api]);
 
   const finish = async (pb: Playbook) => {
     try {
