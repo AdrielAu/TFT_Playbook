@@ -46,6 +46,15 @@ export function Refresh({ disabled, onBusy }: { disabled: boolean; onBusy: (busy
     setPatch("");
     onBusy(false);
   };
+  const startNewSet = async () => {
+    setError(null);
+    try {
+      await post("/api/refresh/new-set", { patch });
+      location.reload();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
+  };
   const accept = async () => {
     setError(null);
     try {
@@ -79,10 +88,14 @@ export function Refresh({ disabled, onBusy }: { disabled: boolean; onBusy: (busy
       {error && !summary && <span className="ed-error" role="alert">{error}</span>}
       <dialog ref={dialog} className="ed-dialog" aria-labelledby="refresh-title" onCancel={(e) => (e.preventDefault(), cancel())}>
         {summary && s && (
-          <form method="dialog" onSubmit={(e) => (e.preventDefault(), void accept())}>
+          <form method="dialog" onSubmit={(e) => (e.preventDefault(), void (summary.newSet ? startNewSet() : accept()))}>
             <h2 id="refresh-title">Refresh to Data Dragon {summary.ddragonVersion}</h2>
             {summary.newSet && (
-              <p className="ed-error" role="alert">Unit ids are now set {summary.detectedSet}. Starting a new set is not built yet, so this refresh cannot be accepted.</p>
+              <p role="alert">
+                Unit ids are now set {summary.detectedSet}, so this is a new set. Starting it makes a fresh playbook in its own folder,
+                keeping only starting conditions made of items that still exist. The old set&apos;s files stay as they are, and the site
+                stays on the published set until you switch it in Publish.
+              </p>
             )}
             {s.added.length + s.removed.length + s.renamed.length + s.costChanges.length + s.traitChanges.length + s.recipeChanges.length === 0 && <p>Nothing changed.</p>}
             {list("Added", s.added.map((x) => `${x.category}: ${x.name} (${x.id})`))}
@@ -101,7 +114,7 @@ export function Refresh({ disabled, onBusy }: { disabled: boolean; onBusy: (busy
             <p className="ed-error" role="alert">{error}</p>
             <div className="ed-sheet-foot">
               <button type="button" className="ed-btn" onClick={cancel}>Cancel</button>
-              <button type="submit" className="ed-btn ed-primary" disabled={summary.newSet || patch.trim() === ""}>Accept</button>
+              <button type="submit" className="ed-btn ed-primary" disabled={patch.trim() === ""}>{summary.newSet ? `Start set ${summary.detectedSet}` : "Accept"}</button>
             </div>
           </form>
         )}

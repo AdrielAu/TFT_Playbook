@@ -1,14 +1,25 @@
 import { execFileSync } from "node:child_process";
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { publishCheck, type PublishCheck } from "../core/publishCheck";
-import { loadData } from "./api";
+import { editedSet, loadData, publishedSet } from "./api";
 
 // Server side of Publish, and the one place CI and the editor both get their answer from
 // (scripts/publish-check.mjs runs checkData). Runs only in the local editor server and CI.
 
-export const checkData = (dataDir: string): PublishCheck => {
-  const { playbook, snapshot, previous } = loadData(dataDir);
+// Checks the set that would be live after this publish: the published set, or, when switching,
+// the set being edited. CI passes nothing and so checks the published set of the committed files.
+export const checkData = (dataDir: string, switching = false): PublishCheck => {
+  const { playbook, snapshot, previous } = loadData(dataDir, switching ? editedSet(dataDir) : publishedSet(dataDir));
   return publishCheck(playbook, snapshot, previous);
 };
+
+// What the Publish dialog shows: the check for the chosen outcome, and the two sets involved.
+export const previewPublish = (dataDir: string, switching: boolean) => ({
+  ...checkData(dataDir, switching),
+  publishedSet: publishedSet(dataDir),
+  editedSet: editedSet(dataDir),
+});
 
 export type PublishResult =
   | { ok: true; commit: string; message: string }
@@ -30,15 +41,22 @@ const gitError = (e: unknown) => {
  * folder and nothing else, and pushes to main. Never forces. Everything it can't do safely comes
  * back as a message instead.
  */
-export function publish(dataDir: string): PublishResult {
-  const check = checkData(dataDir);
+export function publish(dataDir: string, options: { switchTo?: unknown } = {}): PublishResult {
+  // The published set changes only on an explicit request naming the set being edited (the
+  // browser's yes is not enough on its own: this check is the enforcement).
+  const switching = options.switchTo !== undefined;
+  if (switching && (options.switchTo !== editedSet(dataDir) || options.switchTo === publishedSet(dataDir))) {
+    return fail(`Not switching: ${String(options.switchTo)} is not a newer set that is being edited.`);
+  }
+  const check = checkData(dataDir, switching);
   if (check.blockers.length > 0) return { ok: false, message: "Publish is blocked", blockers: check.blockers };
 
+  const settingFile = join(dataDir, "setting.json");
+  const settingBefore = readFileSync(settingFile, "utf8");
+  const restoreSetting = () => writeFileSync(settingFile, settingBefore);
   try {
     const branch = git(dataDir, "branch", "--show-current");
     if (branch !== BRANCH) return fail(`This checkout is not on ${BRANCH} (it is on ${branch || "no branch"}). Switch to ${BRANCH} to publish.`);
-    if (git(dataDir, "status", "--porcelain", "--", ".") === "") return fail("Nothing to publish: the data files have no changes.");
-
     try {
       git(dataDir, "fetch", "origin", BRANCH);
     } catch (e) {
@@ -54,9 +72,14 @@ export function publish(dataDir: string): PublishResult {
     const ahead = Number(git(dataDir, "rev-list", "--count", `${remote}..HEAD`));
     if (ahead > 0) return fail(`${BRANCH} has ${ahead} commit(s) that are not pushed yet. Push or move them first, so publishing sends only the data.`);
 
-    // Question for #25 goes here: if the published set is about to change, ask before committing.
+    // The switch is written here, after every check that can refuse, and put back on any failure.
+    if (switching) writeFileSync(settingFile, JSON.stringify({ publishedSet: options.switchTo }, null, 2) + "\n");
+    if (git(dataDir, "status", "--porcelain", "--", ".") === "") {
+      restoreSetting();
+      return fail("Nothing to publish: the data files have no changes.");
+    }
 
-    const message = "data: publish playbook";
+    const message = switching ? `data: publish playbook and switch to set ${String(options.switchTo)}` : "data: publish playbook";
     git(dataDir, "add", "--", ".");
     // --only commits just these paths, whatever else is modified or staged.
     git(dataDir, "commit", "--only", "-m", message, "--", ".");
@@ -64,6 +87,7 @@ export function publish(dataDir: string): PublishResult {
     try {
       git(dataDir, "push", "origin", `HEAD:${BRANCH}`);
     } catch (e) {
+      restoreSetting();
       // Take the commit back so the edits are as they were, and nothing is half published.
       git(dataDir, "reset", "--soft", "HEAD~1");
       git(dataDir, "reset", "-q", "--", ".");
@@ -71,6 +95,7 @@ export function publish(dataDir: string): PublishResult {
     }
     return { ok: true, commit, message };
   } catch (e) {
+    restoreSetting();
     return fail(`Git failed: ${gitError(e)}`);
   }
 }

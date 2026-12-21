@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { serializePlaybook } from "../src/core/serialize";
 import { parsePlaybook } from "../src/core/schema";
-import { publish } from "../src/editor/publishApi";
+import { checkData, publish } from "../src/editor/publishApi";
 
 const git = (cwd: string, ...args: string[]) =>
   execFileSync("git", args, { cwd, encoding: "utf8", env: { ...process.env, GIT_TERMINAL_PROMPT: "0" } }).trimEnd();
@@ -120,5 +120,66 @@ describe("publish", () => {
     expect(git(repo, "log", "--format=%s")).toBe("start");
     expect(readFileSync(playbookFile(data), "utf8")).toContain("Renamed");
     expect(git(repo, "status", "--porcelain")).toBe(" M data/sets/19/playbook.json");
+  });
+});
+
+describe("publishing a new set", () => {
+  // Set 20 sits beside set 19 as an unpublished draft: the same data, renumbered.
+  const draft = (data: string, tweak?: (snap: any) => void) => {
+    mkdirSync(join(data, "sets/20"));
+    for (const f of ["playbook", "snapshot"]) {
+      const j = JSON.parse(readFileSync(join(data, `sets/19/${f}.json`), "utf8"));
+      j.set = 20;
+      if (f === "snapshot") tweak?.(j);
+      writeFileSync(join(data, `sets/20/${f}.json`), JSON.stringify(j, null, 2) + "\n");
+    }
+  };
+  const settingIn = (data: string) => JSON.parse(readFileSync(join(data, "setting.json"), "utf8")).publishedSet;
+  const broken = (snap: any) => { for (const u of Object.values<any>(snap.units)) u.traits = []; };
+
+  it("commits the new set without switching the published set unless asked", async () => {
+    const { origin, data } = setup();
+    draft(data);
+    expect(await publish(data)).toMatchObject({ ok: true });
+    expect(git(origin, "show", "--name-only", "--format=", "main").split("\n").sort()).toEqual(["data/sets/20/playbook.json", "data/sets/20/snapshot.json"]);
+    expect(settingIn(data)).toBe(19);
+  });
+  it("a draft with blockers can still be committed, but not switched to", async () => {
+    const { origin, data } = setup();
+    draft(data, broken);
+    expect(checkData(data).blockers).toEqual([]);
+    expect(checkData(data, true).blockers.length).toBeGreaterThan(0);
+    const r = await publish(data, { switchTo: 20 });
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.blockers?.length).toBeGreaterThan(0);
+    expect(settingIn(data)).toBe(19);
+    expect(await publish(data)).toMatchObject({ ok: true });
+    expect(git(origin, "show", "--name-only", "--format=", "main")).not.toMatch(/setting/);
+  });
+  it("switches only when asked for the set being edited, in the same commit", async () => {
+    const { origin, data } = setup();
+    draft(data);
+    expect(await publish(data, { switchTo: 20 })).toMatchObject({ ok: true });
+    expect(settingIn(data)).toBe(20);
+    expect(git(origin, "show", "--name-only", "--format=", "main")).toMatch(/data\/setting\.json/);
+    expect(JSON.parse(git(origin, "show", "main:data/setting.json"))).toEqual({ publishedSet: 20 });
+  });
+  it("refuses a switch to any other set and changes nothing", async () => {
+    const { repo, origin, data } = setup();
+    draft(data);
+    const before = git(origin, "rev-parse", "main");
+    for (const switchTo of [19, 21, 0, "20" as unknown as number]) {
+      expect(await publish(data, { switchTo })).toMatchObject({ ok: false });
+    }
+    expect(settingIn(data)).toBe(19);
+    expect(git(repo, "rev-parse", "HEAD")).toBe(before);
+  });
+  it("puts the setting back when the push is rejected", async () => {
+    const { origin, data } = setup();
+    draft(data);
+    writeFileSync(join(origin, "hooks/pre-receive"), "#!/bin/sh\nexit 1\n");
+    chmodSync(join(origin, "hooks/pre-receive"), 0o755);
+    expect(await publish(data, { switchTo: 20 })).toMatchObject({ ok: false });
+    expect(settingIn(data)).toBe(19);
   });
 });

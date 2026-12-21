@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { parseSnapshot, ValidationError, type Aliases, type Snapshot } from "./schema";
+import { parsePlaybook, parseSnapshot, ValidationError, type Aliases, type Playbook, type Snapshot } from "./schema";
 import type { WikiData } from "./wiki";
 
 // The patch refresh as a pure pipeline: raw source data in, a proposed snapshot and a change
@@ -52,7 +52,6 @@ export type Proposal = {
   snapshot: Snapshot;
   summary: Summary;
   // The set number found in the unit ids, and whether it differs from the current snapshot's set.
-  // seam (#25): new-set handling builds on this.
   detectedSet: number | null;
   newSet: boolean;
 };
@@ -281,5 +280,22 @@ function diff(a: Snapshot, b: Snapshot): Pick<Summary, "added" | "removed" | "re
 export function accept(proposal: Proposal, patch: string): Snapshot {
   const label = patch.trim();
   if (!/^\d+\.\d+$/.test(label)) throw new Error(`"${patch}" is not a patch label like 19.2`);
-  return parseSnapshot({ ...proposal.snapshot, patch: label }, "accepted snapshot");
+  // A new set's snapshot is for the set the unit ids moved to.
+  const set = proposal.newSet && proposal.detectedSet !== null ? proposal.detectedSet : proposal.snapshot.set;
+  return parseSnapshot({ ...proposal.snapshot, set, patch: label }, "accepted snapshot");
+}
+
+// The playbook a new set starts with: no boards or links, and only the starting conditions that are
+// plain items whose ids still exist in the new set. Emblems, augments and artifacts are left behind.
+export function freshPlaybook(old: Playbook, next: Snapshot): Playbook {
+  return parsePlaybook({
+    set: next.set,
+    boards: [],
+    startingConditions: old.startingConditions.filter((c) => c.kind === "item" && next.items[c.ref] !== undefined),
+    links: [],
+    skippedSuggestions: [],
+    dismissedFlags: [],
+    lastKnown: {},
+    reviewed: {},
+  }, "fresh playbook");
 }
