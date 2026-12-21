@@ -1,0 +1,195 @@
+import type { ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { Columns } from "../core/columns";
+import type { Playbook } from "../core/schema";
+import { highlight } from "../core/pick";
+import { trace } from "../core/trace";
+import { PlaybookCard } from "../ui/Parts";
+import { curve, type Curve } from "./links";
+
+// The editor reuses this chart and passes the optional props; the site passes none of them.
+export type ChartExtras = {
+  /** Button placed in a card's head (Edit). */
+  cardAction?: (cardId: string) => ReactNode;
+  /** Enter or double-click on a card. */
+  onOpen?: (cardId: string) => void;
+  /** Column heading extra ("+ Add"); `key` is the key in `columns`. */
+  columnAction?: (key: keyof Columns) => ReactNode;
+  /** A card whose path is lit from outside (the board being built). */
+  lit?: string | null;
+  /** Show every starting condition, not only picked ones. */
+  allConditions?: boolean;
+  /** Flag badge per card id (the editor's "Needs attention"). */
+  badges?: Map<string, "must" | "look">;
+  /** Linking mode: a click picks the card (unless faded) instead of tracing it. */
+  linking?: { faded: Set<string>; onPick: (cardId: string) => void };
+};
+
+// Things on a card that handle their own click or Enter: its buttons (but not the title that traces) and tooltip targets.
+const OWN_CLICK = "button:not(.card-trace), .tip-target";
+
+export function Chart({
+  columns,
+  playbook,
+  picks = [],
+  onPick = () => {},
+  onDetails,
+  cardAction,
+  onOpen,
+  columnAction,
+  lit,
+  allConditions,
+  badges,
+  linking,
+}: {
+  columns: Columns;
+  playbook: Playbook;
+  picks?: string[];
+  onPick?: (ref: string) => void;
+  onDetails?: (id: string, opener: HTMLElement) => void;
+} & ChartExtras) {
+  const chart = useRef<HTMLDivElement>(null);
+  const [picked, setFocus] = useState<string | null>(null);
+  const focus = lit ?? picked;
+  const [curves, setCurves] = useState<Array<Curve | null>>([]);
+  const path = focus ? trace(playbook, focus) : null;
+  const hl = highlight(playbook, picks, focus);
+  // The Starting condition column shows only picked conditions, plus dashed ones on a traced path.
+  const visible = new Set([...hl.shownConditions, ...hl.ghosts]);
+  const shownKey = [...visible].join("|");
+
+  useEffect(() => {
+    // A sheet or tooltip that used Esc has already marked it handled: it closes, the trace stays.
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && !e.defaultPrevented && setFocus(null);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const measure = useCallback(() => {
+    const el = chart.current;
+    if (!el) return;
+    const origin = el.getBoundingClientRect();
+    const gap = parseFloat(getComputedStyle(el).columnGap) || 0;
+    const edge = (id: string, side: "right" | "left") => {
+      const r = el.querySelector(`[data-card="${CSS.escape(id)}"]`)?.getBoundingClientRect();
+      return r && { x: (side === "right" ? r.right : r.left) - origin.left, y: r.top + r.height / 2 - origin.top };
+    };
+    setCurves(
+      playbook.links.map((l) => {
+        const a = edge(l.from, "right");
+        const b = edge(l.to, "left");
+        return a && b ? curve(a, b, gap) : null;
+      }),
+    );
+  }, [playbook, shownKey]);
+
+  useLayoutEffect(measure, [measure]);
+  useEffect(() => {
+    const ro = new ResizeObserver(measure);
+    ro.observe(chart.current!);
+    document.fonts?.ready.then(measure);
+    return () => ro.disconnect();
+  }, [measure]);
+
+  const toggle = (id: string) => setFocus((f) => (f === id ? null : id));
+
+  return (
+    <div
+      className="chart"
+      ref={chart}
+      onClick={(e) => e.target === e.currentTarget && setFocus(null)}
+    >
+      <svg className="links" aria-hidden="true">
+        {playbook.links.map((l, i) => {
+          const c = curves[i];
+          if (!c) return null;
+          const on = path?.links.has(i);
+          const state = path ? (on ? "on" : "off") : "rest";
+          return (
+            <g key={i} data-state={state}>
+              <path d={c.d} className="link" />
+              {l.note && <circle cx={c.note.x} cy={c.note.y} r={5} className="note-dot" />}
+            </g>
+          );
+        })}
+      </svg>
+      <div className="notes" aria-hidden="true">
+        {playbook.links.map((l, i) =>
+          l.note && curves[i] && path?.links.has(i) ? (
+            <span key={i} className="note-text" style={{ left: curves[i]!.note.x, top: curves[i]!.note.y }}>
+              {l.note}
+            </span>
+          ) : null,
+        )}
+      </div>
+      {(Object.entries(columns) as Array<[keyof Columns, Columns[keyof Columns]]>).map(([key, col]) => {
+        const cards = col === columns.startingConditions && !allConditions ? col.cards.filter((c) => visible.has(c.id)) : col.cards;
+        return (
+        <section key={col.title} className="col" aria-labelledby={`h-${col.title}`}>
+          <h2 id={`h-${col.title}`}>
+            {col.title} <small>{cards.length}</small>
+            {columnAction?.(key)}
+          </h2>
+          {cards.length === 0 ? (
+            <p className="empty">
+              {col === columns.startingConditions
+                ? "Pick what you have above, or click a card to see where its path comes from."
+                : "Nothing here yet."}
+            </p>
+          ) : (
+            <ul>
+              {cards.map((card) => {
+                const k = hl.counts.get(card.id) ?? 0;
+                const ghost = hl.ghosts.includes(card.id);
+                const look = hl.active ? (k === 0 ? "dim" : hl.n > 1 && k > 1 ? "strong" : "lit") : undefined;
+                return (
+                <li
+                  key={card.id}
+                  data-card={card.id}
+                  data-ghost={ghost || undefined}
+                  data-faded={linking?.faded.has(card.id) || undefined}
+                  data-lit={look}
+                  data-trace={path ? (card.id === focus ? "focus" : path.cards.has(card.id) ? "on" : "off") : undefined}
+                  onDoubleClick={onOpen && (() => onOpen(card.id))}
+                  onKeyDown={
+                    onOpen &&
+                    ((e) => {
+                      if (e.key !== "Enter" || (e.target as Element).closest(OWN_CLICK)) return;
+                      e.preventDefault();
+                      onOpen(card.id);
+                    })
+                  }
+                  onClick={(e) => {
+                    // Other buttons on the card (Details) and item tooltips do their own thing and leave the trace alone.
+                    // A click inside a tooltip bubbles here through React's tree but sits outside the card in the page.
+                    if (!e.currentTarget.contains(e.target as Node) || (e.target as Element).closest(OWN_CLICK)) return;
+                    if (linking) return linking.faded.has(card.id) || linking.onPick(card.id);
+                    toggle(card.id);
+                  }}
+                >
+                  <PlaybookCard card={card} traced={focus === card.id} action={cardAction?.(card.id)} {...(card.condition || !onDetails ? {} : { onDetails })} />
+                  {ghost && (
+                    <div className="ghost-bar">
+                      <span>(not picked)</span>
+                      <button type="button" className="pick-btn" onClick={() => onPick(card.condition!.id)}>
+                        Pick
+                      </button>
+                    </div>
+                  )}
+                  {badges?.get(card.id) && (
+                    <span className="flag-badge" data-level={badges.get(card.id)}>
+                      {badges.get(card.id) === "must" ? "Must fix" : "Worth a look"}
+                    </span>
+                  )}
+                  {hl.n > 1 && k > 0 && col === columns.comps && <span className="k-of-n">{k} of {hl.n}</span>}
+                </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+        );
+      })}
+    </div>
+  );
+}

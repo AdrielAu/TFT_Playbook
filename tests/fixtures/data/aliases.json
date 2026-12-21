@@ -1,0 +1,21 @@
+{
+  "aliases": {
+    "Akali": "DA_AkaliKDA19",
+    "Akali True Damage": "DA_Akali_TrueDamage19",
+    "B. F. Sword": "DA_Component_BFSword",
+    "B.F. Sword": "DA_Component_BFSword",
+    "Chain Vest": "DA_Component_ChainVest",
+    "Giant's Belt": "DA_Component_GiantsBelt",
+    "HEARTSTEEL": "DA_Heartsteel19",
+    "HEARTSTEEL Emblem": "DA_Heartsteel19_Emblem",
+    "Heartsteel": "DA_Heartsteel19",
+    "ILLBEATS": "DA_Illbeats19",
+    "ILLBEATS Emblem": "DA_IllBeats19_Emblem",
+    "Illbeats": "DA_Illbeats19",
+    "Needlessly Large Rod": "DA_Component_NeedlesslyLargeRod",
+    "Negatron Cloak": "DA_Component_NegatronCloak",
+    "Recurve Bow": "DA_Component_RecurveBow",
+    "Sparring Gloves": "DA_Component_SparringGloves",
+    "Tear of the Goddess": "DA_Component_TearOfTheGoddess"
+  }
+}
