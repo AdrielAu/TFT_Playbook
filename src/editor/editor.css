@@ -91,3 +91,4 @@ kbd {
   .ed-body { flex-direction: column; }
   .ed-sheet { width: 100%; position: static; max-height: none; border-left: 0; border-top: 2px solid var(--accent); }
 }
+.ed-step .hex-board { --hex-w: 50px; --hex-h: 58px; } /* 7 hexes must fit the narrow sheet */
