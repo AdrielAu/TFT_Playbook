@@ -1,14 +1,34 @@
 import type { Resolved } from "../core/resolve";
 import type { Card as CardData, CardUnit } from "../core/columns";
 import type { Tier } from "../core/schema";
+import { Tip } from "./Tip";
 import "./ui.css";
 
-const LEFT = "left the game";
+export const LEFT = "left the game";
 
-function Icon({ r, size }: { r: Resolved; size: number }) {
+export function Icon({ r, size }: { r: Resolved; size: number }) {
   if (!r.iconUrl) return <span className="icon" style={{ width: size, height: size }} aria-hidden="true" />;
   // Name is shown (units, conditions) or given as the alt text (items), so screen readers get one label.
   return <img className="icon" src={r.iconUrl} width={size} height={size} alt="" loading="lazy" decoding="async" />;
+}
+
+export function ItemRow({ items, label }: { items: Resolved[]; label: string }) {
+  if (items.length === 0) return null;
+  return (
+    <ul className="item-row" aria-label={label}>
+      {items.map((item, i) => (
+        <li key={`${item.id}-${i}`} className={`item${item.gone ? " gone" : ""}`}>
+          <Tip tip={item}>
+            <Icon r={item} size={40} />
+            <span className="sr-only">
+              {item.name}
+              {item.gone ? ` (${LEFT})` : ""}
+            </span>
+          </Tip>
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 export function UnitTile({ unit, items }: CardUnit) {
@@ -17,19 +37,7 @@ export function UnitTile({ unit, items }: CardUnit) {
       <Icon r={unit} size={60} />
       <span className="unit-name">{unit.name}</span>
       {unit.gone && <span className="sr-only">({LEFT})</span>}
-      {items.length > 0 && (
-        <ul className="item-row" aria-label={`${unit.name} items`}>
-          {items.map((item, i) => (
-            <li key={`${item.id}-${i}`} className={`item${item.gone ? " gone" : ""}`} title={item.name}>
-              <Icon r={item} size={40} />
-              <span className="sr-only">
-                {item.name}
-                {item.gone ? ` (${LEFT})` : ""}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
+      <ItemRow items={items} label={`${unit.name} items`} />
     </div>
   );
 }
@@ -42,7 +50,15 @@ export function TierBadge({ tier }: { tier: Tier }) {
   );
 }
 
-export function PlaybookCard({ card, traced }: { card: CardData; traced?: boolean }) {
+export function PlaybookCard({
+  card,
+  traced,
+  onDetails,
+}: {
+  card: CardData;
+  traced?: boolean;
+  onDetails?: (id: string, opener: HTMLElement) => void;
+}) {
   const { condition } = card;
   return (
     <article className="card">
@@ -60,7 +76,10 @@ export function PlaybookCard({ card, traced }: { card: CardData; traced?: boolea
       </div>
       {condition && (
         <div className={`card-condition${condition.gone ? " gone" : ""}`}>
-          <Icon r={condition} size={60} />
+          <Tip tip={condition}>
+            <Icon r={condition} size={60} />
+            <span className="sr-only">{condition.name}</span>
+          </Tip>
           {condition.gone && <span className="gone-note">{LEFT}</span>}
         </div>
       )}
@@ -70,6 +89,11 @@ export function PlaybookCard({ card, traced }: { card: CardData; traced?: boolea
             <UnitTile key={`${u.unit.id}-${i}`} {...u} />
           ))}
         </div>
+      )}
+      {onDetails && (
+        <button type="button" className="btn card-details" aria-label={`Details for ${card.name}`} onClick={(e) => onDetails(card.id, e.currentTarget)}>
+          Details
+        </button>
       )}
     </article>
   );

@@ -1,11 +1,13 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { buildCatalog } from "../core/catalog";
 import { buildColumns } from "../core/columns";
+import { buildDetails } from "../core/details";
 import { reach } from "../core/pick";
 import { resolve } from "../core/resolve";
 import { Picker } from "../ui/Picker";
 import { Chart } from "./Chart";
 import { dataset } from "./data";
+import { DetailsSheet } from "./DetailsSheet";
 import { Footer } from "./Footer";
 
 export function App() {
@@ -15,6 +17,17 @@ export function App() {
   const [picks, setPicks] = useState<string[]>([]);
   const toggle = (id: string) => setPicks((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
   const pickAdd = (id: string) => setPicks((p) => (p.includes(id) ? p : [...p, id]));
+  const [detailsId, setDetailsId] = useState<string | null>(null);
+  const opener = useRef<HTMLElement | null>(null);
+  const details = detailsId ? buildDetails(playbook, snapshot, detailsId) : undefined;
+  const closeDetails = () => {
+    setDetailsId(null);
+    opener.current?.focus();
+  };
+  const openDetails = (id: string, el: HTMLElement) => {
+    opener.current = el;
+    setDetailsId(id);
+  };
   const names = (id: string) => {
     const e = tabs.flatMap((t) => t.entries).find((x) => x.id === id);
     return e ?? resolve("item", id, playbook, snapshot);
@@ -41,8 +54,9 @@ export function App() {
         />
       </div>
       <main className="scroller" tabIndex={0} aria-label="Playbook chart, scrolls sideways">
-        <Chart columns={columns} playbook={playbook} picks={picks} onPick={pickAdd} />
+        <Chart columns={columns} playbook={playbook} picks={picks} onPick={pickAdd} onDetails={openDetails} />
       </main>
+      {details && <DetailsSheet details={details} onClose={closeDetails} onOpenCard={setDetailsId} />}
       <Footer />
     </>
   );

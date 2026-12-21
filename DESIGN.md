@@ -26,9 +26,13 @@ Visual system for TFT Playbook. Audience, purpose and voice are in `PRODUCT.md`.
 - **Left the game:** the whole unit, item or condition drops to 60% opacity, icon in greyscale with a dashed border, last known name and icon kept, and a screen-reader "(left the game)". A starting condition also shows "left the game" as text.
 - **Links and path:** each link is a 2px `--link` curve from a card's right edge to the next card's left edge, drawn behind the cards. A note shows as an accent dot; its text appears in a bordered label centred in the gutter just left of the target column, so it never covers a card title. Clicking a card (its title is a toggle button, `aria-pressed`) traces the path: path links turn `--accent` and 3px, path cards get an accent border, everything else drops to `--fade` (0.2) opacity. Click again, click empty chart or press Esc to clear. Tokens `--link`, `--link-w`, `--fade`; fades are 150ms and off under reduced motion.
 - **Picker and highlight:** one picker above the chart (shared `src/ui/Picker.tsx`, `picker.css`): pill tabs (Items, Emblems, Augments, Hero augments, Artifacts, Units), a 16px search field, 104px-min tiles with a 60px icon, name and "N comps", and a "You have" bar of removable 44px chips. Picked cards get an accent border (several picks: 2px and raised surface for cards reached by more than one) and a "k of n" pill; unmatched cards drop to 0.35 opacity, never hidden, and column order never changes. A traced path focus wins over picks. The Starting condition column lists only picked conditions; unpicked ones on a traced path are dashed cards with "(not picked)" and a Pick button.
-- **States:** details comes in a later ticket. The scroller is focusable so a keyboard user can scroll sideways. Motion: none in this ticket.
+- **States:** a card has a Details button (36px, 44px on touch). The scroller is focusable so a keyboard user can scroll sideways. Motion: none in this ticket.
 - **Type scale:** 12 / 14 / 16 / 20px, title clamp(28px, 3vw, 40px). Space scale 4 / 8 / 12 / 16 / 24 / 40px.
 - **Footer:** Riot's two notices and the wiki credit (CC BY-SA 3.0, with links), at 68ch width.
+
+- **Details sheet:** `--sheet-w` side sheet on the right at desktop, bottom sheet (max 85dvh, rounded top) at 700px and under. Not modal: the chart stays visible. Slides in over `--dur-sheet` (220ms, ease-out), none under reduced motion; no exit animation. Close button 44px, Esc closes, focus returns to the Details button. Sections: Units (48px icon, trait icons 30px on a round backing), Carries and Tanks (each with its own item row), Traits with counts, Positioning (comps), Notes, Comes from / Leads to.
+- **Hex board** (`src/ui/HexBoard.tsx`, shared with the editor): 4 rows by 7, hex `--hex-w` x `--hex-h` (64x74; 44x51 on a phone so it fits), odd rows shifted half a hex, cost-colour rim.
+- **Tooltips** (`src/ui/Tip.tsx`): item icon 64px with its two component icons 36px; augment, hero augment and artifact text with a 72px icon. Hover or keyboard focus shows; a tap pins it on a phone and a tap elsewhere closes it.
 
 ## Gates
 
@@ -36,3 +40,4 @@ Visual system for TFT Playbook. Audience, purpose and voice are in `PRODUCT.md`.
 - `review-animations`: skipped, there is no motion.
 - `break-ui`: no demo toggle built. Worst-case handling is in the CSS: names wrap anywhere, unit rows wrap, a missing icon renders an empty tile, an unknown id shows the raw id.
 - `npx impeccable detect` against the running build: one line-length finding, fixed. `audit` and `polish` were not run as separate passes.
+- Details view and tooltips (#15): checked by hand in headless Chrome at 1440 and 390 (side sheet, bottom sheet, hex board, hover tip, tap tip, focus return); `impeccable detect` on the dev server clean. `review-animations` and `break-ui` not run (one slide-in; no demo toggle).

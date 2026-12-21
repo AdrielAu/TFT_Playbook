@@ -11,11 +11,13 @@ export function Chart({
   playbook,
   picks,
   onPick,
+  onDetails,
 }: {
   columns: Columns;
   playbook: Playbook;
   picks: string[];
   onPick: (ref: string) => void;
+  onDetails: (id: string, opener: HTMLElement) => void;
 }) {
   const chart = useRef<HTMLDivElement>(null);
   const [focus, setFocus] = useState<string | null>(null);
@@ -121,7 +123,7 @@ export function Chart({
                     toggle(card.id);
                   }}
                 >
-                  <PlaybookCard card={card} traced={focus === card.id} />
+                  <PlaybookCard card={card} traced={focus === card.id} {...(card.condition ? {} : { onDetails })} />
                   {ghost && (
                     <div className="ghost-bar">
                       <span>(not picked)</span>
