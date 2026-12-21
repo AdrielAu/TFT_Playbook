@@ -1,0 +1,80 @@
+/* Shared card parts (site and editor). Reads tokens only. */
+.icon {
+  display: block;
+  object-fit: cover;
+  background: var(--surface-raised);
+  border-radius: var(--radius-sm);
+}
+.unit {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 70px;
+  --cost: var(--line);
+}
+.unit[data-cost="1"] { --cost: var(--cost-1); }
+.unit[data-cost="2"] { --cost: var(--cost-2); }
+.unit[data-cost="3"] { --cost: var(--cost-3); }
+.unit[data-cost="4"] { --cost: var(--cost-4); }
+.unit[data-cost="5"] { --cost: var(--cost-5); }
+.unit[data-cost="7"] { --cost: var(--cost-7); }
+.unit .icon {
+  width: var(--icon-unit);
+  height: var(--icon-unit);
+  border: var(--border-w) solid var(--cost);
+}
+.unit-name {
+  max-width: 78px;
+  font-size: var(--text-xs);
+  line-height: 1.2;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.item-row { list-style: none; margin: 0; padding: 0; display: flex; gap: 2px; justify-content: center; }
+.item .icon { width: var(--icon-item); height: var(--icon-item); }
+
+/* left the game: greyed, name and icon are the last known ones */
+.gone { opacity: 0.6; }
+.gone .icon { filter: grayscale(1); border-style: dashed; border-color: var(--line); }
+.gone-note {
+  font-size: var(--text-xs);
+  color: var(--ink-soft);
+}
+
+.tier {
+  display: inline-grid;
+  place-items: center;
+  min-width: 28px;
+  height: 28px;
+  border-radius: var(--radius-sm);
+  font: 700 var(--text-md) / 1 var(--font-display);
+  color: var(--tier-ink);
+}
+.tier[data-tier="S"] { background: var(--tier-s); }
+.tier[data-tier="A"] { background: var(--tier-a); }
+.tier[data-tier="B"] { background: var(--tier-b); }
+.tier[data-tier="C"] { background: var(--tier-c); }
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.card-head { display: flex; align-items: center; gap: var(--space-2); }
+.card-title { margin: 0; font: 600 var(--text-md) / 1.25 var(--font-body); overflow-wrap: anywhere; }
+.card-units { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-2); align-items: flex-start; }
+.card-condition { display: flex; align-items: center; gap: var(--space-3); }
+
+.sr-only {
+  position: absolute;
+  width: 1px; height: 1px;
+  margin: -1px; padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

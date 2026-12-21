@@ -1,0 +1,61 @@
+/* The only file that defines design tokens. DESIGN.md describes them. */
+:root {
+  color-scheme: dark;
+
+  /* surface and ink */
+  --bg: #14161c;
+  --surface: #1e212a;
+  --surface-raised: #272b36;
+  --line: #3a3f4d;
+  --ink: #f1eee6;
+  --ink-soft: #b4b9c6;
+  --accent: #f4c542;
+  --focus: #7cc4ff;
+
+  /* unit cost borders */
+  --cost-1: #9aa0ab;
+  --cost-2: #2fbf5f;
+  --cost-3: #4b92ff;
+  --cost-4: #b36cf0;
+  --cost-5: #f0b82a;
+  --cost-7: #f06a3f;
+
+  /* tier badges (ink is the text colour on each) */
+  --tier-s: #ff6b7d;
+  --tier-a: #f59a3e;
+  --tier-b: #e0c42a;
+  --tier-c: #6fc07f;
+  --tier-ink: #14161c;
+
+  /* type */
+  --font-body: system-ui, "Segoe UI", Roboto, sans-serif;
+  --font-display: Bahnschrift, "Arial Narrow", "Roboto Condensed", system-ui, sans-serif;
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.25rem;
+  --text-xl: clamp(1.75rem, 3vw, 2.5rem);
+
+  /* space and shape */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 40px;
+  --radius: 10px;
+  --radius-sm: 6px;
+  --border-w: 2px;
+
+  /* icon sizes from the flowchart prototype */
+  --icon-unit: 60px;
+  --icon-item: 40px;
+
+  /* motion */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --dur-fast: 150ms;
+
+  /* chart */
+  --col-gap: 52px;
+  --chart-min: 1560px;
+}

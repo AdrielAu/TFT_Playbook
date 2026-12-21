@@ -90,3 +90,15 @@ describe("buildColumns", () => {
     expect(cols.startingConditions.cards[0]?.name).toBe("Old Item");
   });
 });
+
+describe("card contents", () => {
+  it("gives each board unit with the items of its carry only", () => {
+    const cols = buildColumns(parsePlaybook(playbookFixture), snapshot);
+    const comp = cols.comps.cards[0]!;
+    expect(comp.units.map((u) => u.unit.id)).toEqual(["DA_Yone19"]);
+    expect(comp.units[0]!.items.map((i) => i.name)).toEqual(["Infinity Edge"]);
+    const opener = cols.openers.cards[0]!;
+    expect(opener.units[0]!.items).toEqual([]);
+    expect(opener.units[0]!.unit.name).toBe("Sett");
+  });
+});
