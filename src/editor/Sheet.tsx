@@ -10,6 +10,7 @@ export type SheetProps = {
   error: string | null;
   confirmingDelete: boolean;
   edit: StepContext["edit"];
+  editPb: StepContext["editPb"];
   onNext: () => void;
   onBack: () => void;
   onCancel: () => void;
@@ -35,7 +36,7 @@ export function Sheet(p: SheetProps) {
   }, [p.onCancel]);
 
   const next = () => (last ? undefined : blocked ? undefined : p.onNext());
-  const ctx: StepContext = { board, pb: session.pb, snapshot: p.snapshot, aliases: p.aliases, edit: p.edit, next };
+  const ctx: StepContext = { board, pb: session.pb, snapshot: p.snapshot, aliases: p.aliases, edit: p.edit, editPb: p.editPb, next };
   const verb = session.isNew ? "Add" : "Edit";
 
   return (

@@ -1,13 +1,14 @@
 import type { Board } from "../core/schema";
 
 // The home shortcuts and command-bar commands. Later tickets append their own (S, L, I).
-export type EditorApi = { addBoard: (kind: Board["kind"]) => void };
+export type EditorApi = { addBoard: (kind: Board["kind"]) => void; startLink: () => void };
 export type Action = { key: string; label: string; command: string; run: (api: EditorApi) => void };
 
 export const actions: Action[] = [
   { key: "o", label: "Opener", command: "opener", run: (a) => a.addBoard("opener") },
   { key: "t", label: "Transition", command: "transition", run: (a) => a.addBoard("transition") },
   { key: "c", label: "Comp", command: "comp", run: (a) => a.addBoard("comp") },
+  { key: "l", label: "Link", command: "link", run: (a) => a.startLink() },
 ];
 
 // Shortcuts never fire while a sheet is open, while typing, or with a modifier held.

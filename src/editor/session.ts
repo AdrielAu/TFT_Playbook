@@ -22,6 +22,8 @@ export const mapBoard = (s: Session, f: (b: Board) => Board): Session => ({
   pb: { ...s.pb, boards: s.pb.boards.map((b) => (b.id === s.boardId ? f(b) : b)) },
 });
 
+export const mapPlaybook = (s: Session, f: (pb: Playbook) => Playbook): Session => ({ ...s, pb: f(s.pb) });
+
 export function startNew(playbook: Playbook, kind: Board["kind"], id: string): Session {
   const board: Board = {
     id,

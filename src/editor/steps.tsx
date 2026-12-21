@@ -6,6 +6,7 @@ import { tiers, type Board, type Playbook, type Snapshot } from "../core/schema"
 import { autoPosition, moveUnit } from "../core/position";
 import { HexBoard } from "../ui/HexBoard";
 import { addItem, addUnit, MAX_ITEMS, openRow, removeItem, removeUnit, rowsOf, toggleRole } from "./boardEdit";
+import { LinkPanel } from "./LinkPanel";
 import { placeholderName, type StepRules } from "./session";
 
 // Board entry steps. To add a step (positioning, links), append an entry in `boardSteps`:
@@ -16,6 +17,8 @@ export type StepContext = {
   snapshot: Snapshot;
   aliases: Record<string, string>;
   edit: (f: (b: Board) => Board) => void;
+  /** Change the whole working playbook (links). Undone by Back like everything else. */
+  editPb: (f: (pb: Playbook) => Playbook) => void;
   /** Leave the step (Enter on an empty box). Does nothing while the step is blocked. */
   next: () => void;
 };
@@ -310,6 +313,14 @@ const positionStep: Step = {
   },
 };
 
-// Later tickets: links go after the positioning step.
+const linksStep: Step = {
+  id: "links",
+  title: "Links",
+  View: (ctx) => <LinkPanel pb={ctx.pb} snapshot={ctx.snapshot} cardId={ctx.board.id} editPb={ctx.editPb} />,
+};
+
+// Links stay last.
 export const boardSteps = (kind: Board["kind"]): Step[] =>
-  kind === "comp" ? [unitsStep, itemsStep, nameStep, positionStep, notesStep] : [unitsStep, itemsStep, nameStep, notesStep];
+  kind === "comp"
+    ? [unitsStep, itemsStep, nameStep, positionStep, notesStep, linksStep]
+    : [unitsStep, itemsStep, nameStep, notesStep, linksStep];
