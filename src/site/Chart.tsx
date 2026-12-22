@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, PointerEvent as ReactPointerEvent, ReactNode } from "react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { categories, type Card, type Columns } from "../core/columns";
 import type { Playbook } from "../core/schema";
@@ -35,10 +35,21 @@ export type ChartExtras = {
   view?: CardView;
   /** Cards stay where they are (a sheet is open). */
   still?: boolean;
+  /** The traced card, or null (the site's readout). */
+  onTrace?: (cardId: string | null) => void;
+  /** Sockets become handles: drag a cable from one card to another. A press without a drag only starts. */
+  patch?: { onStart: (cardId: string) => void; onDrop: (from: string, to: string) => void; onCancel: () => void };
 };
 
 // Things on a card that handle their own click or Enter: its buttons (but not the title that traces) and tooltip targets.
-const OWN_CLICK = "button:not(.card-trace), .tip-target";
+const OWN_CLICK = "button:not(.card-trace), .tip-target, .jack";
+
+// Anything that is not blank space: a click elsewhere on the page clears the trace.
+const NOT_BLANK = "li[data-card], button, a, input, select, textarea, label, summary, details, aside, dialog, .link-hit, [role='tooltip']";
+
+const CABLES = 6; // --cable-0 to --cable-5 in tokens.css
+const LOAD_MS = 1500; // longer than the last cable's run-in
+const DRAG_PX = 6; // less than this is a press on the socket, not a drag
 
 export function Chart({
   columns,
@@ -53,6 +64,8 @@ export function Chart({
   onRemoveLink,
   view = "compact",
   still = false,
+  onTrace,
+  patch,
 }: {
   columns: Columns;
   playbook: Playbook;
@@ -65,6 +78,7 @@ export function Chart({
   useEffect(() => {
     if (tracedId && !picked) setFocus(null);
   }, [tracedId, picked]);
+  useEffect(() => onTrace?.(picked), [picked, onTrace]);
   const from = linking?.from;
   const focus = from ? null : (lit ?? picked);
   const [curves, setCurves] = useState<Array<Curve | null>>([]);
@@ -86,8 +100,19 @@ export function Chart({
   useEffect(() => {
     // A sheet or tooltip that used Esc has already marked it handled: it closes, the trace stays.
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && !e.defaultPrevented && setFocus(null);
+    const onClick = (e: MouseEvent) => e.detail < 2 && !(e.target as Element).closest(NOT_BLANK) && setFocus(null);
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    document.addEventListener("click", onClick);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.removeEventListener("click", onClick);
+    };
+  }, []);
+
+  // The first cables run in column by column (site.css); a cable added after that must not wait its turn.
+  useEffect(() => {
+    const t = setTimeout(() => chart.current?.setAttribute("data-live", ""), LOAD_MS);
+    return () => clearTimeout(t);
   }, []);
 
   const measure = useCallback(() => {
@@ -132,6 +157,96 @@ export function Chart({
     return () => ro.disconnect();
   }, [measure]);
 
+  // Every cable out of a card has that card's colour, so neighbours in a column never share one.
+  const at = new Map(rows.flatMap(([, col], c) => col.cards.map((x, i) => [x.id, { column: c, cable: `var(--cable-${i % CABLES})` }] as const)));
+  const outs = new Set(playbook.links.map((l) => l.from));
+  const ins = new Set(playbook.links.map((l) => l.to));
+
+  // Pointing at a card brightens its own cables. Set on the elements directly: it is only a look, and a render per hover would redo every card.
+  const hot = (id: string, on: boolean) =>
+    chart.current?.querySelectorAll<SVGGElement>(".links g[data-from]").forEach((g) => {
+      if (g.dataset.from === id || g.dataset.to === id) g.toggleAttribute("data-hot", on);
+    });
+
+  // A cable being dragged from a socket. Its shape follows the pointer without a render per move.
+  const [loose, setLoose] = useState<{ id: string; side: "in" | "out"; x: number; y: number } | null>(null);
+  const looseEnd = useRef<SVGGElement>(null);
+  const patching = useRef(patch);
+  useEffect(() => void (patching.current = patch));
+  useEffect(() => {
+    if (!loose) return;
+    const el = chart.current!;
+    const gap = parseFloat(getComputedStyle(el).columnGap) || 0;
+    let over: HTMLElement | null = null;
+    let dragged = false;
+    const hover = (li: HTMLElement | null) => {
+      over?.removeAttribute("data-drop");
+      over = li;
+      li?.setAttribute("data-drop", "");
+    };
+    const move = (e: PointerEvent) => {
+      const r = resting.current.get(loose.id);
+      if (!r) return;
+      dragged ||= Math.hypot(e.clientX - loose.x, e.clientY - loose.y) > DRAG_PX;
+      if (!dragged) return;
+      const box = el.getBoundingClientRect();
+      const plug = { x: e.clientX - box.left, y: e.clientY - box.top };
+      const socket = { x: loose.side === "out" ? r.x + r.w : r.x, y: r.y + r.h / 2 };
+      const { d } = loose.side === "out" ? curve(socket, plug, gap) : curve(plug, socket, gap);
+      looseEnd.current?.querySelectorAll("path").forEach((p) => p.setAttribute("d", d));
+      looseEnd.current?.querySelector("circle")?.setAttribute("transform", `translate(${plug.x} ${plug.y})`);
+      looseEnd.current?.removeAttribute("visibility");
+      const li = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>("li[data-card]") ?? null;
+      hover(li && li.dataset.card !== loose.id && li.dataset.faded === undefined ? li : null);
+    };
+    const end = (e: PointerEvent) => {
+      const to = over?.dataset.card;
+      if (e.type === "pointerup" && !dragged) patching.current?.onStart(loose.id);
+      else if (e.type === "pointerup" && to) patching.current?.onDrop(loose.id, to);
+      else patching.current?.onCancel();
+      setLoose(null);
+    };
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      patching.current?.onCancel();
+      setLoose(null);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", end);
+    window.addEventListener("pointercancel", end);
+    window.addEventListener("keydown", esc, true);
+    return () => {
+      hover(null);
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", end);
+      window.removeEventListener("pointercancel", end);
+      window.removeEventListener("keydown", esc, true);
+    };
+  }, [loose]);
+  const grab = (id: string, side: "in" | "out") =>
+    patch &&
+    ((e: ReactPointerEvent) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      patch.onStart(id);
+      setLoose({ id, side, x: e.clientX, y: e.clientY });
+    });
+  const jack = (id: string, side: "in" | "out") => {
+    const can = side === "out" ? at.get(id)!.column < rows.length - 1 : at.get(id)!.column > 0;
+    if (!(patch ? can : (side === "out" ? outs : ins).has(id))) return null;
+    return (
+      <span
+        className="jack"
+        data-side={side}
+        data-plugged={(side === "out" ? outs : ins).has(id) || undefined}
+        data-grab={patch ? "" : undefined}
+        aria-hidden="true"
+        onPointerDown={grab(id, side)}
+      />
+    );
+  };
+
   const toggle = (id: string) => setFocus((f) => (f === id ? null : id));
   // The card the last click that traced landed on: a double-click opens that card.
   const clicked = useRef<Click | null>(null);
@@ -140,6 +255,9 @@ export function Chart({
     <li
       key={card.id}
       data-card={card.id}
+      style={{ "--cable": at.get(card.id)!.cable } as CSSProperties}
+      onPointerEnter={(e) => e.pointerType === "mouse" && hot(card.id, true)}
+      onPointerLeave={() => hot(card.id, false)}
       data-faded={linking?.faded.has(card.id) || undefined}
       data-trace={path ? (card.id === (from ?? focus) ? "focus" : path.cards.has(card.id) ? "on" : from ? undefined : "off") : undefined}
       onKeyDown={
@@ -168,6 +286,8 @@ export function Chart({
         action={cardAction?.(card.id)}
         {...(card.condition || !onDetails ? {} : { onDetails })}
       />
+      {jack(card.id, "in")}
+      {jack(card.id, "out")}
       {badges?.get(card.id) && (
         <span className="flag-badge" data-level={badges.get(card.id)}>
           {badges.get(card.id) === "must" ? "Must fix" : "Worth a look"}
@@ -180,8 +300,9 @@ export function Chart({
     <div
       className="chart"
       data-view={view}
+      data-linking={linking ? "" : undefined}
+      data-patching={loose ? "" : undefined}
       ref={chart}
-      onClick={(e) => e.target === e.currentTarget && e.detail < 2 && setFocus(null)}
       onDoubleClick={
         onOpen &&
         ((e) => {
@@ -198,8 +319,17 @@ export function Chart({
           const on = path?.links.has(i);
           const state = path ? (on ? "on" : "off") : "rest";
           return (
-            <g key={i} data-state={state}>
-              <path d={c.d} className="link" />
+            <g
+              key={`${l.from}>${l.to}`}
+              data-state={state}
+              data-from={l.from}
+              data-to={l.to}
+              style={{ "--cable": at.get(l.from)?.cable, "--column": at.get(l.from)?.column } as CSSProperties}
+            >
+              <path d={c.d} className="cable-shade" />
+              <path d={c.d} className="link" pathLength={1} />
+              <path d={c.d} className="cable-shine" />
+              {on && <path key={focus ?? from} d={c.d} className="signal" pathLength={1} />}
               {onRemoveLink && state !== "off" && (
                 <path d={c.d} className="link-hit" onClick={() => onRemoveLink(i)}>
                   <title>Click to remove this link</title>
@@ -246,6 +376,16 @@ export function Chart({
           )}
         </section>
       ))}
+      {loose && (
+        <svg className="links loose-layer" aria-hidden="true">
+          <g ref={looseEnd} className="loose" visibility="hidden" style={{ "--cable": at.get(loose.id)?.cable } as CSSProperties}>
+            <path className="cable-shade" />
+            <path className="link" />
+            <path className="cable-shine" />
+            <circle r={8} className="plug" />
+          </g>
+        </svg>
+      )}
     </div>
   );
 }

@@ -1,38 +1,42 @@
 /* Picker (editor). Reads tokens only. */
 .picker { display: flex; flex-direction: column; gap: var(--space-3); }
-.picker-tabs { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+.picker-tabs { display: flex; flex-wrap: wrap; gap: var(--space-1); align-items: center; }
 .picker-tabs [role="tab"] {
-  min-height: 44px;
-  padding: 0 var(--space-4);
-  background: var(--surface);
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  background: none;
   color: var(--ink);
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  font: 600 var(--text-sm) var(--font-body);
+  border: 0;
+  border-radius: var(--radius);
+  font: 620 var(--text-sm) var(--font);
   cursor: pointer;
 }
-.picker-tabs [aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: var(--tier-ink); }
+.picker-tabs [aria-selected="true"] { background: var(--go); color: var(--go-ink); }
+@media (hover: hover) and (pointer: fine) { .picker-tabs [aria-selected="false"]:hover { background: var(--key); } }
+@media (pointer: coarse) { .picker-tabs [role="tab"] { min-height: 44px; } }
 .picker-search {
   flex: 1 1 200px;
   min-height: 44px;
   padding: 0 var(--space-3);
-  background: var(--surface);
+  background: var(--field);
   color: var(--ink);
   border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-  font: 16px var(--font-body); /* 16px so iOS does not zoom on focus */
+  border-radius: var(--radius);
+  font: 16px var(--font); /* 16px so iOS does not zoom on focus */
 }
 .tiles {
-  list-style: none; margin: 0; padding: 0;
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: var(--space-2);
+  list-style: none; margin: 0; padding: var(--space-2);
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: var(--space-1); align-content: start;
   max-height: 260px; overflow-y: auto;
+  background: var(--glass); border-radius: var(--radius); box-shadow: var(--shadow-glass);
 }
 .tile {
   width: 100%; height: 100%;
   display: flex; flex-direction: column; align-items: center; gap: var(--space-1);
   padding: var(--space-2);
-  background: var(--surface); color: var(--ink);
-  border: 1px solid var(--line); border-radius: var(--radius-sm);
+  background: none; color: var(--ink);
+  border: 0; border-radius: var(--radius-sm);
   font: inherit; text-align: center; cursor: pointer;
 }
+@media (hover: hover) and (pointer: fine) { .tile:hover { background: var(--key); } }
 .tile-name { font-size: var(--text-xs); line-height: 1.2; overflow-wrap: anywhere; }

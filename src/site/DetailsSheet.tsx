@@ -1,11 +1,23 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import type { Details } from "../core/details";
 import { DetailsView } from "../ui/DetailsView";
 
 // Side sheet on desktop, bottom sheet on a phone (CSS). Not modal: the chart behind it keeps its trace.
-export function DetailsSheet({ details, onClose, onOpenCard }: { details: Details; onClose: () => void; onOpenCard: (id: string) => void }) {
+export function DetailsSheet({ details, onClose, onOpenCard, onPickCard }: {
+  details: Details;
+  onClose: () => void;
+  onOpenCard: (id: string) => void;
+  /** A card in the chart was clicked while the sheet is open. */
+  onPickCard: (id: string) => void;
+}) {
   const close = useRef<HTMLButtonElement>(null);
   const sheet = useRef<HTMLElement>(null);
+  // Opening scrolls the chart sideways to uncover the card, so closing puts it back where it was.
+  useLayoutEffect(() => {
+    const scroller = document.querySelector<HTMLElement>(".scroller");
+    const left = scroller?.scrollLeft ?? 0;
+    return () => scroller?.scrollTo({ left, behavior: "instant" });
+  }, []);
   // Also when a link inside the sheet opens another board: start at its top, with focus on something that still exists.
   useEffect(() => {
     sheet.current!.scrollTop = 0;
@@ -22,6 +34,31 @@ export function DetailsSheet({ details, onClose, onOpenCard }: { details: Detail
     document.addEventListener("keydown", esc);
     return () => document.removeEventListener("keydown", esc);
   }, [onClose]);
+  useEffect(() => {
+    // A click on blank space closes the sheet, and the chart clears its trace on the same click. A click on
+    // a card moves the sheet to it (the card still traces). Other controls keep their own click.
+    let startedInside = false; // a text selection dragged out of the sheet is not a click outside it
+    const down = (e: PointerEvent) => (startedInside = sheet.current!.contains(e.target as Node));
+    const click = (e: MouseEvent) => {
+      const at = e.target as Element;
+      if (sheet.current!.contains(at)) return;
+      if (startedInside) return e.stopPropagation();
+      if (at.closest("button:not(.card-trace), a")) return;
+      const card = at.closest<HTMLElement>("li[data-card]");
+      if (card) {
+        const tapOnIcon = (e as PointerEvent).pointerType === "touch" && at.closest(".tip-target"); // shows the icon's tooltip
+        if (!tapOnIcon) onPickCard(card.dataset.card!);
+        return;
+      }
+      onClose();
+    };
+    document.addEventListener("pointerdown", down, true);
+    document.addEventListener("click", click, true);
+    return () => {
+      document.removeEventListener("pointerdown", down, true);
+      document.removeEventListener("click", click, true);
+    };
+  }, [onClose, onPickCard]);
   return (
     <aside ref={sheet} className="sheet" role="dialog" aria-label={`${details.name} details`}>
       <DetailsView

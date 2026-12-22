@@ -48,7 +48,7 @@ export function Tip({ tip, children }: { tip: Resolved; children: ReactNode }) {
       aria-describedby={at ? id : undefined}
       onPointerDown={(e) => (touched.current = e.pointerType !== "mouse")}
       onPointerEnter={(e) => {
-        if (e.pointerType !== "mouse") return;
+        if (e.pointerType !== "mouse" || e.buttons) return; // a button held is a drag passing over (a cable in the editor)
         underStill.current = lastMove?.x === e.clientX && lastMove.y === e.clientY;
         open();
       }}

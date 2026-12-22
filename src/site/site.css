@@ -1,107 +1,193 @@
 * { box-sizing: border-box; }
-html { scrollbar-color: var(--line) transparent; accent-color: var(--accent); caret-color: var(--accent); }
-::selection { background: var(--accent); color: var(--tier-ink); }
+html { scrollbar-color: var(--line) transparent; accent-color: var(--go); }
+::selection { background: var(--lamp); color: var(--go-ink); }
 body {
   margin: 0;
-  background: var(--bg);
+  background: var(--rack) var(--grain);
   color: var(--ink);
-  font: var(--text-md) / 1.5 var(--font-body);
+  font: var(--text-md) / 1.5 var(--font);
 }
 /* The page is a frame: the header stays, the chart scrolls both ways under it, so the column
    headings and the sideways scrollbar are always in reach. */
 .frame { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
-a { color: var(--accent); text-underline-offset: 3px; }
-:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+a { color: inherit; text-underline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; box-shadow: 0 0 0 7px var(--focus-halo); }
 ::placeholder { color: var(--ink-soft); opacity: 1; }
 
 .site-head {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--space-2) var(--space-4);
+  align-items: center;
+  gap: var(--space-2) var(--space-5);
   flex: none;
-  padding: var(--space-4) var(--space-5) var(--space-3);
-  border-bottom: 1px solid var(--line-soft);
+  padding: var(--space-4) var(--space-5);
 }
 .site-head h1 {
   margin: 0;
-  font: 700 var(--text-xl) / 1 var(--font-display);
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
+  font-size: var(--text-xl);
+  font-weight: 780;
+  font-stretch: var(--wide);
+  line-height: 1;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
 }
-.site-head h1 span { color: var(--accent); }
-.patch {
-  font-size: var(--text-sm);
-  color: var(--ink-soft);
-  font-variant-numeric: tabular-nums;
+.patch { color: var(--ink-soft); font-size: var(--text-sm); white-space: nowrap; }
+.site-head .view-switch { flex: none; }
+/* The readout says what the page is, then what the traced card reaches. */
+.readout {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-3);
+  margin: 0;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
 }
-.site-head .view-switch { margin-left: auto; align-self: center; }
-.tagline { margin: 0; color: var(--ink-soft); font-size: var(--text-sm); }
+.readout[data-lit] b { color: var(--lamp); font-weight: 680; }
 
 .scroller {
   --cond-min: var(--col-cond);
   --board-min: var(--col-board);
-  --cond-fr: 0.8fr;
+  --cond-fr: 0.7fr;
+  --pad: var(--space-5);
   flex: 1;
   min-height: 0;
   overflow: auto;
   overscroll-behavior: contain;
   scroll-padding: 60px var(--space-5) var(--space-5); /* keeps a focused card clear of the sticky headings */
-  padding: 0 var(--space-5) var(--space-5);
+  padding: 0 var(--pad) var(--space-5);
   display: grid;
   align-content: start;
   /* one track as wide as the chart, so the footer below it can stick to the left edge */
   grid-template-columns: minmax(calc(var(--cond-min) + 3 * var(--board-min) + 3 * var(--col-gap)), 1fr);
 }
-/* Compact: starting conditions are slim rows, so their column gives width to the boards. */
-.scroller[data-view="compact"] { --cond-min: var(--col-cond-compact); --board-min: var(--col-board-compact); --cond-fr: 0.55fr; }
+/* Compact: starting conditions are slim plates, so their column gives width to the boards. */
+.scroller[data-view="compact"] { --cond-min: var(--col-cond-compact); --board-min: var(--col-board-compact); --cond-fr: 0.62fr; }
 .chart {
+  position: relative;
+  isolation: isolate;
+  user-select: none; /* a card is a control, and a cable is dragged across them */
   display: grid;
   grid-template-columns: minmax(var(--cond-min), var(--cond-fr)) repeat(3, minmax(var(--board-min), 1fr));
   column-gap: var(--col-gap);
 }
-.chart > .col { min-width: 0; }
+/* Stacking: bay floor, cables, notes, plates, headings. */
+.col { position: relative; min-width: 0; padding-bottom: var(--space-4); }
+.col::before { content: ""; position: absolute; z-index: -1; inset: 0 calc(var(--space-3) * -1); background: var(--bay); border-radius: 0 0 var(--radius) var(--radius); }
 .col h2 {
   position: sticky;
   top: 0;
-  z-index: 2;
+  z-index: 3;
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: 52px;
-  margin: 0 0 var(--space-3);
-  padding: var(--space-2) 0;
-  background: var(--bg);
-  border-bottom: 2px solid var(--accent);
-  font: 700 var(--text-lg) / 1.2 var(--font-display);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  min-height: 48px;
+  margin: 0 0 var(--space-4);
+  font-size: 1.0625rem;
+  font-weight: 720;
+  font-stretch: var(--wide);
+  line-height: 1.1;
+  white-space: nowrap;
 }
-.col h2 small { font-weight: 400; color: var(--ink-soft); font-size: var(--text-sm); }
-.cond-group + .cond-group { margin-top: var(--space-5); }
-.cond-group > h3 {
-  margin: 0 0 var(--space-2);
-  font: 700 var(--text-md) / 1.2 var(--font-display);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-.cond-group > h3 small { font-weight: 400; color: var(--ink-soft); font-size: var(--text-sm); }
+/* One rail across the whole chart, gutters included, so cables pass under it. */
+.col h2::before { content: ""; position: absolute; z-index: -1; inset: 0 calc((var(--col-gap) / 2 + 1px) * -1); background: var(--rail); }
+.col:last-of-type h2::before { right: calc(var(--pad) * -1); } /* no further than the page edge, or the chart scrolls sideways for nothing */
+.col h2 small, .cond-group > h3 small { font-weight: 500; font-stretch: 100%; color: var(--ink-soft); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+[data-view="compact"] > .col:first-of-type h2 { font-stretch: 96%; }
+.cond-group + .cond-group { margin-top: var(--space-4); }
+.cond-group > h3 { margin: 0 0 var(--space-2); font-size: var(--text-sm); font-weight: 640; line-height: 1.2; }
 .col > ul, .cond-group > ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-3); }
+.cond-group > ul { gap: var(--space-2); }
 .empty { color: var(--ink-soft); font-size: var(--text-sm); }
 
 .site-foot {
   position: sticky;
   left: 0;
   margin-top: var(--space-6);
-  padding: var(--space-5) 0 0;
-  border-top: 1px solid var(--line-soft);
   color: var(--ink-soft);
   font-size: var(--text-sm);
   width: min(68ch, 100vw - 2 * var(--space-5));
 }
 .site-foot p { margin: 0 0 var(--space-3); }
 
-/* details sheet: side sheet on desktop, bottom sheet on a phone */
+/* ---- plates in the chart ---- */
+.col li[data-card] { position: relative; z-index: 1; cursor: pointer; transition: opacity var(--dur-fast) var(--ease-out); }
+.card-trace { all: unset; cursor: pointer; }
+.card-trace:focus-visible { outline: none; }
+.col li .card { transition: box-shadow var(--dur-fast) var(--ease-out), filter var(--dur-fast) var(--ease-out); }
+.col li:has(> .card .card-trace:focus-visible) .card { box-shadow: 0 0 0 3px var(--focus-halo), 0 0 0 6px var(--focus); }
+@media (hover: hover) and (pointer: fine) { .col li:hover .card { filter: brightness(1.12); } }
+.col li[data-trace="off"], .col li[data-faded] { opacity: var(--fade); }
+.col li[data-trace="focus"] .card, .col li[data-drop] .card { box-shadow: 0 0 0 3px var(--rack), 0 0 0 7px var(--lamp); }
+
+/* ---- sockets ---- */
+.jack {
+  position: absolute;
+  z-index: 2;
+  top: calc(50% - var(--jack) / 2);
+  width: var(--jack);
+  height: var(--jack);
+  border: 4px solid var(--jack-metal);
+  border-radius: 50%;
+  background: var(--glass);
+  box-shadow: 0 1px 2px var(--cable-shade);
+  pointer-events: none;
+}
+.jack[data-side="in"] { left: calc(var(--jack) / -2); }
+.jack[data-side="out"] { right: calc(var(--jack) / -2); }
+.jack[data-side="out"][data-plugged] { border-color: var(--cable); }
+.jack[data-grab] { pointer-events: auto; cursor: grab; touch-action: none; transition: transform var(--dur-fast) var(--ease-out); }
+.jack[data-grab]::after { content: ""; position: absolute; inset: -12px; border-radius: 50%; }
+@media (hover: hover) and (pointer: fine) { .jack[data-grab]:hover { transform: scale(1.4); } }
+.chart[data-patching], .chart[data-patching] * { cursor: grabbing; }
+
+/* ---- cables ---- */
+.links { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.links path { fill: none; }
+.link { stroke: var(--cable); stroke-width: var(--cable-w); stroke-linecap: round; opacity: var(--cable-rest); transition: opacity var(--dur-fast) var(--ease-out), stroke-width var(--dur-fast) var(--ease-out); }
+.cable-shade, .cable-shine { opacity: 0; transition: opacity var(--dur-fast) var(--ease-out); }
+.cable-shade { stroke: var(--cable-shade); stroke-width: calc(var(--cable-w-on) + 3px); transform: translateY(4px); }
+.cable-shine { stroke: var(--cable-shine); stroke-width: 1.25px; transform: translateY(-1px); }
+:is([data-state="on"], .loose, [data-state="rest"][data-hot]) .link { opacity: 1; stroke-width: var(--cable-w-on); }
+:is([data-state="on"], .loose, [data-state="rest"][data-hot]) :is(.cable-shade, .cable-shine) { opacity: 1; }
+[data-state="off"] :is(.link, .note-dot) { opacity: 0.1; }
+.plug { fill: var(--cable); stroke: var(--glass); stroke-width: 3px; }
+.note-dot { fill: var(--ink); stroke: var(--rack); stroke-width: 2px; transition: opacity var(--dur-fast) var(--ease-out); }
+.link-notes { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+.note-text {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: max-content;
+  max-width: calc(var(--col-gap) - var(--space-3));
+  padding: 3px var(--space-2);
+  background: var(--plate-hi);
+  color: var(--ink);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 2px 4px var(--cable-shade);
+  font-size: var(--text-xs);
+  font-weight: 560;
+  font-stretch: var(--narrow);
+  line-height: 1.2;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+/* The cable in hand is over the plates it is carried across. */
+.loose-layer { z-index: 4; }
+
+/* A new cable runs from its own socket to the next: on load, column by column, and when a link is added. */
+@keyframes plug-in { from { stroke-dasharray: 1 1; stroke-dashoffset: 1; } to { stroke-dasharray: 1 1; stroke-dashoffset: 0; } }
+.links > g[data-from] > .link { animation: plug-in 700ms var(--ease-in-out) calc(var(--column) * 220ms) backwards; }
+.chart[data-live] > .links > g[data-from] > .link { animation: plug-in var(--dur-move) var(--ease-out) backwards; }
+/* Tracing sends one pulse along the route, left to right. */
+.signal { stroke: var(--focus); stroke-width: var(--cable-w-on); stroke-linecap: round; opacity: 0; animation: signal var(--dur-signal) var(--ease-in-out) calc(var(--column) * var(--hop)); }
+@keyframes signal {
+  from { opacity: 1; stroke-dasharray: 0.3 2; stroke-dashoffset: 0.3; }
+  to { opacity: 1; stroke-dasharray: 0.3 2; stroke-dashoffset: -1; }
+}
+
+/* ---- details sheet: side sheet on desktop, bottom sheet on a phone ---- */
 .sheet {
   position: fixed;
   z-index: var(--z-sheet);
@@ -109,11 +195,10 @@ a { color: var(--accent); text-underline-offset: 3px; }
   right: 0;
   bottom: 0;
   width: var(--sheet-w);
-  padding: 0 var(--space-4) var(--space-6);
+  padding: 0 var(--space-5) var(--space-6);
   overflow-y: auto;
   overscroll-behavior: contain;
-  background: var(--surface);
-  border-left: 1px solid var(--line);
+  background: var(--plate);
   box-shadow: var(--shadow-sheet);
   animation: sheet-in var(--dur-sheet) var(--ease-out);
 }
@@ -129,66 +214,26 @@ a { color: var(--accent); text-underline-offset: 3px; }
     left: 0;
     width: 100%;
     max-height: 85dvh;
-    padding-bottom: calc(var(--space-6) + env(safe-area-inset-bottom));
-    border-left: 0;
-    border-top: 1px solid var(--line);
-    border-radius: 14px 14px 0 0;
+    padding: 0 var(--space-4) calc(var(--space-6) + env(safe-area-inset-bottom));
+    border-radius: 12px 12px 0 0;
     box-shadow: var(--shadow-sheet-bottom);
     animation-name: sheet-up;
   }
+  .sheet .details-head { margin-inline: calc(var(--space-4) * -1); padding-inline: var(--space-4); }
 }
 @keyframes sheet-up { from { transform: translateY(100%); } }
-@media (prefers-reduced-motion: reduce) { .sheet { animation: none; } }
-/* links and path trace */
-.chart { position: relative; }
-.col { position: relative; z-index: 1; }
-.links { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 0; }
-.link-notes { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
-.link { fill: none; stroke: var(--link); stroke-width: var(--link-w); opacity: 0.55; transition: opacity var(--dur-fast) var(--ease-out); }
-.note-dot { fill: var(--accent); stroke: var(--bg); stroke-width: 2px; }
-[data-state="on"] .link { stroke: var(--accent); opacity: 1; stroke-width: 3px; }
-[data-state="off"] .link, [data-state="off"] .note-dot { opacity: 0.12; }
-.note-text {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  width: max-content;
-  max-width: calc(var(--col-gap) - var(--space-3));
-  padding: var(--space-1) var(--space-2);
-  background: var(--bg);
-  border: 1px solid var(--accent);
-  border-radius: var(--radius-sm);
-  font-size: var(--text-xs);
-  line-height: 1.3;
-  text-align: center;
-  overflow-wrap: anywhere;
-}
-.col li .card { transition: border-color var(--dur-fast) var(--ease-out); }
-@media (hover: hover) and (pointer: fine) { .col li:hover .card { border-color: var(--link); } }
-.col li { cursor: pointer; transition: opacity var(--dur-fast) var(--ease-out); }
-.col li[data-trace="off"] { opacity: var(--fade); }
-.col li[data-trace="focus"] .card, .col li[data-trace="on"] .card { border-color: var(--accent); }
-.col li[data-trace="focus"] .card { border-width: 2px; padding: calc(var(--pad-y) - 1px) calc(var(--pad-x) - 1px); }
-.card-trace {
-  all: unset;
-  cursor: pointer;
-  border-radius: var(--radius-sm);
-}
-.card-trace:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-@media (prefers-reduced-motion: reduce) {
-  .col li, .link { transition: none; }
-}
-
-.col li { position: relative; }
-.col li[data-faded] { opacity: var(--fade); }
 
 /* Jump to a column: only where the chart is much wider than the screen. */
 .jump { display: none; }
 @media (max-width: 900px) {
-  .site-head { gap: var(--space-1) var(--space-3); padding: var(--space-3) var(--space-4) var(--space-2); }
-  .patch { order: 1; flex-basis: 100%; }
-  .tagline { display: none; } /* a phone gives the space to the chart */
-  .scroller { padding-inline: var(--space-4); scroll-padding-inline: var(--space-4); }
-  .jump { display: flex; flex: none; overflow-x: auto; border-bottom: 1px solid var(--line-soft); }
+  .site-head { padding: var(--space-3) var(--space-4); }
+  .site-head:not(.ed-head) { display: grid; grid-template-columns: 1fr auto; gap: 2px var(--space-3); }
+  .site-head h1 { align-self: end; font-size: 1.375rem; }
+  .patch { grid-area: 2 / 1; align-self: start; font-size: 0.8125rem; }
+  .site-head > .view-switch { grid-area: 1 / 2 / 3 / 3; }
+  .readout { grid-column: 1 / -1; min-height: 2.7em; align-content: center; margin-top: var(--space-1); font-size: var(--text-sm); }
+  .scroller { --pad: var(--space-4); scroll-padding-inline: var(--space-4); }
+  .jump { display: flex; flex: none; overflow-x: auto; background: var(--rail); }
   .jump button {
     flex: 1 1 auto;
     min-height: 44px;
@@ -196,12 +241,25 @@ a { color: var(--accent); text-underline-offset: 3px; }
     background: none;
     color: var(--ink-soft);
     border: 0;
-    border-bottom: 2px solid transparent;
-    font: 600 var(--text-sm) / 1 var(--font-body);
+    box-shadow: inset 0 0 0 var(--lamp);
+    font: 620 var(--text-sm) / 1 var(--font);
     cursor: pointer;
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
+    transition: box-shadow var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
   }
-  .jump button[aria-current] { color: var(--ink); border-bottom-color: var(--accent); }
+  .jump button[aria-current] { color: var(--ink); box-shadow: inset 0 -3px 0 var(--lamp); }
   .jump button:focus-visible { outline-offset: -3px; }
+}
+
+/* A very small screen, or large text on a phone: the switch gets its own row. */
+@media (max-width: 22em) {
+  .site-head:not(.ed-head) { grid-template-columns: 1fr; row-gap: var(--space-2); }
+  .site-head > .view-switch { grid-area: auto; }
+  .site-head h1 { white-space: normal; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet, .links path { animation: none !important; }
+  .col li[data-card], .col li .card, .links *, .jack { transition: none !important; }
 }
