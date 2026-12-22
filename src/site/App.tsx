@@ -20,11 +20,17 @@ export function App() {
   const details = detailsId ? buildDetails(playbook, snapshot, detailsId) : undefined;
   const closeDetails = () => {
     setDetailsId(null);
-    opener.current?.focus();
+    opener.current?.focus({ preventScroll: true }); // the sheet puts the chart back itself
   };
   const openDetails = (id: string, el: HTMLElement) => {
     opener.current = el;
     setDetailsId(id);
+  };
+  // A card clicked while the sheet is open: the sheet moves to it, or closes if it has no details (a starting condition).
+  const pickCard = (id: string) => {
+    const button = document.querySelector<HTMLElement>(`[data-card="${CSS.escape(id)}"] .card-details`);
+    if (button) openDetails(id, button);
+    else setDetailsId(null);
   };
   return (
     <div className="frame" data-details={details ? "" : undefined}>
@@ -51,7 +57,7 @@ export function App() {
         </main>
         <Footer />
       </div>
-      {details && <DetailsSheet details={details} onClose={closeDetails} onOpenCard={setDetailsId} />}
+      {details && <DetailsSheet details={details} onClose={closeDetails} onOpenCard={setDetailsId} onPickCard={pickCard} />}
     </div>
   );
 }

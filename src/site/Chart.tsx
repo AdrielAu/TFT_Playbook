@@ -44,6 +44,9 @@ export type ChartExtras = {
 // Things on a card that handle their own click or Enter: its buttons (but not the title that traces) and tooltip targets.
 const OWN_CLICK = "button:not(.card-trace), .tip-target, .jack";
 
+// Anything that is not blank space: a click elsewhere on the page clears the trace.
+const NOT_BLANK = "li[data-card], button, a, input, select, textarea, label, summary, details, aside, dialog, .link-hit, [role='tooltip']";
+
 const CABLES = 6; // --cable-0 to --cable-5 in tokens.css
 const LOAD_MS = 1500; // longer than the last cable's run-in
 const DRAG_PX = 6; // less than this is a press on the socket, not a drag
@@ -97,8 +100,13 @@ export function Chart({
   useEffect(() => {
     // A sheet or tooltip that used Esc has already marked it handled: it closes, the trace stays.
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && !e.defaultPrevented && setFocus(null);
+    const onClick = (e: MouseEvent) => e.detail < 2 && !(e.target as Element).closest(NOT_BLANK) && setFocus(null);
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    document.addEventListener("click", onClick);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.removeEventListener("click", onClick);
+    };
   }, []);
 
   // The first cables run in column by column (site.css); a cable added after that must not wait its turn.
@@ -295,7 +303,6 @@ export function Chart({
       data-linking={linking ? "" : undefined}
       data-patching={loose ? "" : undefined}
       ref={chart}
-      onClick={(e) => e.target === e.currentTarget && e.detail < 2 && setFocus(null)}
       onDoubleClick={
         onOpen &&
         ((e) => {

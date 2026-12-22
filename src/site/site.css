@@ -50,12 +50,13 @@ a { color: inherit; text-underline-offset: 3px; }
   --cond-min: var(--col-cond);
   --board-min: var(--col-board);
   --cond-fr: 0.7fr;
+  --pad: var(--space-5);
   flex: 1;
   min-height: 0;
   overflow: auto;
   overscroll-behavior: contain;
   scroll-padding: 60px var(--space-5) var(--space-5); /* keeps a focused card clear of the sticky headings */
-  padding: 0 var(--space-5) var(--space-5);
+  padding: 0 var(--pad) var(--space-5);
   display: grid;
   align-content: start;
   /* one track as wide as the chart, so the footer below it can stick to the left edge */
@@ -91,6 +92,7 @@ a { color: inherit; text-underline-offset: 3px; }
 }
 /* One rail across the whole chart, gutters included, so cables pass under it. */
 .col h2::before { content: ""; position: absolute; z-index: -1; inset: 0 calc((var(--col-gap) / 2 + 1px) * -1); background: var(--rail); }
+.col:last-of-type h2::before { right: calc(var(--pad) * -1); } /* no further than the page edge, or the chart scrolls sideways for nothing */
 .col h2 small, .cond-group > h3 small { font-weight: 500; font-stretch: 100%; color: var(--ink-soft); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
 [data-view="compact"] > .col:first-of-type h2 { font-stretch: 96%; }
 .cond-group + .cond-group { margin-top: var(--space-4); }
@@ -230,7 +232,7 @@ a { color: inherit; text-underline-offset: 3px; }
   .patch { grid-area: 2 / 1; align-self: start; font-size: 0.8125rem; }
   .site-head > .view-switch { grid-area: 1 / 2 / 3 / 3; }
   .readout { grid-column: 1 / -1; min-height: 2.7em; align-content: center; margin-top: var(--space-1); font-size: var(--text-sm); }
-  .scroller { padding-inline: var(--space-4); scroll-padding-inline: var(--space-4); }
+  .scroller { --pad: var(--space-4); scroll-padding-inline: var(--space-4); }
   .jump { display: flex; flex: none; overflow-x: auto; background: var(--rail); }
   .jump button {
     flex: 1 1 auto;
