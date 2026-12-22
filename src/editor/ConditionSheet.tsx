@@ -22,7 +22,7 @@ export function ConditionSheet({ initial, snapshot, inbox, error, onSave, onCanc
   const [pb, setPb] = useState(initial);
   const [scope, setScope] = useState<string | null>(inbox ? "inbox" : null);
   const [note, setNote] = useState("");
-  const tabs = useMemo(() => buildCatalog(pb, snapshot).filter((t) => t.label !== "Units"), [pb, snapshot]);
+  const tabs = useMemo(() => buildCatalog(pb, snapshot), [pb, snapshot]);
   const cards = useMemo(() => cardsOf(pb, snapshot), [pb, snapshot]);
   const name = (id: string) => cards.find((c) => c.id === id);
   const queue =
@@ -69,8 +69,6 @@ export function ConditionSheet({ initial, snapshot, inbox, error, onSave, onCanc
             <p className="ed-help">Pick an item, emblem, augment, hero augment or artifact. Its name, icon and text come from the game data.</p>
             <Picker
               tabs={tabs}
-              picks={[]}
-              names={(id) => ({ name: id })}
               onToggle={(ref) => {
                 const added = addCondition(pb, snapshot, ref, `sc-${crypto.randomUUID().slice(0, 8)}`);
                 setPb(added.pb);

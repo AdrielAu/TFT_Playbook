@@ -336,7 +336,6 @@ function Editor({ initial }: { initial: Loaded }) {
             columns={columns}
             playbook={shown}
             lit={session?.boardId ?? null}
-            allConditions
             badges={badges}
             {...(linking ? { linking } : {})}
             {...(linkCard ? { onRemoveLink: (i: number) => editLinks((p) => removeLink(p, i)) } : {})}

@@ -1,5 +1,4 @@
-// DOM side of gathering picked cards: where cards rest and the slide to a new order.
-// The order itself is a pure function in src/core/route.ts.
+// DOM side of a new card order (an edit in the editor): where cards rest and the slide to their new places.
 
 export type Spot = { x: number; y: number; w: number; h: number };
 

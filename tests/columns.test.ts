@@ -81,6 +81,22 @@ describe("buildColumns", () => {
     expect(cols.startingConditions.cards[0]?.name).toBe("Infinity Edge");
   });
 
+  it("sorts starting conditions by category, then by name", () => {
+    const p = structuredClone(playbookFixture) as any;
+    p.links = [];
+    p.startingConditions = [
+      { id: "art", kind: "artifact", ref: "R1" },
+      { id: "hero", kind: "heroAugment", ref: "H1" },
+      { id: "item-z", kind: "item", ref: "Z" },
+      { id: "aug", kind: "augment", ref: "G1" },
+      { id: "emb", kind: "emblem", ref: "E1" },
+      { id: "item-a", kind: "item", ref: "A" },
+    ];
+    const { cards } = buildColumns(parsePlaybook(p), snapshot).startingConditions;
+    expect(ids(cards)).toEqual(["item-a", "item-z", "emb", "aug", "hero", "art"]);
+    expect(cards.map((c) => c.category)).toEqual(["item", "item", "emblem", "augment", "heroAugment", "artifact"]);
+  });
+
   it("falls back to the last known name when the id left the game", () => {
     const p = structuredClone(playbookFixture) as any;
     p.startingConditions = [{ id: "sc-gone", kind: "item", ref: "DA_Gone" }];

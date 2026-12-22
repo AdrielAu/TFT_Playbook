@@ -17,7 +17,7 @@ TFT Playbook publishes one maintainer's hand-drawn routes from starting conditio
 
 ## Positioning
 
-Tier-list sites show finished comps. TFT Playbook shows the routes between boards, drawn by hand, and filters them by what the player already holds. It shows only what the maintainer entered; no links are worked out automatically.
+Tier-list sites show finished comps. TFT Playbook shows the routes between boards, drawn by hand, and lights up the route from what the player already holds. It shows only what the maintainer entered; no links are worked out automatically.
 
 ## Operating Context
 
@@ -28,7 +28,7 @@ Tier-list sites show finished comps. TFT Playbook shows the routes between board
 ## Capabilities and Constraints
 
 - Four columns: Starting conditions, Openers, Transitions, Late-game comps. Tiers S to C on openers and comps only.
-- Nothing connects to the game; no Riot API; no accounts or logins; no saving or sharing picks.
+- Nothing connects to the game; no Riot API; no accounts or logins; nothing saved or shared.
 - Game data and icons come from Data Dragon (icons from its CDN, never copied into the repo); unit traits and item recipes from the League of Legends Wiki under CC BY-SA 3.0.
 - Terms follow `GLOSSARY.md`.
 
@@ -47,7 +47,7 @@ Tier-list sites show finished comps. TFT Playbook shows the routes between board
 
 1. Routes over rankings: the links between boards are the product.
 2. Glanceable mid-game: a player should find their route in the seconds between rounds.
-3. Dim, never hide: filtering keeps the whole chart in view.
+3. Dim, never hide: tracing a route keeps the whole chart in view.
 4. The maintainer's word only: the site shows what was entered, nothing inferred.
 5. Fast to keep current: every patch should take minutes, not an evening.
 

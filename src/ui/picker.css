@@ -1,4 +1,4 @@
-/* Picker (site and editor). Reads tokens only. */
+/* Picker (editor). Reads tokens only. */
 .picker { display: flex; flex-direction: column; gap: var(--space-3); }
 .picker-tabs { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
 .picker-tabs [role="tab"] {
@@ -35,19 +35,4 @@
   border: 1px solid var(--line); border-radius: var(--radius-sm);
   font: inherit; text-align: center; cursor: pointer;
 }
-.tile[aria-pressed="true"] { border-color: var(--accent); border-width: 2px; padding: calc(var(--space-2) - 1px); }
 .tile-name { font-size: var(--text-xs); line-height: 1.2; overflow-wrap: anywhere; }
-.tile-reach { font-size: var(--text-xs); color: var(--ink-soft); }
-.you-have { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
-.you-have-label { font: 700 var(--text-sm) var(--font-display); text-transform: uppercase; letter-spacing: 0.04em; }
-.chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.chip, .chip-clear {
-  min-height: 44px;
-  display: inline-flex; align-items: center; gap: var(--space-2);
-  padding: 0 var(--space-3);
-  background: var(--surface-raised); color: var(--ink);
-  border: 1px solid var(--accent); border-radius: 999px;
-  font: var(--text-sm) var(--font-body); cursor: pointer;
-}
-.chip .icon { border-radius: 50%; }
-.chip-clear { border-color: var(--line); color: var(--ink-soft); }
