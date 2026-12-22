@@ -3,7 +3,7 @@ import type { Playbook, Snapshot } from "./schema";
 
 export type CatalogTab = { label: string; entries: Resolved[] };
 
-// Everything a player can pick, by tab. Reads the game-data snapshot, so it lists things the playbook does not use yet.
+// Everything that can be a starting condition, by tab. Reads the game-data snapshot, so it lists things the playbook does not use yet.
 export function buildCatalog(playbook: Playbook, snapshot: Snapshot): CatalogTab[] {
   const list = (kind: RefKind, table: Record<string, { name: string }>, keep: (id: string) => boolean = () => true) =>
     Object.keys(table)
@@ -18,6 +18,5 @@ export function buildCatalog(playbook: Playbook, snapshot: Snapshot): CatalogTab
     { label: "Augments", entries: list("augment", snapshot.augments, aug("augment")) },
     { label: "Hero augments", entries: list("augment", snapshot.augments, aug("hero")) },
     { label: "Artifacts", entries: list("item", snapshot.items, item("artifact")) },
-    { label: "Units", entries: list("unit", snapshot.units) },
   ];
 }

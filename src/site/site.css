@@ -52,7 +52,15 @@ a { color: var(--accent); text-underline-offset: 3px; }
   letter-spacing: 0.04em;
 }
 .col h2 small { font-weight: 400; color: var(--ink-soft); font-size: var(--text-sm); }
-.col > ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-3); }
+.cond-group + .cond-group { margin-top: var(--space-5); }
+.cond-group > h3 {
+  margin: 0 0 var(--space-2);
+  font: 700 var(--text-md) / 1.2 var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.cond-group > h3 small { font-weight: 400; color: var(--ink-soft); font-size: var(--text-sm); }
+.col > ul, .cond-group > ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-3); }
 .empty { color: var(--ink-soft); font-size: var(--text-sm); }
 
 .site-foot {
@@ -135,29 +143,5 @@ a { color: var(--accent); text-underline-offset: 3px; }
   .link, .col li { transition: none; }
 }
 
-/* picker and highlight */
-.picker-wrap { padding: var(--space-2) var(--space-5) var(--space-3); max-width: 1100px; }
 .col li { position: relative; }
 .col li[data-faded] { opacity: var(--fade); }
-.col li[data-lit="dim"]:not([data-trace]):not([data-ghost]) { opacity: 0.35; }
-.col li[data-lit="lit"] .card { border-color: var(--accent); }
-.col li[data-lit="strong"] .card { border-color: var(--accent); border-width: 2px; background: var(--surface-raised); }
-.k-of-n {
-  position: absolute; top: calc(var(--space-2) * -1); right: var(--space-2);
-  padding: 0 var(--space-2);
-  background: var(--accent); color: var(--tier-ink);
-  border-radius: 999px; font: 700 var(--text-xs) / 1.6 var(--font-body);
-}
-.col li[data-ghost] .card { border-style: dashed; }
-.ghost-bar { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-1) 0; color: var(--ink-soft); font-size: var(--text-sm); }
-.pick-btn {
-  min-height: 44px; padding: 0 var(--space-4);
-  background: var(--accent); color: var(--tier-ink);
-  border: 0; border-radius: var(--radius-sm);
-  font: 700 var(--text-sm) var(--font-body); cursor: pointer;
-}
-/* Compact: "(not picked)" and Pick sit in the card's head row, so a dashed card stays one slim row. */
-.card.compact .ghost-note { color: var(--ink-soft); font-size: var(--text-sm); white-space: nowrap; }
-.card.compact .pick-btn { min-height: 28px; padding: 0 var(--space-3); }
-@media (pointer: coarse) { .card.compact .pick-btn { min-height: var(--icon-touch); } }
-.col li[data-ghost] .card.compact .card-title { flex-basis: 14ch; } /* the note and Pick wrap to their own line before the name breaks mid-word */

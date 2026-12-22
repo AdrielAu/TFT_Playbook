@@ -142,7 +142,6 @@ kbd {
 
 .ed-suggest { display: flex; align-items: center; gap: var(--space-3); margin: 0; }
 .ed-suggest small { display: block; color: var(--ink-soft); font-size: var(--text-sm); }
-.ed-sheet .you-have { display: none; }
 
 /* Flags: a badge on the card, and the Needs attention list. Text carries the level, colour only backs it. */
 .flag-badge {
