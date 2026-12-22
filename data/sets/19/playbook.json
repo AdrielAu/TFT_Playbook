@@ -196,6 +196,106 @@
       "carries": [
         {
           "items": [
+            "DA_TitansResolve",
+            "DA_EdgeOfNight",
+            "DA_GuinsoosRageblade"
+          ],
+          "unit": "DA_Mordekaiser19"
+        },
+        {
+          "items": [
+            "DA_RedBuff",
+            "DA_VoidStaff",
+            "DA_JeweledGauntlet"
+          ],
+          "unit": "DA_Kayle19"
+        }
+      ],
+      "id": "comp-3863498a",
+      "kind": "comp",
+      "name": "7 Pentakill",
+      "positioning": [
+        {
+          "col": 1,
+          "row": 0,
+          "unit": "DA_Yorick19"
+        },
+        {
+          "col": 3,
+          "row": 0,
+          "unit": "DA_Locke19"
+        },
+        {
+          "col": 4,
+          "row": 0,
+          "unit": "DA_Olaf19"
+        },
+        {
+          "col": 5,
+          "row": 0,
+          "unit": "DA_Swain19"
+        },
+        {
+          "col": 6,
+          "row": 0,
+          "unit": "DA_Garen19"
+        },
+        {
+          "col": 3,
+          "row": 1,
+          "unit": "DA_Viego19"
+        },
+        {
+          "col": 0,
+          "row": 2,
+          "unit": "DA_Mordekaiser19"
+        },
+        {
+          "col": 0,
+          "row": 3,
+          "unit": "DA_Kayle19"
+        },
+        {
+          "col": 1,
+          "row": 3,
+          "unit": "DA_Karthus19"
+        }
+      ],
+      "tanks": [
+        {
+          "items": [
+            "DA_GargoyleStoneplate",
+            "DA_WarmogsArmor",
+            "DA_Crownguard"
+          ],
+          "unit": "DA_Yorick19"
+        },
+        {
+          "items": [
+            "DA_JeweledGauntlet",
+            "DA_EdgeOfNight",
+            "DA_Pentakill19_Emblem"
+          ],
+          "unit": "DA_Locke19"
+        }
+      ],
+      "tier": "A",
+      "units": [
+        "DA_Viego19",
+        "DA_Mordekaiser19",
+        "DA_Kayle19",
+        "DA_Karthus19",
+        "DA_Yorick19",
+        "DA_Locke19",
+        "DA_Olaf19",
+        "DA_Swain19",
+        "DA_Garen19"
+      ]
+    },
+    {
+      "carries": [
+        {
+          "items": [
             "DA_ThiefsGloves"
           ],
           "unit": "DA_Smeech19"
@@ -1267,6 +1367,34 @@
             "DA_GuinsoosRageblade"
           ],
           "unit": "DA_Gnar19"
+        }
+      ],
+      "id": "opener-4e5ac046",
+      "kind": "opener",
+      "name": "Pentakill",
+      "notes": "Only play when you have emblem",
+      "tanks": [
+        {
+          "items": [
+            "DA_GargoyleStoneplate"
+          ],
+          "unit": "DA_Olaf19"
+        }
+      ],
+      "tier": "A",
+      "units": [
+        "DA_Gnar19",
+        "DA_Olaf19",
+        "DA_Karthus19"
+      ]
+    },
+    {
+      "carries": [
+        {
+          "items": [
+            "DA_GuinsoosRageblade"
+          ],
+          "unit": "DA_Gnar19"
         },
         {
           "items": [
@@ -1485,7 +1613,7 @@
       ],
       "id": "opener-df792946",
       "kind": "opener",
-      "name": "Ashe Lulu",
+      "name": "Hyperpop Ashe Lulu",
       "notes": "Play your strongest board around Ziggs 2 and unlock Kobuko as soon as possible to make progress towards Lulu.",
       "tanks": [
         {
@@ -1787,6 +1915,34 @@
       "carries": [
         {
           "items": [
+            "DA_GuinsoosRageblade"
+          ],
+          "unit": "DA_Gnar19"
+        }
+      ],
+      "id": "transition-f5196544",
+      "kind": "transition",
+      "name": "Pentakill transition",
+      "tanks": [
+        {
+          "items": [
+            "DA_GargoyleStoneplate"
+          ],
+          "unit": "DA_Olaf19"
+        }
+      ],
+      "units": [
+        "DA_Gnar19",
+        "DA_Olaf19",
+        "DA_Karthus19",
+        "DA_Viego19",
+        "DA_Swain19"
+      ]
+    },
+    {
+      "carries": [
+        {
+          "items": [
             "DA_GuinsoosRageblade",
             "DA_InfinityEdge"
           ],
@@ -1968,6 +2124,10 @@
   },
   "links": [
     {
+      "from": "opener-4e5ac046",
+      "to": "transition-f5196544"
+    },
+    {
       "from": "opener-9950baa0",
       "to": "comp-b0cb700d"
     },
@@ -2054,6 +2214,10 @@
     {
       "from": "sc-5de19e7f",
       "to": "opener-cac37c6d"
+    },
+    {
+      "from": "sc-5e6ba49e",
+      "to": "opener-4e5ac046"
     },
     {
       "from": "sc-6a641bf8",
@@ -2193,6 +2357,10 @@
       "to": "comp-b0cb700d"
     },
     {
+      "from": "transition-f5196544",
+      "to": "comp-3863498a"
+    },
+    {
       "from": "transition-f80beca6",
       "to": "comp-4f7872e2"
     },
@@ -2243,6 +2411,11 @@
       "id": "sc-5de19e7f",
       "kind": "emblem",
       "ref": "DA_Bodyguard19_Emblem"
+    },
+    {
+      "id": "sc-5e6ba49e",
+      "kind": "augment",
+      "ref": "DA_19_PentakillCrown"
     },
     {
       "id": "sc-6a641bf8",
