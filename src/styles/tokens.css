@@ -7,6 +7,7 @@
   --surface: #1e212a;
   --surface-raised: #272b36;
   --line: #3a3f4d;
+  --line-soft: #2b2f3a; /* resting card edges and dividers */
   --ink: #f1eee6;
   --ink-soft: #b4b9c6;
   --accent: #f4c542;
@@ -45,6 +46,7 @@
   --space-6: 40px;
   --radius: 10px;
   --radius-sm: 6px;
+  --radius-xs: 4px;
   --border-w: 2px;
 
   /* icon sizes from the flowchart prototype */
@@ -61,7 +63,7 @@
   --compact-gap: 2px;
   --hex-w: 64px;
   --hex-h: 74px;
-  --sheet-w: min(560px, 100%);
+  --sheet-w: min(560px, 100%); /* the site's details sheet: holds the 7-hex board unclipped */
   --z-sheet: 40;
   --z-tip: 50;
 
@@ -78,13 +80,16 @@
   --dur-move: 240ms;
 
   /* chart */
-  --col-gap: 128px; /* wide enough to hold a link note between two columns */
-  --chart-min: 1800px;
-  --col-cond-compact: 270px;
-  --link: #8a90a2;
+  --col-gap: clamp(88px, 6.2vw, 128px); /* wide enough to hold a link note between two columns */
+  --col-cond: 270px;
+  --col-board: 380px;
+  --col-cond-compact: 254px;
+  --col-board-compact: 320px;
+  --link: #7a8093;
   --link-w: 2px;
   --fade: 0.2;
 
-  /* editor side sheet */
-  --sheet-w: 440px;
+  /* editor side sheet, and the first column there (its cards also hold two buttons) */
+  --ed-sheet-w: 440px;
+  --ed-col-cond-compact: 276px;
 }

@@ -1,19 +1,27 @@
 * { box-sizing: border-box; }
+html { scrollbar-color: var(--line) transparent; accent-color: var(--accent); caret-color: var(--accent); }
+::selection { background: var(--accent); color: var(--tier-ink); }
 body {
   margin: 0;
   background: var(--bg);
   color: var(--ink);
   font: var(--text-md) / 1.5 var(--font-body);
 }
+/* The page is a frame: the header stays, the chart scrolls both ways under it, so the column
+   headings and the sideways scrollbar are always in reach. */
+.frame { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
 a { color: var(--accent); text-underline-offset: 3px; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+::placeholder { color: var(--ink-soft); opacity: 1; }
 
 .site-head {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: var(--space-2) var(--space-4);
-  padding: var(--space-5) var(--space-5) var(--space-3);
+  flex: none;
+  padding: var(--space-4) var(--space-5) var(--space-3);
+  border-bottom: 1px solid var(--line-soft);
 }
 .site-head h1 {
   margin: 0;
@@ -23,29 +31,47 @@ a { color: var(--accent); text-underline-offset: 3px; }
 }
 .site-head h1 span { color: var(--accent); }
 .patch {
-  padding: var(--space-1) var(--space-3);
-  border: 1px solid var(--line);
-  border-radius: 999px;
   font-size: var(--text-sm);
   color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
 }
 .site-head .view-switch { margin-left: auto; align-self: center; }
-.tagline { margin: 0; flex-basis: 100%; color: var(--ink-soft); }
+.tagline { margin: 0; color: var(--ink-soft); font-size: var(--text-sm); }
 
-.scroller { overflow-x: auto; padding: var(--space-3) var(--space-5) var(--space-6); }
-.chart {
+.scroller {
+  --cond-min: var(--col-cond);
+  --board-min: var(--col-board);
+  --cond-fr: 0.8fr;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scroll-padding: 60px var(--space-5) var(--space-5); /* keeps a focused card clear of the sticky headings */
+  padding: 0 var(--space-5) var(--space-5);
   display: grid;
-  grid-template-columns: minmax(270px, 0.8fr) repeat(3, minmax(380px, 1fr));
-  gap: var(--col-gap);
-  min-width: var(--chart-min);
-  align-items: start;
+  align-content: start;
+  /* one track as wide as the chart, so the footer below it can stick to the left edge */
+  grid-template-columns: minmax(calc(var(--cond-min) + 3 * var(--board-min) + 3 * var(--col-gap)), 1fr);
 }
 /* Compact: starting conditions are slim rows, so their column gives width to the boards. */
-.chart[data-view="compact"] > .col { min-width: 0; }
-.chart[data-view="compact"] { grid-template-columns: minmax(var(--col-cond-compact), 0.5fr) repeat(3, minmax(380px, 1fr)); }
+.scroller[data-view="compact"] { --cond-min: var(--col-cond-compact); --board-min: var(--col-board-compact); --cond-fr: 0.55fr; }
+.chart {
+  display: grid;
+  grid-template-columns: minmax(var(--cond-min), var(--cond-fr)) repeat(3, minmax(var(--board-min), 1fr));
+  column-gap: var(--col-gap);
+}
+.chart > .col { min-width: 0; }
 .col h2 {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 52px;
   margin: 0 0 var(--space-3);
-  padding-bottom: var(--space-2);
+  padding: var(--space-2) 0;
+  background: var(--bg);
   border-bottom: 2px solid var(--accent);
   font: 700 var(--text-lg) / 1.2 var(--font-display);
   text-transform: uppercase;
@@ -64,11 +90,14 @@ a { color: var(--accent); text-underline-offset: 3px; }
 .empty { color: var(--ink-soft); font-size: var(--text-sm); }
 
 .site-foot {
-  padding: var(--space-5);
-  border-top: 1px solid var(--line);
+  position: sticky;
+  left: 0;
+  margin-top: var(--space-6);
+  padding: var(--space-5) 0 0;
+  border-top: 1px solid var(--line-soft);
   color: var(--ink-soft);
   font-size: var(--text-sm);
-  max-width: 68ch;
+  width: min(68ch, 100vw - 2 * var(--space-5));
 }
 .site-foot p { margin: 0 0 var(--space-3); }
 
@@ -80,7 +109,7 @@ a { color: var(--accent); text-underline-offset: 3px; }
   right: 0;
   bottom: 0;
   width: var(--sheet-w);
-  padding: var(--space-4) var(--space-4) var(--space-6);
+  padding: 0 var(--space-4) var(--space-6);
   overflow-y: auto;
   overscroll-behavior: contain;
   background: var(--surface);
@@ -88,7 +117,11 @@ a { color: var(--accent); text-underline-offset: 3px; }
   box-shadow: var(--shadow-sheet);
   animation: sheet-in var(--dur-sheet) var(--ease-out);
 }
-.sheet-close { position: absolute; top: var(--space-3); right: var(--space-3); width: 44px; height: 44px; font-size: 24px; line-height: 1; padding: 0; }
+.btn.sheet-close { flex: none; width: 44px; height: 44px; margin-left: auto; display: grid; place-items: center; padding: 0; }
+/* Room to scroll the open card out from behind the sheet. */
+@media (min-width: 701px) {
+  .frame[data-details] .chart::after { content: ""; position: absolute; top: 0; left: 100%; width: var(--sheet-w); height: 1px; pointer-events: none; }
+}
 @keyframes sheet-in { from { transform: translateX(100%); } }
 @media (max-width: 700px) {
   .sheet {
@@ -110,8 +143,8 @@ a { color: var(--accent); text-underline-offset: 3px; }
 .chart { position: relative; }
 .col { position: relative; z-index: 1; }
 .links { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 0; }
-.notes { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
-.link { fill: none; stroke: var(--link); stroke-width: var(--link-w); opacity: 0.6; transition: opacity var(--dur-fast) var(--ease-out); }
+.link-notes { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+.link { fill: none; stroke: var(--link); stroke-width: var(--link-w); opacity: 0.55; transition: opacity var(--dur-fast) var(--ease-out); }
 .note-dot { fill: var(--accent); stroke: var(--bg); stroke-width: 2px; }
 [data-state="on"] .link { stroke: var(--accent); opacity: 1; stroke-width: 3px; }
 [data-state="off"] .link, [data-state="off"] .note-dot { opacity: 0.12; }
@@ -129,6 +162,8 @@ a { color: var(--accent); text-underline-offset: 3px; }
   text-align: center;
   overflow-wrap: anywhere;
 }
+.col li .card { transition: border-color var(--dur-fast) var(--ease-out); }
+@media (hover: hover) and (pointer: fine) { .col li:hover .card { border-color: var(--link); } }
 .col li { cursor: pointer; transition: opacity var(--dur-fast) var(--ease-out); }
 .col li[data-trace="off"] { opacity: var(--fade); }
 .col li[data-trace="focus"] .card, .col li[data-trace="on"] .card { border-color: var(--accent); }
@@ -140,8 +175,33 @@ a { color: var(--accent); text-underline-offset: 3px; }
 }
 .card-trace:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) {
-  .link, .col li { transition: none; }
+  .col li, .link { transition: none; }
 }
 
 .col li { position: relative; }
 .col li[data-faded] { opacity: var(--fade); }
+
+/* Jump to a column: only where the chart is much wider than the screen. */
+.jump { display: none; }
+@media (max-width: 900px) {
+  .site-head { gap: var(--space-1) var(--space-3); padding: var(--space-3) var(--space-4) var(--space-2); }
+  .patch { order: 1; flex-basis: 100%; }
+  .tagline { display: none; } /* a phone gives the space to the chart */
+  .scroller { padding-inline: var(--space-4); scroll-padding-inline: var(--space-4); }
+  .jump { display: flex; flex: none; overflow-x: auto; border-bottom: 1px solid var(--line-soft); }
+  .jump button {
+    flex: 1 1 auto;
+    min-height: 44px;
+    padding: 0 var(--space-1);
+    background: none;
+    color: var(--ink-soft);
+    border: 0;
+    border-bottom: 2px solid transparent;
+    font: 600 var(--text-sm) / 1 var(--font-body);
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .jump button[aria-current] { color: var(--ink); border-bottom-color: var(--accent); }
+  .jump button:focus-visible { outline-offset: -3px; }
+}

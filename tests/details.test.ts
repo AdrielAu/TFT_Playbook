@@ -73,7 +73,7 @@ describe("buildDetails", () => {
 
   it("names a starting condition on a link in, and links out of an opener", () => {
     const d = buildDetails(pb, snapshot, "open-y")!;
-    expect(d.linksIn).toEqual([{ id: "sc-ie", name: "Infinity Edge" }]);
+    expect(d.linksIn).toEqual([{ id: "sc-ie", name: "Infinity Edge", condition: true }]);
     expect(d.linksOut.map((l) => l.name)).toEqual(["Comp X"]);
     expect(d.positioning).toBeUndefined();
   });

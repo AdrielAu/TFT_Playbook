@@ -260,7 +260,7 @@ function Editor({ initial }: { initial: Loaded }) {
   const boardColumn = (key: string) => ({ openers: "opener", transitions: "transition", comps: "comp" })[key] as Board["kind"] | undefined;
 
   return (
-    <div className="ed" data-sheet={session ? "open" : "closed"}>
+    <div className="ed frame" data-sheet={session ? "open" : "closed"}>
       <header className="site-head ed-head">
         <h1>
           TFT <span>Playbook</span> editor
@@ -314,6 +314,9 @@ function Editor({ initial }: { initial: Loaded }) {
               ))}
             </datalist>
           </form>
+          <span className="ed-status ed-saved" role="status">
+            {status}
+          </span>
           <Attention flags={raised} onJump={jump} onDismiss={(f) => void dismiss(f)} />
           <Refresh
             disabled={busy || snapshot.set !== sets[sets.length - 1]}
@@ -321,13 +324,10 @@ function Editor({ initial }: { initial: Loaded }) {
             onBusy={setRefreshing}
           />
           <Publish disabled={busy || refreshing} set={snapshot.set} revision={revision} onJump={jump} onBusy={setRefreshing} onPublished={setPublished} />
-          <span className="ed-status" role="status">
-            {status}
-          </span>
         </div>
       </header>
       <div className="ed-body">
-        <main className="scroller" tabIndex={0} aria-label="Playbook chart, scrolls sideways">
+        <main className="scroller" data-view={view} tabIndex={0} aria-label="Playbook chart, scrolls both ways">
           <LinkableChart
             view={view}
             snapshot={snapshot}

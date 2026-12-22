@@ -1,6 +1,7 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import type { Resolved } from "../core/resolve";
+import { placeTip } from "./placeTip";
 
 // Where the pointer last really moved. Cards that move under a still pointer make the browser enter whatever is
 // now under it, with no pointermove: such an enter has the position of the last move.
@@ -65,19 +66,17 @@ export function Tip({ tip, children }: { tip: Resolved; children: ReactNode }) {
   );
 }
 
-const HALF = 140; // half the popover's max width
-
 function Popover({ id, tip, at }: { id: string; tip: Resolved; at: DOMRect }) {
-  const below = at.top < 160;
-  const x = Math.min(Math.max(at.left + at.width / 2, HALF + 8), window.innerWidth - HALF - 8);
-  const style = {
-    left: x,
-    top: below ? at.bottom + 8 : at.top - 8,
-    transform: below ? "translateX(-50%)" : "translate(-50%, -100%)",
-  };
+  // Placed from its real size, before paint, so a long text never runs off the screen.
+  const el = useRef<HTMLDivElement>(null);
+  const [spot, setSpot] = useState<{ left: number; top: number } | null>(null);
+  useLayoutEffect(() => {
+    const { offsetWidth: width, offsetHeight: height } = el.current!;
+    setSpot(placeTip(at, { width, height }, { width: document.documentElement.clientWidth, height: window.innerHeight }));
+  }, [at, tip]);
   const augment = tip.description !== undefined;
   return (
-    <div id={id} role="tooltip" className="tip" style={style}>
+    <div ref={el} id={id} role="tooltip" className="tip" style={spot ?? { left: 0, top: 0, visibility: "hidden" }}>
       <img className="icon" src={tip.iconUrl} width={augment ? 72 : 64} height={augment ? 72 : 64} alt="" />
       <div className="tip-body">
         <strong>{tip.name}</strong>
