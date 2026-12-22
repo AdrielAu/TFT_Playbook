@@ -1,19 +1,55 @@
 /* The only file that defines design tokens. DESIGN.md describes them. */
+@font-face {
+  font-family: "Archivo";
+  font-style: normal;
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: swap;
+  src: url("./fonts/archivo.woff2") format("woff2");
+}
+
 :root {
   color-scheme: dark;
 
-  /* surface and ink */
-  --bg: #14161c;
-  --surface: #1e212a;
-  --surface-raised: #272b36;
-  --line: #3a3f4d;
-  --line-soft: #2b2f3a; /* resting card edges and dividers */
-  --ink: #f1eee6;
-  --ink-soft: #b4b9c6;
-  --accent: #f4c542;
-  --focus: #7cc4ff;
+  /* The three materials, all neutral charcoal. Everything on a material reads the contextual tokens below it. */
+  --rack: #121213; /* the page */
+  --bay: #18181a; /* the floor of a column; the gutters between bays stay --rack */
+  --rail: #0d0d0e; /* the strip that carries the column headings */
+  --plate: #29292c; /* faceplate: cards, sheets, dialogs */
+  --plate-hi: #323236;
+  --glass: #0c0c0d; /* screens set into a plate or the rack */
 
-  /* unit cost borders */
+  /* contextual, on the rack */
+  --ink: #f1f1ef;
+  --ink-soft: #ababb0;
+  --line: #55555b;
+  --line-soft: #2c2c2f;
+  --key: #2c2c30; /* a button */
+  --field: #0d0d0e;
+  --go: #ffb62e; /* the main button */
+  --go-ink: #17120a;
+  --bad: #ff8f7d;
+  --focus: #ffffff;
+  --focus-halo: #0c0c0d; /* second ring, so focus shows on every material */
+
+  --lamp: #ffb62e; /* lit: the traced card, the name on the readout */
+
+  /* patch cables: all cables out of one card share a colour */
+  --cable-0: #ff5d47;
+  --cable-1: #ffb62e;
+  --cable-2: #55a8ff;
+  --cable-3: #f0ede0;
+  --cable-4: #3fce86;
+  --cable-5: #ff93c4;
+  --cable-w: 2.5px;
+  --cable-rest: 0.5;
+  --cable-w-on: 5px;
+  --cable-shade: rgb(0 0 0 / 0.55);
+  --cable-shine: rgb(255 255 255 / 0.45);
+  --jack: 16px;
+  --jack-metal: #85858c;
+
+  /* unit cost borders, always on glass */
   --cost-1: #9aa0ab;
   --cost-2: #2fbf5f;
   --cost-3: #4b92ff;
@@ -21,21 +57,22 @@
   --cost-5: #f0b82a;
   --cost-7: #f06a3f;
 
-  /* tier badges (ink is the text colour on each) */
-  --tier-s: #ff6b7d;
-  --tier-a: #f59a3e;
-  --tier-b: #e0c42a;
-  --tier-c: #6fc07f;
-  --tier-ink: #14161c;
+  /* tier blocks (ink is the text colour on each) */
+  --tier-s: #ff5d47;
+  --tier-a: #ff9c3a;
+  --tier-b: #f3d03e;
+  --tier-c: #74cc8f;
+  --tier-ink: #121213;
 
-  /* type */
-  --font-body: system-ui, "Segoe UI", Roboto, sans-serif;
-  --font-display: Bahnschrift, "Arial Narrow", "Roboto Condensed", system-ui, sans-serif;
+  /* type: one variable family, two widths */
+  --font: "Archivo", "Arial Nova", Arial, sans-serif;
+  --wide: 118%;
+  --narrow: 88%;
   --text-xs: 0.75rem;
   --text-sm: 0.875rem;
   --text-md: 1rem;
   --text-lg: 1.25rem;
-  --text-xl: clamp(1.75rem, 3vw, 2.5rem);
+  --text-xl: clamp(1.5rem, 2.2vw, 2rem);
 
   /* space and shape */
   --space-1: 4px;
@@ -44,52 +81,83 @@
   --space-4: 16px;
   --space-5: 24px;
   --space-6: 40px;
-  --radius: 10px;
-  --radius-sm: 6px;
-  --radius-xs: 4px;
+  --radius: 5px;
+  --radius-sm: 3px;
   --border-w: 2px;
 
-  /* icon sizes from the flowchart prototype */
-  --icon-unit: 60px;
-  --icon-item: 40px;
-  --icon-detail-unit: 48px;
-  --icon-trait: 30px;
-  /* Compact cards: 9 units with a Carry's items must fit one row at 1920px; 44px targets on touch */
-  --icon-unit-compact: 34px;
+  /* icon sizes. A Carry is as wide as its three items. */
+  --icon-unit: 56px;
+  --icon-carry: 84px;
+  --icon-item: 28px;
+  --icon-unit-compact: 32px;
+  --icon-carry-compact: 54px;
   --icon-item-compact: 18px;
-  --icon-condition-compact: 28px;
+  --icon-condition: 56px;
+  --icon-condition-compact: 40px;
+  --icon-detail-unit: 48px;
+  --icon-detail-item: 40px;
+  --icon-trait: 30px;
   --icon-touch: 44px;
-  --icon-item-touch: 26px; /* item art on touch: smaller than the 44px unit art, inside a 44px target */
-  --compact-gap: 2px;
-  --hex-w: 64px;
-  --hex-h: 74px;
+  --icon-carry-touch: 78px; /* three 26px items: over the 24px minimum target */
+  --icon-item-touch: 26px;
+  --hex-w: 60px;
+  --hex-h: 69px;
   --sheet-w: min(560px, 100%); /* the site's details sheet: holds the 7-hex board unclipped */
   --z-sheet: 40;
   --z-tip: 50;
 
-  /* elevation: a scrim behind a modal dialog, shadows under the sheets and the tooltip */
-  --scrim: rgb(0 0 0 / 0.6);
-  --shadow-sheet: -8px 0 30px rgb(0 0 0 / 0.4);
-  --shadow-sheet-bottom: 0 -8px 30px rgb(0 0 0 / 0.4);
-  --shadow-pop: 0 8px 24px rgb(0 0 0 / 0.5);
+  /* elevation and surface finish */
+  --scrim: rgb(0 0 0 / 0.65);
+  --shadow-plate: inset 0 1px 0 rgb(255 255 255 / 0.1), 0 1px 0 rgb(0 0 0 / 0.5), 0 8px 14px -8px rgb(0 0 0 / 0.7);
+  --shadow-key: inset 0 1px 0 rgb(255 255 255 / 0.12), 0 2px 0 rgb(0 0 0 / 0.38);
+  --shadow-key-down: inset 0 1px 0 rgb(255 255 255 / 0.1), 0 0 0 rgb(0 0 0 / 0.38);
+  --shadow-glass: inset 0 1px 4px rgb(0 0 0 / 0.9);
+  --shadow-sheet: -14px 0 40px rgb(0 0 0 / 0.5);
+  --shadow-sheet-bottom: 0 -10px 36px rgb(0 0 0 / 0.5);
+  --shadow-pop: 0 10px 28px rgb(0 0 0 / 0.55);
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .05 -.01'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
 
   /* motion */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --dur-fast: 150ms;
-  --dur-sheet: 220ms;
+  --dur-sheet: 260ms;
   --dur-move: 240ms;
+  --dur-signal: 520ms; /* the pulse down one cable of a traced route */
+  --hop: 150ms; /* how much later the pulse starts in the next gutter */
 
-  /* chart */
-  --col-gap: clamp(88px, 6.2vw, 128px); /* wide enough to hold a link note between two columns */
-  --col-cond: 270px;
+  /* chart: all four columns fit a 1440px window */
+  --col-gap: clamp(84px, 6.2vw, 132px); /* wide enough to hold a link note between two columns */
+  --col-cond: 250px;
   --col-board: 380px;
-  --col-cond-compact: 254px;
-  --col-board-compact: 320px;
-  --link: #7a8093;
-  --link-w: 2px;
-  --fade: 0.2;
+  --col-cond-compact: 208px;
+  --col-board-compact: 284px;
+  --fade: 0.36;
 
-  /* editor side sheet, and the first column there (its cards also hold two buttons) */
+  /* editor side sheet */
   --ed-sheet-w: 440px;
-  --ed-col-cond-compact: 276px;
+  --ed-col-cond-touch: 336px;
+}
+
+/* A Compact card on a touch screen: four Carries with 26px items fit one row, if the screen is wide enough. */
+@media (pointer: coarse) { :root { --col-board-compact: min(352px, 100vw - 32px); } }
+
+/* On a plate: a step lighter than the rack, so its keys and lines are too. */
+.card, .sheet, .ed-sheet, .ed-dialog, .ed-attn > ul, .ed-linkbar {
+  --ink-soft: #b9b9be;
+  --line: #808087;
+  --line-soft: #434348;
+  --key: #46464c;
+  --field: #161618;
+  color: var(--ink);
+}
+
+/* On glass: also when the glass is set into a plate. */
+.card-units, .card-condition, .tip, .details .holders, .details .trait-counts, .hex-board, .tiles, .ed-tiles, .ed-roles, .ed-rows {
+  --ink-soft: #ababb0;
+  --line: #55555b;
+  --line-soft: #2c2c2f;
+  --key: #29292c;
+  --field: #161618;
+  color: var(--ink);
 }

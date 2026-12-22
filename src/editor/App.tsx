@@ -263,12 +263,11 @@ function Editor({ initial }: { initial: Loaded }) {
     <div className="ed frame" data-sheet={session ? "open" : "closed"}>
       <header className="site-head ed-head">
         <h1>
-          TFT <span>Playbook</span> editor
+          TFT Playbook <span>editor</span>
         </h1>
         <span className="patch">
           Set {snapshot.set}{snapshot.set !== published && ` (not live; site shows set ${published})`} · Patch {snapshot.patch}
         </span>
-        <ViewSwitch view={view} onChange={setView} />
         {sets.length > 1 && (
           <label className="ed-set">
             Editing set{" "}
@@ -286,12 +285,26 @@ function Editor({ initial }: { initial: Loaded }) {
             </select>
           </label>
         )}
+        <div className="ed-file">
+          <span className="ed-status ed-saved" role="status">
+            {status}
+          </span>
+          <Attention flags={raised} onJump={jump} onDismiss={(f) => void dismiss(f)} />
+          <Refresh
+            disabled={busy || snapshot.set !== sets[sets.length - 1]}
+            revision={revision}
+            onBusy={setRefreshing}
+          />
+          <Publish disabled={busy || refreshing} set={snapshot.set} revision={revision} onJump={jump} onBusy={setRefreshing} onPublished={setPublished} />
+        </div>
         <div className="ed-bar">
-          {actions.map((a) => (
-            <button key={a.key} type="button" className="ed-btn" disabled={busy} onClick={() => a.run(api)}>
-              <kbd>{a.key.toUpperCase()}</kbd> {a.label}
-            </button>
-          ))}
+          <div className="ed-keys">
+            {actions.map((a) => (
+              <button key={a.key} type="button" className="ed-btn" disabled={busy} onClick={() => a.run(api)}>
+                <kbd>{a.key.toUpperCase()}</kbd> {a.label}
+              </button>
+            ))}
+          </div>
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -314,16 +327,7 @@ function Editor({ initial }: { initial: Loaded }) {
               ))}
             </datalist>
           </form>
-          <span className="ed-status ed-saved" role="status">
-            {status}
-          </span>
-          <Attention flags={raised} onJump={jump} onDismiss={(f) => void dismiss(f)} />
-          <Refresh
-            disabled={busy || snapshot.set !== sets[sets.length - 1]}
-            revision={revision}
-            onBusy={setRefreshing}
-          />
-          <Publish disabled={busy || refreshing} set={snapshot.set} revision={revision} onJump={jump} onBusy={setRefreshing} onPublished={setPublished} />
+          <ViewSwitch view={view} onChange={setView} />
         </div>
       </header>
       <div className="ed-body">

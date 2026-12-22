@@ -64,6 +64,19 @@ export function LinkableChart({ snapshot, enabled, commit, ...chart }: Component
     return () => window.removeEventListener("keydown", onKey);
   }, [from, last]);
 
+  const patch = {
+    onStart: (id: string) => (setLast(null), setSource(id)),
+    onCancel: () => setSource(null),
+    // Dropping a cable only ever adds a link: a drop on a card that is already linked says so and changes nothing.
+    onDrop: (a: string, b: string) => {
+      setSource(null);
+      if (playbook.links.some((l) => (l.from === a && l.to === b) || (l.from === b && l.to === a))) {
+        return setLast({ text: `${cards.get(a)?.name} and ${cards.get(b)?.name} are already linked` });
+      }
+      toggle(a, b);
+    },
+  };
+
   const push = (op: Op) => setQueue((q) => [...q, op]);
   const toggle = (a: string, b: string) =>
     push((pb) => {
@@ -114,6 +127,7 @@ export function LinkableChart({ snapshot, enabled, commit, ...chart }: Component
               ...(from === null && onOpen ? { onOpen } : {}),
               ...(from !== null && faded ? { linking: { from, faded, onPick: (id: string) => id !== from && toggle(from, id) } } : {}),
               cardAction: action,
+              patch,
               onRemoveLink: (i: number) => {
                 const l = playbook.links[i];
                 if (l) toggle(l.from, l.to);
@@ -123,7 +137,7 @@ export function LinkableChart({ snapshot, enabled, commit, ...chart }: Component
       {enabled && (
         <div className="ed-linkbar" data-open={from !== null || last !== null || undefined}>
           <span role="status">
-            {from !== null && <>Linking <b>{cards.get(from)?.name}</b>: click cards to link or unlink. </>}
+            {from !== null && <>Linking <b>{cards.get(from)?.name}</b>: drop the cable on a card, or click cards to link or unlink. </>}
             {last?.text}
           </span>
           {last?.undo && (
