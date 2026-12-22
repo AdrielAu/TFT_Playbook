@@ -19,7 +19,7 @@
 .unit[data-cost="4"] { --cost: var(--cost-4); }
 .unit[data-cost="5"] { --cost: var(--cost-5); }
 .unit[data-cost="7"] { --cost: var(--cost-7); }
-.unit .icon {
+.unit > .icon, .unit > .tip-target .icon {
   width: var(--icon-unit);
   height: var(--icon-unit);
   border: var(--border-w) solid var(--cost);
@@ -64,13 +64,16 @@
   --pad-x: var(--space-4);
   padding: var(--pad-y) var(--pad-x);
   background: var(--surface);
-  border: 1px solid var(--line);
+  border: 1px solid var(--line-soft);
   border-radius: var(--radius);
 }
 .card-head { display: flex; align-items: center; gap: var(--space-2); }
 .card-title { margin: 0; font: 600 var(--text-md) / 1.25 var(--font-body); overflow-wrap: anywhere; }
 .card-units { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-2); align-items: flex-start; }
 .card-condition { display: flex; align-items: center; gap: var(--space-3); }
+/* a Full starting condition: icon left, name and buttons beside it */
+.card:has(> .card-condition) { flex-direction: row-reverse; align-items: center; }
+.card:has(> .card-condition) .card-head { flex: 1; min-width: 0; }
 .card-condition .icon { width: var(--icon-unit); height: var(--icon-unit); }
 
 .sr-only {
@@ -98,7 +101,7 @@
 }
 .btn:active { transform: scale(0.97); }
 @media (hover: hover) and (pointer: fine) {
-  .btn:hover { background: var(--line); }
+  .btn:hover, .card.compact .card-details:hover { background: var(--line); color: var(--ink); }
 }
 @media (pointer: coarse) {
   .btn { min-height: 44px; min-width: 44px; }
@@ -113,7 +116,9 @@
   display: flex;
   gap: var(--space-3);
   width: max-content;
-  max-width: 280px;
+  max-width: min(320px, calc(100vw - 16px));
+  max-height: calc(100vh - 16px);
+  overflow: hidden;
   padding: var(--space-3);
   background: var(--surface-raised);
   border: 1px solid var(--line);
@@ -165,8 +170,20 @@
 }
 
 /* details content */
-.details { display: flex; flex-direction: column; gap: var(--space-4); }
-.details-head { display: flex; align-items: center; gap: var(--space-3); padding-right: 52px; }
+.details { display: flex; flex-direction: column; gap: var(--space-5); }
+.details-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0 calc(var(--space-4) * -1) calc(var(--space-2) * -1);
+  padding: var(--space-3) var(--space-4);
+  background: var(--surface);
+  border-bottom: 1px solid var(--line-soft);
+}
+.details-head > div { min-width: 0; }
 .details-title { margin: 0; font: 700 var(--text-lg) / 1.2 var(--font-display); text-transform: uppercase; overflow-wrap: anywhere; }
 .details-kind { color: var(--ink-soft); font-size: var(--text-sm); }
 .details h3 {
@@ -186,12 +203,16 @@
 .holder[data-cost="7"] { --cost: var(--cost-7); }
 .holder > .icon { width: var(--icon-detail-unit); height: var(--icon-detail-unit); border: var(--border-w) solid var(--cost); }
 .holder-name { min-width: 7ch; flex: 1 1 8ch; overflow-wrap: anywhere; }
+/* the whole board, two to a row: icon, then the name over its traits */
+.board-units { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--space-3); }
+.board-units .holder { display: grid; grid-template-columns: auto 1fr; gap: 0 var(--space-3); }
+.board-units .holder > .icon { grid-row: 1 / 3; }
 .trait-icons { list-style: none; margin: 0; padding: 0; display: flex; gap: var(--space-1); }
 .trait-icons .icon, .trait-counts .icon { width: var(--icon-trait); height: var(--icon-trait); border-radius: 50%; padding: 4px; }
-.trait-counts { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--space-2); }
+.trait-counts { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--space-2) var(--space-5); }
 .trait-counts li { display: flex; align-items: center; gap: var(--space-2); }
 .trait-counts b { margin-left: auto; font-variant-numeric: tabular-nums; }
-.notes { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; max-width: 60ch; }
+.notes { margin: 0; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; max-width: 60ch; }
 .link-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
 .link-list li { display: flex; flex-direction: column; gap: 2px; }
 .link-note { color: var(--ink-soft); font-size: var(--text-sm); overflow-wrap: anywhere; }
@@ -227,16 +248,16 @@ button.hex-edit:focus-visible .icon { opacity: 0.8; }
 .card.compact .card-title { flex: 1 1 5ch; min-width: 0; }
 .card.compact .ed-btn { padding-inline: var(--space-2); }
 .card.compact .gone-note { flex-basis: 100%; } /* "left the game" on its own line so a long name keeps its width */
-.card.compact .card-details { align-self: auto; min-height: 28px; padding: var(--space-1) var(--space-2); }
+.card.compact .card-details { align-self: auto; background: none; border-color: transparent; color: var(--ink-soft); min-height: 28px; padding: var(--space-1) var(--space-2); }
 .card.compact .card-units { gap: var(--space-2) var(--compact-gap); }
-.card.compact .unit { min-width: 0; gap: 2px; }
-.card.compact .unit .icon { width: var(--icon-unit-compact); height: var(--icon-unit-compact); }
-.card.compact .item .icon { width: var(--icon-item-compact); height: var(--icon-item-compact); }
-.card.compact .item-row { gap: 1px; }
+.card.compact .unit { min-width: 0; gap: 3px; align-items: flex-start; }
+.card.compact .unit > .tip-target .icon { width: var(--icon-unit-compact); height: var(--icon-unit-compact); }
+.card.compact .item .icon { width: var(--icon-item-compact); height: var(--icon-item-compact); border-radius: var(--radius-xs); }
+.card.compact .item-row { gap: 3px; }
 .card.compact .card-head > .tip-target .icon { width: var(--icon-condition-compact); height: var(--icon-condition-compact); }
 @media (pointer: coarse) {
   .card.compact .card-details { min-height: var(--icon-touch); }
-  .card.compact .unit .icon { width: var(--icon-touch); height: var(--icon-touch); }
+  .card.compact .unit > .tip-target .icon { width: var(--icon-touch); height: var(--icon-touch); }
   /* Items keep a 44px target but their art stays smaller than the unit's, so they don't read as more units. */
   .card.compact .item .tip-target { display: grid; place-items: center; width: var(--icon-touch); height: var(--icon-touch); }
   .card.compact .item .icon { width: var(--icon-item-touch); height: var(--icon-item-touch); }
@@ -249,9 +270,10 @@ button.hex-edit:focus-visible .icon { opacity: 0.8; }
 .view-switch { display: inline-flex; border: 1px solid var(--line); border-radius: var(--radius-sm); overflow: hidden; }
 .view-opt {
   min-height: 36px; padding: 0 var(--space-3);
-  background: var(--surface); color: var(--ink);
+  background: none; color: var(--ink-soft);
   border: 0; font: 600 var(--text-sm) / 1 var(--font-body); cursor: pointer;
   touch-action: manipulation; -webkit-tap-highlight-color: transparent;
 }
-.view-opt[aria-pressed="true"] { background: var(--accent); color: var(--tier-ink); }
+.view-opt[aria-pressed="true"] { background: var(--line); color: var(--ink); }
+.view-opt:focus-visible { outline-offset: -3px; }
 @media (pointer: coarse) { .view-opt { min-height: var(--icon-touch); min-width: var(--icon-touch); } }

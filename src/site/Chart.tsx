@@ -210,7 +210,7 @@ export function Chart({
           );
         })}
       </svg>
-      <div className="notes" aria-hidden="true">
+      <div className="link-notes" aria-hidden="true">
         {playbook.links.map((l, i) =>
           l.note && curves[i] && path?.links.has(i) ? (
             <span key={i} className="note-text" style={{ left: curves[i]!.note.x, top: curves[i]!.note.y }}>

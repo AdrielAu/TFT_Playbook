@@ -17,7 +17,8 @@ export function activeTraits(unitIds: string[], playbook: Playbook, snapshot: Sn
 
 export type DetailUnit = { unit: Resolved; traits: Resolved[] };
 export type Holder = { unit: Resolved; items: Resolved[] };
-export type DetailLink = { id: string; name: string; note?: string };
+/** `condition`: the other end is a starting condition, which has no details to open. */
+export type DetailLink = { id: string; name: string; note?: string; condition?: true };
 export type Details = {
   id: string;
   name: string;
@@ -47,7 +48,12 @@ export function buildDetails(playbook: Playbook, snapshot: Snapshot, id: string)
     const c = playbook.startingConditions.find((sc) => sc.id === cardId);
     return c ? resolve(conditionKind(c), c.ref, playbook, snapshot).name : (playbook.boards.find((b) => b.id === cardId)?.name ?? cardId);
   };
-  const link = (cardId: string, note?: string): DetailLink => ({ id: cardId, name: name(cardId), ...(note ? { note } : {}) });
+  const link = (cardId: string, note?: string): DetailLink => ({
+    id: cardId,
+    name: name(cardId),
+    ...(note ? { note } : {}),
+    ...(playbook.startingConditions.some((c) => c.id === cardId) ? { condition: true } : {}),
+  });
   return {
     id: board.id,
     name: board.name,

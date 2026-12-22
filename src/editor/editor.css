@@ -3,8 +3,12 @@
 .ed-head { align-items: center; }
 .ed-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); flex-basis: 100%; }
 .ed-status { color: var(--ink-soft); font-size: var(--text-sm); }
-.ed-body { display: flex; align-items: flex-start; }
-.ed-body .scroller { flex: 1; min-width: 0; }
+.ed-saved { margin-left: auto; }
+.ed-head { position: relative; z-index: 3; } /* the Needs attention list drops over the chart */
+.ed-head h1 { font-size: var(--text-lg); }
+.ed-body { flex: 1; min-height: 0; display: flex; }
+.ed-body .scroller { min-width: 0; }
+.ed-body .scroller[data-view="compact"] { --cond-min: var(--ed-col-cond-compact); }
 
 kbd {
   padding: 0 var(--space-1);
@@ -18,17 +22,29 @@ kbd {
   min-height: 36px; padding: var(--space-1) var(--space-3);
   border: 1px solid var(--line); border-radius: var(--radius-sm);
   background: var(--surface); color: var(--ink);
-  font: inherit; font-size: var(--text-sm); cursor: pointer;
+  font: inherit; font-size: var(--text-sm); cursor: pointer; white-space: nowrap;
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  transition: transform var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
 }
-.ed-btn:hover:not(:disabled) { border-color: var(--accent); }
+.ed-btn:active:not(:disabled) { transform: scale(0.97); }
+@media (hover: hover) and (pointer: fine) {
+  .ed-btn:hover:not(:disabled) { background: var(--line); }
+  .ed-primary:hover:not(:disabled) { background: var(--tier-b); }
+}
 .ed-btn:disabled { opacity: 0.4; cursor: default; }
 .ed-primary { background: var(--accent); color: var(--bg); border-color: var(--accent); font-weight: 700; }
 .ed-danger { margin-left: auto; }
-.ed-add { margin-left: var(--space-2); min-height: 28px; vertical-align: middle; }
+.ed-add { margin-left: auto; min-height: 30px; text-transform: none; letter-spacing: 0; font-family: var(--font-body); }
 .ed-edit { margin-left: auto; min-height: 28px; }
 @media (pointer: coarse) { .chart[data-view="compact"] .ed-add { min-height: var(--icon-touch); min-width: var(--icon-touch); } }
 .ed-card-actions { display: flex; flex: none; gap: var(--space-1); margin-left: auto; }
 .ed-card-actions .ed-btn { min-height: 28px; }
+/* Quiet until used, so a card reads as its board first. */
+.card .ed-btn:not(.ed-primary) { background: none; border-color: transparent; color: var(--ink-soft); }
+.card .ed-btn:disabled { visibility: hidden; } /* a sheet is open: nothing to press, and the card keeps its layout */
+@media (hover: hover) and (pointer: fine) {
+  .card .ed-btn:not(.ed-primary):hover { background: var(--line); color: var(--ink); }
+}
 
 /* Linking on the chart: a wide invisible stroke makes each line easy to click. */
 .link-hit { fill: none; stroke: transparent; stroke-width: 16px; pointer-events: stroke; cursor: pointer; }
@@ -49,28 +65,36 @@ kbd {
   background: var(--bg); color: var(--ink);
   font: inherit; font-size: var(--text-md); /* 16px: iOS does not zoom */
 }
-.ed-command { width: 340px; }
+.ed-command { width: 250px; min-height: 36px; padding-block: 0; }
 .ed-label { display: flex; flex-direction: column; gap: var(--space-1); font-size: var(--text-sm); color: var(--ink-soft); }
 
 .ed-sheet {
-  position: sticky; top: 0;
-  width: var(--sheet-w); flex: none; max-height: 100vh; overflow-y: auto;
-  display: flex; flex-direction: column; gap: var(--space-3);
-  padding: var(--space-4);
-  background: var(--surface); border-left: 2px solid var(--accent);
+  width: var(--ed-sheet-w); flex: none; min-height: 0;
+  display: flex; flex-direction: column;
+  background: var(--surface); border-left: 1px solid var(--line);
 }
 .ed-sheet-head, .ed-sheet-foot { display: flex; align-items: center; gap: var(--space-2); }
+.ed-sheet > * { flex: none; padding-inline: var(--space-4); }
+.ed-sheet > .ed-sheet-head { padding-block: var(--space-3); }
+.ed-sheet > .ed-sheet-foot { padding-block: var(--space-3); border-top: 1px solid var(--line-soft); }
 .ed-sheet-head h2 { flex: 1; margin: 0; font: 700 var(--text-lg) / 1.2 var(--font-display); text-transform: uppercase; }
-.ed-steps { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); margin: 0; padding: 0; list-style: none; font-size: var(--text-sm); color: var(--ink-soft); }
-.ed-step-link { all: unset; padding: var(--space-1) 0; cursor: pointer; }
-.ed-step-link:hover { color: var(--ink); text-decoration: underline; }
+.ed-steps { display: flex; flex-wrap: wrap; gap: 0 var(--space-4); margin: 0; padding-block: 0; border-bottom: 1px solid var(--line-soft); list-style: none; font-size: var(--text-sm); color: var(--ink-soft); }
+.ed-step-link { all: unset; padding: var(--space-2) 0; border-bottom: 2px solid transparent; cursor: pointer; }
+.ed-step-link:hover { color: var(--ink); }
 .ed-step-link:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-.ed-steps [aria-current="step"] { color: var(--accent); font-weight: 700; }
+.ed-steps [aria-current="step"] { color: var(--ink); border-bottom-color: var(--accent); }
+/* The step scrolls between the fixed head and foot; its results take whatever height is left. */
+.ed-sheet > .ed-step { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-block: var(--space-4); }
 .ed-step { display: flex; flex-direction: column; gap: var(--space-3); }
+.ed-step > * { flex: none; }
+.ed-step > .ed-tiles, .ed-step > .picker { flex: 1 1 260px; min-height: 260px; }
+.ed-step .tiles { flex: 1 1 0; min-height: 0; max-height: none; }
+.ed-step .picker-search { flex-basis: 100%; }
 .ed-help { margin: 0; font-size: var(--text-sm); color: var(--ink-soft); }
-.ed-error { min-height: 1.5em; margin: 0; color: var(--tier-s); font-size: var(--text-sm); }
+.ed-error:empty { display: none; }
+.ed-error { margin: 0; padding-block: var(--space-2); color: var(--tier-s); font-size: var(--text-sm); }
 
-.ed-tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: var(--space-2); max-height: 260px; overflow-y: auto; }
+.ed-tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: var(--space-2); align-content: start; overflow-y: auto; }
 .ed-tile {
   width: 100%; display: flex; flex-direction: column; align-items: center; gap: var(--space-1);
   padding: var(--space-2); border: 1px solid var(--line); border-radius: var(--radius-sm);
@@ -107,8 +131,9 @@ kbd {
 .ed-tier:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 
 @media (max-width: 900px) {
-  .ed-body { flex-direction: column; align-items: stretch; } /* else the chart sizes to its content and the page scrolls sideways */
-  .ed-sheet { width: 100%; position: static; max-height: none; border-left: 0; border-top: 2px solid var(--accent); }
+  .ed-body { flex-direction: column; }
+  .ed:has(.ed-sheet) .ed-bar { display: none; } /* its buttons are off while a sheet is open; the sheet needs the room */
+  .ed-sheet { width: 100%; height: 70%; border-left: 0; border-top: 1px solid var(--line); }
 }
 
 .ed-notice { color: var(--accent); font-size: var(--text-sm); font-weight: 700; }
@@ -154,7 +179,7 @@ kbd {
 .ed-attn { position: relative; }
 .ed-attn > summary { list-style: none; }
 .ed-attn[open] > ul {
-  position: absolute; z-index: 5; top: calc(100% + var(--space-1)); left: 0;
+  position: absolute; z-index: 5; top: calc(100% + var(--space-1)); right: 0;
   width: min(480px, 90vw); max-height: 60vh; overflow-y: auto;
   margin: 0; padding: var(--space-2); list-style: none;
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm);
